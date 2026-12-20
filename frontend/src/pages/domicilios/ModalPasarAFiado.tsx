@@ -39,7 +39,7 @@ export function ModalPasarAFiado({
         <h3 className="text-lg font-semibold">Confirmar fiado</h3>
         <p className="mt-2 text-sm text-pos-muted">
           Esta seguro de marcar este pedido como fiado{confirmFiado.clienteNombre ? ` para ${confirmFiado.clienteNombre}` : ''}?
-          {fiadoEfectivo.numericValue > 0 || fiadoTransferencia.numericValue > 0 && ' Se registrara un abono.'}
+          {(fiadoEfectivo.numericValue > 0 || fiadoTransferencia.numericValue > 0) && ' Se registrara un abono.'}
         </p>
 
         <div className="mt-4 space-y-2">
