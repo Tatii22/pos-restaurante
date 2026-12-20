@@ -565,6 +565,28 @@ class VentaMeseroIntegrationTest {
     }
 
     @Test
+    void simularCierreTambienSeBloqueaConVentasDeMeseroPendientes() throws Exception {
+        Long venta = ventaMesero(usernameJuan, 15000, 0);
+
+        mockMvc.perform(post("/api/v1/turnos/simular-cierre")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"efectivoContado\": 115000, \"transferenciasVerificadas\": 0 }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(containsString("Pendientes por confirmar")));
+
+        confirmarVentas(venta).andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/v1/turnos/simular-cierre")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"efectivoContado\": 115000, \"transferenciasVerificadas\": 0 }"))
+                .andExpect(status().isOk());
+        assertThat(turnoCajaRepository.findById(turno.getId()).orElseThrow().getEstado())
+                .isEqualTo(EstadoTurno.ABIERTO);
+    }
+
+    @Test
     void cierreSeBloqueaConTransferenciaPendienteYSePermiteAlConfirmarElMesero() throws Exception {
         ventaMesero(usernameJuan, 0, 15000);
         ventaMesero(usernameJuan, 0, 15000);

@@ -9,6 +9,8 @@ import { useCurrencyInput } from "../shared/hooks";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useAuthStore } from "../shared/store/authStore";
 import type { ReporteCierreTurno, Turno } from "../shared/types";
+import { AvisoMeserosPendientes } from "./meseros/AvisoMeserosPendientes";
+import { useMeserosPendientes } from "./meseros/useMeserosPendientes";
 
 function summaryNumber(value: number | null | undefined) {
   return money.format(value || 0);
@@ -30,6 +32,7 @@ export function TurnosPage() {
   const obsInputRef = useRef<HTMLTextAreaElement>(null);
   const [cierreExitosoId, setCierreExitosoId] = useState<number | null>(null);
 
+  const meserosPendientes = useMeserosPendientes();
   const turnoActivoQ = useQuery({
     queryKey: ["turno-activo-layout"],
     queryFn: () => posApi.getTurnoActivo(),
@@ -288,6 +291,8 @@ export function TurnosPage() {
         </div>
       </div>
 
+      <AvisoMeserosPendientes cantidad={meserosPendientes.totalVentas} />
+
       {/* === CONCILIACIÓN DUAL === */}
       <div className="grid gap-3 lg:grid-cols-3">
         {/* CAJA FÍSICA */}
@@ -392,7 +397,7 @@ export function TurnosPage() {
             <button
               className="btn-primary"
               onClick={() => simM.mutate()}
-              disabled={simM.isPending || !efectivoContado.isValid}
+              disabled={simM.isPending || !efectivoContado.isValid || meserosPendientes.totalVentas > 0}
             >
               {simM.isPending ? "Simulando…" : "Simular y Confirmar Cierre"}
             </button>

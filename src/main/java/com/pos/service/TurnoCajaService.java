@@ -116,6 +116,9 @@ public class TurnoCajaService {
                 .findByEstado(EstadoTurno.ABIERTO)
                 .orElseThrow(() -> new BadRequestException("No hay turno abierto"));
 
+        // La simulación es el primer paso del cierre: avisar ya, no al confirmar
+        validarSinPendientesParaCerrar(turno);
+
         decorarMetricasCierre(turno);
 
         // Calcular métricas de arqueo en memoria
@@ -137,6 +140,18 @@ public class TurnoCajaService {
         return turno; // objeto decorado, NO persistido con datos de arqueo
     }
 
+    /** Domicilios sin despachar o ventas de mesero sin confirmar impiden cerrar (y simular) el turno. */
+    private void validarSinPendientesParaCerrar(TurnoCaja turno) {
+        if (ventaRepository.existsByTurnoAndTipoVentaAndEstado(
+                turno, TipoVenta.DOMICILIO, EstadoVenta.EN_PROCESO)) {
+            throw new BadRequestException(
+                    "No puedes cerrar turno: hay domicilios del turno pendientes por despachar");
+        }
+        meseros.mensajeBloqueoCierre(turno).ifPresent(mensaje -> {
+            throw new BadRequestException(mensaje);
+        });
+    }
+
     // ─────────────────────────────────────────────────────────────────
     // CIERRE REAL — persiste todo y cierra definitivamente
     // ─────────────────────────────────────────────────────────────────
@@ -154,17 +169,7 @@ public class TurnoCajaService {
                 .findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO))
                 .orElseThrow(() -> new BadRequestException("No hay turno para cerrar"));
 
-        // Bloqueo: no cerrar si hay domicilios pendientes
-        if (ventaRepository.existsByTurnoAndTipoVentaAndEstado(
-                turno, TipoVenta.DOMICILIO, EstadoVenta.EN_PROCESO)) {
-            throw new BadRequestException(
-                    "No puedes cerrar turno: hay domicilios del turno pendientes por despachar");
-        }
-
-        // Bloqueo: no cerrar si la caja no ha confirmado ventas de meseros
-        meseros.mensajeBloqueoCierre(turno).ifPresent(mensaje -> {
-            throw new BadRequestException(mensaje);
-        });
+        validarSinPendientesParaCerrar(turno);
 
         // Validaciones de entrada
         if (efectivoContado == null || efectivoContado.compareTo(BigDecimal.ZERO) < 0) {
