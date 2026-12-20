@@ -3,7 +3,7 @@ import { ErrorState } from "../../shared/EstadosVista";
 import { money } from "../../shared/utils";
 
 export type ConfirmacionPendiente = {
-  usuario: string;
+  usuarioId: number;
   /** Nombre para mostrar del mesero. */
   nombre: string;
   /** Ventas a confirmar (las que la caja ve en pantalla). */
@@ -61,6 +61,12 @@ export function ModalConfirmarEntrega({ confirmacion, guardando, error, onCancel
               <span className="font-semibold tabular-nums">{money.format(transferencia)}</span>
             </li>
           )}
+          <li className="flex items-center justify-between gap-2 border-t border-pos-border px-3 pt-3">
+            <span className="font-semibold">Total</span>
+            <span className="text-lg font-semibold tabular-nums text-pos-forest">
+              {money.format(efectivo + transferencia)}
+            </span>
+          </li>
         </ul>
         <p className="mt-3 text-xs text-pos-muted">
           Si una transferencia no llegó, no la confirmes: anúlala desde el historial.

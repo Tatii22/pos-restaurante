@@ -2,8 +2,10 @@ package com.pos.service.venta;
 
 import com.pos.dto.venta.ConfirmacionEntregaResponseDTO;
 import com.pos.dto.venta.ConfirmarEntregaMeseroDTO;
+import com.pos.dto.venta.FiltroPagoMesero;
 import com.pos.dto.venta.MeseroPendientesDTO;
 import com.pos.dto.venta.MisPedidosResponseDTO;
+import com.pos.dto.venta.PendientesMeseroPaginaDTO;
 import com.pos.dto.venta.VentaCreateDTO;
 import com.pos.dto.venta.VentaMeseroItemDTO;
 import com.pos.entity.CanalVenta;
@@ -16,12 +18,15 @@ import com.pos.entity.Usuario;
 import com.pos.entity.Venta;
 import com.pos.entity.VentaPagoDetalle;
 import com.pos.exception.BadRequestException;
+import com.pos.exception.ResourceNotFoundException;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
 import com.pos.repository.VentaPagoDetalleRepository;
 import com.pos.repository.VentaRepository;
 import com.pos.service.AuditService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,6 +34,7 @@ import java.math.BigDecimal;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -53,6 +59,8 @@ public class VentaMeseroService {
 
     public static final String ROL_MESERO = "MESERO";
     private static final String ROL_CAJA = "CAJA";
+    /** Tope de una página de detalle ("Confirmar todo" pide las pendientes en páginas de este tamaño). */
+    public static final int MAX_PAGINA = 500;
 
     private final VentaRepository ventaRepository;
     private final VentaPagoDetalleRepository ventaPagoDetalleRepository;
@@ -99,8 +107,45 @@ public class VentaMeseroService {
     @Transactional(readOnly = true)
     public List<MeseroPendientesDTO> resumenPendientes() {
         return turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO)
-                .map(this::resumenPendientes)
+                .map(turno -> resumenPendientes(turno, true))
                 .orElseGet(List::of);
+    }
+
+    /**
+     * Ventas pendientes de un mesero en el turno abierto, paginadas y filtradas por
+     * forma de pago (TRANSFERENCIA incluye las mixtas), con los conteos de cada filtro.
+     */
+    @Transactional(readOnly = true)
+    public PendientesMeseroPaginaDTO pendientesDeMesero(Long usuarioId, FiltroPagoMesero tipo, int page, int size) {
+        if (page < 0) {
+            throw new BadRequestException("La página no puede ser negativa");
+        }
+        if (size < 1 || size > MAX_PAGINA) {
+            throw new BadRequestException("El tamaño de página debe estar entre 1 y " + MAX_PAGINA);
+        }
+        usuarioRepository.findById(usuarioId)
+                .filter(this::esMesero)
+                .orElseThrow(() -> new ResourceNotFoundException("Mesero no encontrado"));
+        FiltroPagoMesero filtro = tipo != null ? tipo : FiltroPagoMesero.TODAS;
+
+        Optional<TurnoCaja> turno = turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO);
+        if (turno.isEmpty()) {
+            return new PendientesMeseroPaginaDTO(List.of(), page, size, 0, false, 0, 0, 0);
+        }
+        Page<Venta> pagina = ventaRepository.findPendientesMesero(
+                turno.get(), usuarioId, filtro.name(), PageRequest.of(page, size));
+        Object[] conteos = ventaRepository.contarPendientesMeseroPorTipo(turno.get(), usuarioId).stream()
+                .findFirst()
+                .orElse(new Object[]{0L, 0L, 0L});
+        return new PendientesMeseroPaginaDTO(
+                aItems(pagina.getContent()),
+                page,
+                size,
+                pagina.getTotalElements(),
+                pagina.hasNext(),
+                ((Number) conteos[0]).longValue(),
+                ((Number) conteos[1]).longValue(),
+                ((Number) conteos[2]).longValue());
     }
 
     /** Ventas del mesero en el turno abierto y sus totales pendientes. */
@@ -131,7 +176,7 @@ public class VentaMeseroService {
      * confirmar, con el detalle por mesero. Vacío si no hay pendientes.
      */
     public Optional<String> mensajeBloqueoCierre(TurnoCaja turno) {
-        List<MeseroPendientesDTO> pendientes = resumenPendientes(turno);
+        List<MeseroPendientesDTO> pendientes = resumenPendientes(turno, false);
         if (pendientes.isEmpty()) {
             return Optional.empty();
         }
@@ -199,28 +244,40 @@ public class VentaMeseroService {
 
     // ─── Internos ───────────────────────────────────────────────────
 
-    private List<MeseroPendientesDTO> resumenPendientes(TurnoCaja turno) {
-        List<Venta> ventas = ventaRepository.findByTurnoAndCanalVentaAndEstadoAndEstadoEntregaCajaOrderByFechaAsc(
-                turno, CanalVenta.MESERO, EstadoVenta.DESPACHADA, EstadoEntregaCaja.PENDIENTE);
-        Map<Long, VentaPagoDetalle> pagos = pagosPorVenta(ventas);
-
-        Map<String, List<VentaMeseroItemDTO>> porMesero = new LinkedHashMap<>();
-        Map<String, Usuario> meseros = new LinkedHashMap<>();
-        for (Venta venta : ventas) {
-            String username = venta.getUsuario().getUsername();
-            meseros.putIfAbsent(username, venta.getUsuario());
-            porMesero.computeIfAbsent(username, k -> new ArrayList<>())
-                    .add(aItem(venta, pagos.get(venta.getId())));
+    /**
+     * Resumen por mesero sin cargar las ventas: totales agregados en la BD.
+     * Con {@code incluirAlDia} añade, con cero pendientes, a los meseros que vendieron
+     * en el turno y a los temporales activos del turno. Orden: total pendiente desc.
+     */
+    private List<MeseroPendientesDTO> resumenPendientes(TurnoCaja turno, boolean incluirAlDia) {
+        Map<Long, Object[]> totales = new LinkedHashMap<>();
+        for (Object[] fila : ventaRepository.resumirPendientesMesero(turno)) {
+            totales.put((Long) fila[0], fila);
         }
-        return porMesero.entrySet().stream()
-                .map(e -> new MeseroPendientesDTO(
-                        e.getKey(),
-                        meseros.get(e.getKey()).nombreParaMostrar(),
-                        meseros.get(e.getKey()).esTemporal(),
-                        e.getValue().size(),
-                        sumar(e.getValue(), VentaMeseroItemDTO::pagoEfectivo),
-                        sumar(e.getValue(), VentaMeseroItemDTO::pagoTransferencia),
-                        e.getValue()))
+
+        Map<Long, Usuario> meseros = new LinkedHashMap<>();
+        usuarioRepository.findAllById(totales.keySet()).forEach(u -> meseros.put(u.getId(), u));
+        if (incluirAlDia) {
+            ventaRepository.findMeserosConVentasEnTurno(turno).forEach(u -> meseros.putIfAbsent(u.getId(), u));
+            usuarioRepository.findByTurnoAndTemporalTrueAndActivoTrueOrderByNombreVisibleAsc(turno)
+                    .forEach(u -> meseros.putIfAbsent(u.getId(), u));
+        }
+
+        return meseros.values().stream()
+                .map(u -> {
+                    Object[] fila = totales.get(u.getId());
+                    return new MeseroPendientesDTO(
+                            u.getId(),
+                            u.getUsername(),
+                            u.nombreParaMostrar(),
+                            u.esTemporal(),
+                            Boolean.TRUE.equals(u.getActivo()),
+                            fila != null ? ((Number) fila[1]).intValue() : 0,
+                            fila != null ? decimal(fila[2]) : BigDecimal.ZERO,
+                            fila != null ? decimal(fila[3]) : BigDecimal.ZERO);
+                })
+                .sorted(Comparator.comparing(MeseroPendientesDTO::totalPendiente).reversed()
+                        .thenComparing(MeseroPendientesDTO::nombre, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 
@@ -288,6 +345,13 @@ public class VentaMeseroService {
 
     private static BigDecimal sumar(List<VentaMeseroItemDTO> items, Function<VentaMeseroItemDTO, BigDecimal> campo) {
         return items.stream().map(campo).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private static BigDecimal decimal(Object monto) {
+        if (monto == null) {
+            return BigDecimal.ZERO;
+        }
+        return monto instanceof BigDecimal bd ? bd : new BigDecimal(monto.toString());
     }
 
     private static BigDecimal valor(BigDecimal monto) {

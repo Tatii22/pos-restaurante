@@ -14,3 +14,16 @@ export function tipoPago(venta: Pick<VentaMesero, "pagoEfectivo" | "pagoTransfer
 export function horaVenta(fecha: string): string {
   return new Date(fecha).toLocaleTimeString("es-CO", { hour: "numeric", minute: "2-digit" });
 }
+
+/** Montos a confirmar de un grupo de ventas (para el modal de confirmación). */
+export function sumarVentas(ventas: Pick<VentaMesero, "pagoEfectivo" | "pagoTransferencia">[]) {
+  return {
+    efectivo: ventas.reduce((s, v) => s + Number(v.pagoEfectivo), 0),
+    transferencia: ventas.reduce((s, v) => s + Number(v.pagoTransferencia), 0)
+  };
+}
+
+/** Total pendiente de un mesero (efectivo + transferencia). */
+export function totalPendiente(m: { totalEfectivo: number; totalTransferencia: number }): number {
+  return Number(m.totalEfectivo) + Number(m.totalTransferencia);
+}

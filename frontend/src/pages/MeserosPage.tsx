@@ -1,35 +1,53 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, UserCheck, X } from "lucide-react";
+import { CheckCircle2, Lock, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
-import type { MeseroPendientes } from "../shared/types";
+import type { MeseroPendientes, VentaMesero } from "../shared/types";
+import { DETALLE_MESERO_KEY } from "./meseros/DetalleMesero";
+import { GestionMeserosDelDia, MESEROS_TEMPORALES_KEY } from "./meseros/GestionMeserosDelDia";
 import { ModalConfirmarEntrega, type ConfirmacionPendiente } from "./meseros/ModalConfirmarEntrega";
-import { MeserosDelDia } from "./meseros/MeserosDelDia";
-import { TarjetaMesero } from "./meseros/TarjetaMesero";
+import { sumarVentas } from "./meseros/pagoMesero";
+import { ResumenTotales } from "./meseros/ResumenTotales";
+import { TablaMeseros } from "./meseros/TablaMeseros";
 import { MESEROS_PENDIENTES_KEY, useMeserosPendientes } from "./meseros/useMeserosPendientes";
 
+type Pestana = "pendientes" | "dia";
+
+const PESTANAS: { id: Pestana; etiqueta: string }[] = [
+  { id: "pendientes", etiqueta: "Por confirmar" },
+  { id: "dia", etiqueta: "Meseros del día" }
+];
+
+/** Todas las ventas pendientes de un mesero, en páginas del tamaño máximo del backend. */
+async function cargarTodasPendientes(usuarioId: number): Promise<VentaMesero[]> {
+  const ventas: VentaMesero[] = [];
+  for (let page = 0; ; page++) {
+    const pagina = await posApi.getPendientesMesero(usuarioId, "TODAS", page, 500);
+    ventas.push(...pagina.ventas);
+    if (!pagina.hasNext) return ventas;
+  }
+}
+
 /**
- * La caja confirma las ventas de los meseros: el efectivo que le entregaron y
- * las transferencias que verificó en la cuenta del restaurante.
+ * La caja confirma las ventas de los meseros (efectivo entregado y transferencias que
+ * llegaron) y gestiona los meseros del día.
  */
 export function MeserosPage() {
   const qc = useQueryClient();
   const pendientesQ = useMeserosPendientes();
-  const [seleccionadas, setSeleccionadas] = useState<Set<number>>(new Set());
+  const [pestana, setPestana] = useState<Pestana>("pendientes");
   const [confirmacion, setConfirmacion] = useState<ConfirmacionPendiente | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [cargandoTodoDe, setCargandoTodoDe] = useState<number | null>(null);
+  const [errorTodo, setErrorTodo] = useState<unknown>(null);
 
   const confirmarM = useMutation({
-    // Siempre por ids: se confirma exactamente lo que la caja vio en pantalla, no una
-    // venta que el mesero haya registrado después del último refresco.
+    // Siempre por ids: se confirma exactamente lo que la caja vio, no una venta que el
+    // mesero haya registrado después.
     mutationFn: (c: ConfirmacionPendiente) => posApi.confirmarVentasMesero({ ventaIds: c.ventaIds }),
     onSuccess: (resultado, c) => {
-      setSeleccionadas((prev) => {
-        const next = new Set(prev);
-        c.ventaIds.forEach((id) => next.delete(id));
-        return next;
-      });
       setConfirmacion(null);
       setAviso(
         resultado.confirmadas === 1
@@ -37,52 +55,75 @@ export function MeserosPage() {
           : `Se confirmaron ${resultado.confirmadas} ventas de ${c.nombre}.`
       );
       qc.invalidateQueries({ queryKey: MESEROS_PENDIENTES_KEY });
+      qc.invalidateQueries({ queryKey: [DETALLE_MESERO_KEY] });
+      qc.invalidateQueries({ queryKey: MESEROS_TEMPORALES_KEY });
     }
   });
 
-  function toggle(id: number) {
-    setSeleccionadas((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
-  function toggleTodas(mesero: MeseroPendientes, marcar: boolean) {
-    setSeleccionadas((prev) => {
-      const next = new Set(prev);
-      mesero.ventas.forEach((v) => (marcar ? next.add(v.id) : next.delete(v.id)));
-      return next;
-    });
-  }
-
-  function pedirConfirmacion(mesero: MeseroPendientes, soloSeleccionadas: boolean) {
-    const ventas = soloSeleccionadas ? mesero.ventas.filter((v) => seleccionadas.has(v.id)) : mesero.ventas;
-    if (ventas.length === 0) return;
+  function abrirConfirmacion(c: ConfirmacionPendiente) {
     confirmarM.reset();
     setAviso(null);
-    setConfirmacion({
-      usuario: mesero.usuario,
-      nombre: mesero.nombre,
-      ventaIds: ventas.map((v) => v.id),
-      cantidad: ventas.length,
-      efectivo: ventas.reduce((s, v) => s + Number(v.pagoEfectivo), 0),
-      transferencia: ventas.reduce((s, v) => s + Number(v.pagoTransferencia), 0)
-    });
+    setErrorTodo(null);
+    setConfirmacion(c);
+  }
+
+  async function pedirConfirmarTodo(mesero: MeseroPendientes) {
+    setCargandoTodoDe(mesero.usuarioId);
+    setErrorTodo(null);
+    try {
+      const ventas = await cargarTodasPendientes(mesero.usuarioId);
+      if (ventas.length === 0) {
+        qc.invalidateQueries({ queryKey: MESEROS_PENDIENTES_KEY });
+        return;
+      }
+      abrirConfirmacion({
+        usuarioId: mesero.usuarioId,
+        nombre: mesero.nombre,
+        ventaIds: ventas.map((v) => v.id),
+        cantidad: ventas.length,
+        ...sumarVentas(ventas)
+      });
+    } catch (e) {
+      setErrorTodo(e);
+    } finally {
+      setCargandoTodoDe(null);
+    }
   }
 
   const meseros = pendientesQ.data ?? [];
+  const hayPendientes = pendientesQ.totalVentas > 0;
+  const ocupado = confirmarM.isPending || cargandoTodoDe !== null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 md:space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-pos-forest">Meseros</h1>
         <p className="text-sm text-pos-muted">
-          Confirma el efectivo que te entregan y las transferencias que llegaron, y gestiona los meseros del día.
-          Se actualiza cada 30 segundos.
+          Confirma el efectivo que te entregan y las transferencias que llegaron. Se actualiza cada 30 segundos.
         </p>
       </header>
+
+      <div className="inline-flex rounded-xl border border-pos-border bg-pos-card p-1" role="tablist" aria-label="Secciones de meseros">
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            id={`tab-${p.id}`}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            aria-controls={`panel-${p.id}`}
+            className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold ${
+              pestana === p.id ? "bg-pos-accentSoft text-pos-forest" : "text-pos-muted hover:bg-pos-bg"
+            }`}
+            onClick={() => setPestana(p.id)}
+          >
+            {p.etiqueta}
+            {p.id === "pendientes" && hayPendientes && (
+              <span className="badge-warning tabular-nums">{pendientesQ.totalVentas}</span>
+            )}
+          </button>
+        ))}
+      </div>
 
       {aviso && (
         <div
@@ -97,32 +138,47 @@ export function MeserosPage() {
         </div>
       )}
 
-      {pendientesQ.isLoading ? (
-        <LoadingState label="Cargando ventas de meseros…" />
-      ) : pendientesQ.isError && meseros.length === 0 ? (
-        <ErrorState error={pendientesQ.error} />
-      ) : meseros.length === 0 ? (
-        <section className="card p-4 md:p-6">
-          <EmptyState icon={UserCheck} message="No hay ventas de meseros por confirmar." />
-        </section>
+      {pestana === "pendientes" ? (
+        <div id="panel-pendientes" role="tabpanel" aria-labelledby="tab-pendientes" className="space-y-4">
+          {pendientesQ.isLoading ? (
+            <LoadingState label="Cargando ventas de meseros…" />
+          ) : pendientesQ.isError && meseros.length === 0 ? (
+            <ErrorState error={pendientesQ.error} />
+          ) : (
+            <>
+              <ResumenTotales meseros={meseros} />
+              {!!errorTodo && <ErrorState error={errorTodo} />}
+              {!hayPendientes && (
+                <section className="card p-4 md:p-6">
+                  <EmptyState
+                    icon={CheckCircle2}
+                    message="Todo confirmado. Ya puedes cerrar el turno."
+                    action={
+                      <Link to="/turnos" className="btn-primary mt-2 inline-flex min-h-[44px] items-center gap-2">
+                        <Lock size={18} />
+                        Cerrar turno
+                      </Link>
+                    }
+                  />
+                </section>
+              )}
+              {meseros.length > 0 && (
+                <TablaMeseros
+                  meseros={meseros}
+                  deshabilitado={ocupado}
+                  cargandoTodoDe={cargandoTodoDe}
+                  onConfirmarTodo={pedirConfirmarTodo}
+                  onConfirmar={abrirConfirmacion}
+                />
+              )}
+            </>
+          )}
+        </div>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          {meseros.map((mesero) => (
-            <TarjetaMesero
-              key={mesero.usuario}
-              mesero={mesero}
-              seleccionadas={seleccionadas}
-              onToggle={toggle}
-              onToggleTodas={(marcar) => toggleTodas(mesero, marcar)}
-              onConfirmarSeleccionadas={() => pedirConfirmacion(mesero, true)}
-              onConfirmarTodo={() => pedirConfirmacion(mesero, false)}
-              deshabilitado={confirmarM.isPending}
-            />
-          ))}
+        <div id="panel-dia" role="tabpanel" aria-labelledby="tab-dia">
+          <GestionMeserosDelDia />
         </div>
       )}
-
-      <MeserosDelDia />
 
       {confirmacion && (
         <ModalConfirmarEntrega

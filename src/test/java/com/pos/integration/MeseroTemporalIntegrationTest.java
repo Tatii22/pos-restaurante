@@ -281,7 +281,8 @@ class MeseroTemporalIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].nombre").value("Juan"))
                 .andExpect(jsonPath("$[0].temporal").value(true))
-                .andExpect(jsonPath("$[0].totalTransferencia").value(15000));
+                .andExpect(jsonPath("$[0].totalTransferencia").value(15000))
+                .andExpect(jsonPath("$[0].ventas").doesNotExist());
 
         mockMvc.perform(get("/api/v1/meseros-temporales").with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk())
@@ -295,6 +296,22 @@ class MeseroTemporalIntegrationTest {
         confirmar(ventaId).andExpect(status().isOk()).andExpect(jsonPath("$.confirmadas").value(1));
         assertThat(ventaRepository.findById(ventaId).orElseThrow().getEstadoEntregaCaja())
                 .isEqualTo(EstadoEntregaCaja.ENTREGADO);
+    }
+
+    @Test
+    void temporalActivoSinVentasApareceEnElResumenAlDia() throws Exception {
+        Long id = idDe(crear("Marta").andExpect(status().isOk()).andReturn());
+
+        mockMvc.perform(get("/api/v1/ventas/meseros/pendientes").with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].usuarioId").value(id))
+                .andExpect(jsonPath("$[0].nombre").value("Marta"))
+                .andExpect(jsonPath("$[0].temporal").value(true))
+                .andExpect(jsonPath("$[0].activo").value(true))
+                .andExpect(jsonPath("$[0].cantidadVentas").value(0));
+
+        cerrarTurno(100000, 0).andExpect(status().isOk());
     }
 
     @Test
@@ -329,7 +346,12 @@ class MeseroTemporalIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(1)))
                 .andExpect(jsonPath("$[0].nombre").value("Luis"))
-                .andExpect(jsonPath("$[0].ventas[0].id").value(ventaId));
+                .andExpect(jsonPath("$[0].activo").value(false))
+                .andExpect(jsonPath("$[0].cantidadVentas").value(1));
+
+        mockMvc.perform(get("/api/v1/ventas/meseros/{id}/pendientes", id).with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas[0].id").value(ventaId));
 
         confirmar(ventaId).andExpect(status().isOk()).andExpect(jsonPath("$.confirmadas").value(1));
     }

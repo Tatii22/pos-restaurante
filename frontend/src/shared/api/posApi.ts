@@ -22,6 +22,8 @@ import type {
   Venta,
   VentaDetalle,
   MeseroPendientes,
+  FiltroPagoMesero,
+  PendientesMeseroPagina,
   ConfirmacionEntrega,
   MisPedidos,
   MeseroTemporal,
@@ -110,6 +112,12 @@ export const posApi = {
   // Meseros: la caja confirma efectivo entregado y transferencias verificadas
   getMeserosPendientes: async () => {
     const { data } = await http.get<MeseroPendientes[]>("/api/v1/ventas/meseros/pendientes");
+    return data;
+  },
+  getPendientesMesero: async (usuarioId: number, tipo: FiltroPagoMesero, page: number, size = 20) => {
+    const { data } = await http.get<PendientesMeseroPagina>(`/api/v1/ventas/meseros/${usuarioId}/pendientes`, {
+      params: { tipo, page, size }
+    });
     return data;
   },
   confirmarVentasMesero: async (payload: { ventaIds: number[] } | { usuario: string }) => {

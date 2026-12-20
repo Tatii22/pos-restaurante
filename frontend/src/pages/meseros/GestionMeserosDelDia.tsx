@@ -9,10 +9,10 @@ import { ModalBase } from "./ModalBase";
 import { ModalPinMesero } from "./ModalPinMesero";
 import { MESEROS_PENDIENTES_KEY } from "./useMeserosPendientes";
 
-const MESEROS_TEMPORALES_KEY = ["meseros-temporales"] as const;
+export const MESEROS_TEMPORALES_KEY = ["meseros-temporales"] as const;
 
 /** Meseros temporales del turno: la caja los agrega, les da un PIN nuevo o los desactiva. */
-export function MeserosDelDia() {
+export function GestionMeserosDelDia() {
   const qc = useQueryClient();
   const [agregando, setAgregando] = useState(false);
   const [pinVisible, setPinVisible] = useState<{ nombre: string; pin: string } | null>(null);

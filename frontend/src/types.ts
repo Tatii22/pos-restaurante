@@ -67,14 +67,31 @@ export type VentaMesero = {
   paraLlevar: boolean | null;
 };
 
+/** Resumen de un mesero en el turno (sin ventas; el detalle va paginado). */
 export type MeseroPendientes = {
+  usuarioId: number;
   usuario: string;
   nombre: string;
   temporal: boolean;
+  activo: boolean;
+  /** 0 = mesero al día. */
   cantidadVentas: number;
   totalEfectivo: number;
   totalTransferencia: number;
+};
+
+/** TRANSFERENCIA incluye las ventas mixtas. */
+export type FiltroPagoMesero = "TODAS" | "EFECTIVO" | "TRANSFERENCIA";
+
+export type PendientesMeseroPagina = {
   ventas: VentaMesero[];
+  page: number;
+  size: number;
+  totalElements: number;
+  hasNext: boolean;
+  cantidadTodas: number;
+  cantidadEfectivo: number;
+  cantidadTransferencia: number;
 };
 
 export type ConfirmacionEntrega = {

@@ -100,6 +100,8 @@ class VentaMeseroIntegrationTest {
     private String usernameCaja;
     private String usernameJuan;
     private String usernamePedro;
+    private Long juanId;
+    private Long pedroId;
     private Long productoMenuId;
     private Long inventarioId;
     private TurnoCaja turno;
@@ -114,8 +116,8 @@ class VentaMeseroIntegrationTest {
         usernamePedro = "pedro_" + sufijo();
 
         Usuario caja = usuario(usernameCaja, rolCaja);
-        usuario(usernameJuan, rolMesero);
-        usuario(usernamePedro, rolMesero);
+        juanId = usuario(usernameJuan, rolMesero).getId();
+        pedroId = usuario(usernamePedro, rolMesero).getId();
 
         Categoria categoria = categoriaRepository.save(Categoria.builder()
                 .nombre("Menu " + sufijo())
@@ -327,27 +329,128 @@ class VentaMeseroIntegrationTest {
     // ─── Confirmación de la caja ────────────────────────────────────
 
     @Test
-    void resumenAgrupaPorMeseroConTotalesCorrectos() throws Exception {
+    void resumenAgrupaPorMeseroConTotalesCorrectosYSinListaDeVentas() throws Exception {
+        ventaMesero(usernamePedro, 15000, 0);
         ventaMesero(usernameJuan, 15000, 0);
         ventaMesero(usernameJuan, 0, 15000);
         ventaMesero(usernameJuan, 5000, 10000);
-        ventaMesero(usernamePedro, 15000, 0);
+
+        // Ordenado por total pendiente: Juan ($45.000) antes que Pedro ($15.000)
+        mockMvc.perform(get("/api/v1/ventas/meseros/pendientes")
+                        .with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(2)))
+                .andExpect(jsonPath("$[0].usuarioId").value(juanId))
+                .andExpect(jsonPath("$[0].usuario").value(usernameJuan))
+                .andExpect(jsonPath("$[0].temporal").value(false))
+                .andExpect(jsonPath("$[0].activo").value(true))
+                .andExpect(jsonPath("$[0].cantidadVentas").value(3))
+                .andExpect(jsonPath("$[0].totalEfectivo").value(20000))
+                .andExpect(jsonPath("$[0].totalTransferencia").value(25000))
+                .andExpect(jsonPath("$[0].ventas").doesNotExist())
+                .andExpect(jsonPath("$[1].usuario").value(usernamePedro))
+                .andExpect(jsonPath("$[1].cantidadVentas").value(1))
+                .andExpect(jsonPath("$[1].totalEfectivo").value(15000))
+                .andExpect(jsonPath("$[1].totalTransferencia").value(0));
+    }
+
+    @Test
+    void resumenIncluyeMeserosAlDiaConCeroPendientes() throws Exception {
+        Long venta = ventaMesero(usernameJuan, 15000, 0);
+        ventaMesero(usernamePedro, 0, 15000);
+        confirmarVentas(venta).andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/ventas/meseros/pendientes")
                         .with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$", hasSize(2)))
-                .andExpect(jsonPath("$[0].usuario").value(usernameJuan))
-                .andExpect(jsonPath("$[0].cantidadVentas").value(3))
-                .andExpect(jsonPath("$[0].totalEfectivo").value(20000))
-                .andExpect(jsonPath("$[0].totalTransferencia").value(25000))
-                .andExpect(jsonPath("$[0].ventas", hasSize(3)))
-                .andExpect(jsonPath("$[0].ventas[2].pagoEfectivo").value(5000))
-                .andExpect(jsonPath("$[0].ventas[2].pagoTransferencia").value(10000))
-                .andExpect(jsonPath("$[1].usuario").value(usernamePedro))
-                .andExpect(jsonPath("$[1].cantidadVentas").value(1))
-                .andExpect(jsonPath("$[1].totalEfectivo").value(15000))
+                .andExpect(jsonPath("$[0].usuario").value(usernamePedro))
+                .andExpect(jsonPath("$[0].cantidadVentas").value(1))
+                .andExpect(jsonPath("$[1].usuario").value(usernameJuan))
+                .andExpect(jsonPath("$[1].cantidadVentas").value(0))
+                .andExpect(jsonPath("$[1].totalEfectivo").value(0))
                 .andExpect(jsonPath("$[1].totalTransferencia").value(0));
+    }
+
+    @Test
+    void detalleDeMeseroFiltraPorFormaDePagoConTransferenciaIncluyendoMixtas() throws Exception {
+        Long efectivo = ventaMesero(usernameJuan, 15000, 0);
+        Long transferencia = ventaMesero(usernameJuan, 0, 15000);
+        Long mixta = ventaMesero(usernameJuan, 5000, 10000);
+        ventaMesero(usernamePedro, 15000, 0);
+
+        detalle(juanId, "TODAS", 0, 20)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas", hasSize(3)))
+                .andExpect(jsonPath("$.ventas[0].id").value(efectivo))
+                .andExpect(jsonPath("$.ventas[2].id").value(mixta))
+                .andExpect(jsonPath("$.ventas[2].pagoEfectivo").value(5000))
+                .andExpect(jsonPath("$.ventas[2].pagoTransferencia").value(10000))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.hasNext").value(false))
+                .andExpect(jsonPath("$.cantidadTodas").value(3))
+                .andExpect(jsonPath("$.cantidadEfectivo").value(1))
+                .andExpect(jsonPath("$.cantidadTransferencia").value(2));
+
+        detalle(juanId, "EFECTIVO", 0, 20)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas", hasSize(1)))
+                .andExpect(jsonPath("$.ventas[0].id").value(efectivo))
+                .andExpect(jsonPath("$.cantidadTodas").value(3));
+
+        detalle(juanId, "TRANSFERENCIA", 0, 20)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas", hasSize(2)))
+                .andExpect(jsonPath("$.ventas[0].id").value(transferencia))
+                .andExpect(jsonPath("$.ventas[1].id").value(mixta));
+
+        // Las confirmadas dejan de aparecer
+        confirmarVentas(efectivo).andExpect(status().isOk());
+        detalle(juanId, "TODAS", 0, 20)
+                .andExpect(jsonPath("$.ventas", hasSize(2)))
+                .andExpect(jsonPath("$.cantidadEfectivo").value(0));
+    }
+
+    @Test
+    void detalleDeMeseroPagina() throws Exception {
+        Long primera = ventaMesero(usernameJuan, 15000, 0);
+        Long segunda = ventaMesero(usernameJuan, 15000, 0);
+        Long tercera = ventaMesero(usernameJuan, 0, 15000);
+
+        detalle(juanId, "TODAS", 0, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas", hasSize(2)))
+                .andExpect(jsonPath("$.ventas[0].id").value(primera))
+                .andExpect(jsonPath("$.ventas[1].id").value(segunda))
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.size").value(2))
+                .andExpect(jsonPath("$.totalElements").value(3))
+                .andExpect(jsonPath("$.hasNext").value(true));
+
+        detalle(juanId, "TODAS", 1, 2)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.ventas", hasSize(1)))
+                .andExpect(jsonPath("$.ventas[0].id").value(tercera))
+                .andExpect(jsonPath("$.hasNext").value(false));
+
+        detalle(juanId, "TODAS", 0, 501)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("El tamaño de página debe estar entre 1 y 500"));
+    }
+
+    @Test
+    void detalleDeUsuarioQueNoEsMeseroEsNoEncontrado() throws Exception {
+        Long cajaId = usuarioRepository.findByUsername(usernameCaja).orElseThrow().getId();
+        detalle(cajaId, "TODAS", 0, 20)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value("Mesero no encontrado"));
+    }
+
+    @Test
+    void meseroNoPuedeVerElDetalleDePendientes() throws Exception {
+        mockMvc.perform(get("/api/v1/ventas/meseros/{id}/pendientes", juanId)
+                        .with(user(usernameJuan).roles("MESERO")))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -410,9 +513,15 @@ class VentaMeseroIntegrationTest {
         mockMvc.perform(get("/api/v1/ventas/meseros/pendientes")
                         .with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$", hasSize(2)))
                 .andExpect(jsonPath("$[0].usuario").value(usernamePedro))
-                .andExpect(jsonPath("$[0].ventas[0].id").value(ventaPedro));
+                .andExpect(jsonPath("$[0].cantidadVentas").value(1))
+                .andExpect(jsonPath("$[1].usuario").value(usernameJuan))
+                .andExpect(jsonPath("$[1].cantidadVentas").value(0));
+
+        detalle(pedroId, "TODAS", 0, 20)
+                .andExpect(jsonPath("$.ventas", hasSize(1)))
+                .andExpect(jsonPath("$.ventas[0].id").value(ventaPedro));
     }
 
     @Test
@@ -496,7 +605,8 @@ class VentaMeseroIntegrationTest {
         mockMvc.perform(get("/api/v1/ventas/meseros/pendientes")
                         .with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$", hasSize(0)));
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].cantidadVentas").value(0));
 
         mockMvc.perform(get("/api/v1/ventas/mis-pedidos")
                         .with(user(usernameJuan).roles("MESERO")))
@@ -555,6 +665,14 @@ class VentaMeseroIntegrationTest {
                 .with(user(usernameCaja).roles("CAJA"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{ \"ventaIds\": [" + lista + "] }"));
+    }
+
+    private ResultActions detalle(Long usuarioId, String tipo, int page, int size) throws Exception {
+        return mockMvc.perform(get("/api/v1/ventas/meseros/{id}/pendientes", usuarioId)
+                .param("tipo", tipo)
+                .param("page", String.valueOf(page))
+                .param("size", String.valueOf(size))
+                .with(user(usernameCaja).roles("CAJA")));
     }
 
     private ResultActions confirmarMesero(String username) throws Exception {

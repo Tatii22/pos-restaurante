@@ -8,7 +8,6 @@ import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
 import jakarta.persistence.LockModeType;
 import com.pos.entity.CanalVenta;
-import com.pos.entity.EstadoEntregaCaja;
 import com.pos.entity.Usuario;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -153,14 +152,6 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     // ─── Ventas de mesero ───────────────────────────────────────────
 
     @EntityGraph(attributePaths = "usuario")
-    List<Venta> findByTurnoAndCanalVentaAndEstadoAndEstadoEntregaCajaOrderByFechaAsc(
-            TurnoCaja turno,
-            CanalVenta canalVenta,
-            EstadoVenta estado,
-            EstadoEntregaCaja estadoEntregaCaja
-    );
-
-    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByTurnoAndCanalVentaAndUsuarioOrderByFechaDesc(
             TurnoCaja turno,
             CanalVenta canalVenta,
@@ -205,4 +196,81 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
         group by v.usuario.id
     """)
     List<Object[]> contarPendientesMeseroPorUsuario(@Param("turno") TurnoCaja turno);
+
+    /**
+     * Pendientes del turno por mesero: [usuarioId, cantidad, efectivo, transferencia].
+     * LEFT JOIN para no perder ninguna venta pendiente (de esto depende el bloqueo del cierre).
+     */
+    @Query("""
+        select v.usuario.id, count(v), coalesce(sum(p.pagoEfectivo), 0), coalesce(sum(p.pagoTransferencia), 0)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+        group by v.usuario.id
+    """)
+    List<Object[]> resumirPendientesMesero(@Param("turno") TurnoCaja turno);
+
+    /** Meseros que registraron alguna venta en el turno (para mostrar a los que están al día). */
+    @Query("""
+        select distinct v.usuario
+        from Venta v
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+    """)
+    List<Usuario> findMeserosConVentasEnTurno(@Param("turno") TurnoCaja turno);
+
+    /** Detalle paginado de pendientes de un mesero; tipo = TODAS | EFECTIVO | TRANSFERENCIA (incluye mixtas). */
+    @Query(value = """
+        select v
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+          and (:tipo = 'TODAS'
+               or (:tipo = 'EFECTIVO' and coalesce(p.pagoTransferencia, 0) = 0)
+               or (:tipo = 'TRANSFERENCIA' and coalesce(p.pagoTransferencia, 0) > 0))
+        order by v.fecha asc, v.id asc
+    """, countQuery = """
+        select count(v)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+          and (:tipo = 'TODAS'
+               or (:tipo = 'EFECTIVO' and coalesce(p.pagoTransferencia, 0) = 0)
+               or (:tipo = 'TRANSFERENCIA' and coalesce(p.pagoTransferencia, 0) > 0))
+    """)
+    Page<Venta> findPendientesMesero(
+            @Param("turno") TurnoCaja turno,
+            @Param("usuarioId") Long usuarioId,
+            @Param("tipo") String tipo,
+            Pageable pageable
+    );
+
+    /** Conteos para los chips: [todas, solo efectivo, con transferencia]. */
+    @Query("""
+        select count(v),
+               coalesce(sum(case when coalesce(p.pagoTransferencia, 0) = 0 then 1 else 0 end), 0),
+               coalesce(sum(case when coalesce(p.pagoTransferencia, 0) > 0 then 1 else 0 end), 0)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+    """)
+    List<Object[]> contarPendientesMeseroPorTipo(
+            @Param("turno") TurnoCaja turno,
+            @Param("usuarioId") Long usuarioId
+    );
 }
