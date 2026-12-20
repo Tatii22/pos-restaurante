@@ -105,7 +105,7 @@ export function MainLayout() {
   return (
     <div className="min-h-screen overflow-x-hidden">
       <AppHeader
-        username={username}
+        username={sessionQ.data?.nombre ?? username}
         resolvedRole={resolvedRole}
         turno={turno}
         menu={menu}

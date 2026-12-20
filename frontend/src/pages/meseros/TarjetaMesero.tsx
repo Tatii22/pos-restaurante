@@ -31,7 +31,10 @@ export function TarjetaMesero({
   return (
     <section className="card p-4 md:p-6" aria-labelledby={idTitulo}>
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={idTitulo} className="text-lg font-semibold text-pos-forest">{mesero.usuario}</h2>
+        <h2 id={idTitulo} className="flex items-center gap-2 text-lg font-semibold text-pos-forest">
+          {mesero.nombre}
+          {mesero.temporal && <span className="badge-neutral">temporal</span>}
+        </h2>
         <span className="badge-warning">
           {mesero.cantidadVentas} {mesero.cantidadVentas === 1 ? "venta por confirmar" : "ventas por confirmar"}
         </span>
@@ -97,7 +100,7 @@ export function TarjetaMesero({
           Confirmar seleccionadas{cantidadSeleccionadas > 0 ? ` (${cantidadSeleccionadas})` : ""}
         </button>
         <button className="btn-primary min-h-[44px]" onClick={onConfirmarTodo} disabled={deshabilitado}>
-          Confirmar todo de {mesero.usuario} ({money.format(totalMesero)})
+          Confirmar todo de {mesero.nombre} ({money.format(totalMesero)})
         </button>
       </div>
     </section>

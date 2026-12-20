@@ -16,6 +16,9 @@ export type ApiError = {
 export type AuthMe = {
   username: string;
   roles: string[];
+  /** Nombre para mostrar (en meseros temporales, el que puso la caja). */
+  nombre?: string;
+  temporal?: boolean;
 };
 
 export type Venta = {
@@ -43,6 +46,9 @@ export type Venta = {
   estadoEntregaCaja?: EstadoEntregaCaja | null;
   /** Username de quien registró la venta. */
   usuario?: string | null;
+  /** Nombre para mostrar de quien registró la venta. */
+  usuarioNombre?: string | null;
+  usuarioTemporal?: boolean | null;
 };
 
 export type CanalVenta = "CAJA" | "MESERO";
@@ -63,6 +69,8 @@ export type VentaMesero = {
 
 export type MeseroPendientes = {
   usuario: string;
+  nombre: string;
+  temporal: boolean;
   cantidadVentas: number;
   totalEfectivo: number;
   totalTransferencia: number;
@@ -74,6 +82,19 @@ export type ConfirmacionEntrega = {
   totalEfectivo: number;
   totalTransferencia: number;
 };
+
+/** Mesero temporal del turno abierto (vista de la caja). */
+export type MeseroTemporal = {
+  id: number;
+  nombre: string;
+  activo: boolean;
+  bloqueado: boolean;
+  bloqueadoHasta: string | null;
+  ventasPendientes: number;
+};
+
+export type MeseroTemporalCreado = { id: number; nombre: string; pin: string };
+export type MeseroLoginOpcion = { id: number; nombre: string };
 
 export type MisPedidos = {
   efectivoPorEntregar: number;
@@ -197,6 +218,11 @@ export type Usuario = {
   username: string;
   rol: "ADMIN" | "CAJA" | "DOMI" | "MESERO" | string;
   activo: boolean;
+  /** Mesero temporal creado por la caja: solo lectura para el ADMIN. */
+  temporal?: boolean;
+  nombreVisible?: string | null;
+  turnoId?: number | null;
+  turnoFechaApertura?: string | null;
 };
 
 export type TipoGasto = {

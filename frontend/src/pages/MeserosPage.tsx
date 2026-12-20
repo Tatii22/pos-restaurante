@@ -5,6 +5,7 @@ import { posApi } from "../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import type { MeseroPendientes } from "../shared/types";
 import { ModalConfirmarEntrega, type ConfirmacionPendiente } from "./meseros/ModalConfirmarEntrega";
+import { MeserosDelDia } from "./meseros/MeserosDelDia";
 import { TarjetaMesero } from "./meseros/TarjetaMesero";
 import { MESEROS_PENDIENTES_KEY, useMeserosPendientes } from "./meseros/useMeserosPendientes";
 
@@ -32,8 +33,8 @@ export function MeserosPage() {
       setConfirmacion(null);
       setAviso(
         resultado.confirmadas === 1
-          ? `Se confirmó 1 venta de ${c.usuario}.`
-          : `Se confirmaron ${resultado.confirmadas} ventas de ${c.usuario}.`
+          ? `Se confirmó 1 venta de ${c.nombre}.`
+          : `Se confirmaron ${resultado.confirmadas} ventas de ${c.nombre}.`
       );
       qc.invalidateQueries({ queryKey: MESEROS_PENDIENTES_KEY });
     }
@@ -63,6 +64,7 @@ export function MeserosPage() {
     setAviso(null);
     setConfirmacion({
       usuario: mesero.usuario,
+      nombre: mesero.nombre,
       ventaIds: ventas.map((v) => v.id),
       cantidad: ventas.length,
       efectivo: ventas.reduce((s, v) => s + Number(v.pagoEfectivo), 0),
@@ -77,7 +79,8 @@ export function MeserosPage() {
       <header>
         <h1 className="text-2xl font-semibold text-pos-forest">Meseros</h1>
         <p className="text-sm text-pos-muted">
-          Confirma el efectivo que te entregan y las transferencias que llegaron. Se actualiza cada 30 segundos.
+          Confirma el efectivo que te entregan y las transferencias que llegaron, y gestiona los meseros del día.
+          Se actualiza cada 30 segundos.
         </p>
       </header>
 
@@ -118,6 +121,8 @@ export function MeserosPage() {
           ))}
         </div>
       )}
+
+      <MeserosDelDia />
 
       {confirmacion && (
         <ModalConfirmarEntrega

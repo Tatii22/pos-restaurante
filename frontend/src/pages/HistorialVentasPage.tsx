@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Eye, Filter, Printer, ReceiptText, Search, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
+import { EtiquetaMesero } from "./meseros/EtiquetaMesero";
 import type { Venta, VentaDetalle } from "../shared/types";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
@@ -253,6 +254,7 @@ export function HistorialVentasPage() {
                 <div>
                   <p className="font-semibold">Venta {numeracionTurno.get(venta.id) || "-"} {venta.clienteNombre || "-"}</p>
                   <p className="text-xs text-pos-muted">{fechaHora(venta.fecha)}</p>
+                  <EtiquetaMesero venta={venta} />
                 </div>
                 <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
               </div>
@@ -306,7 +308,10 @@ export function HistorialVentasPage() {
               <tr key={venta.id} className="border-b border-pos-border/70">
                 <td className="p-3 font-semibold">{numeracionTurno.get(venta.id) || "-"}</td>
                 <td className="p-3">{fechaHora(venta.fecha)}</td>
-                <td className="truncate p-3" title={venta.clienteNombre || "-"}>{venta.clienteNombre || "-"}</td>
+                <td className="truncate p-3" title={venta.clienteNombre || "-"}>
+                  {venta.clienteNombre || "-"}
+                  <EtiquetaMesero venta={venta} className="mt-0.5 flex" />
+                </td>
                 <td className="p-3">{tipoVentaLabel(venta)}</td>
                 <td className="p-3">
                   <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
@@ -459,6 +464,7 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
             <p><span className="text-pos-muted">Tipo:</span> {tipoVentaLabel(detalle)}</p>
             <p><span className="text-pos-muted">Estado:</span> {detalle.estado}</p>
             {hasText(detalle.clienteNombre) && <p><span className="text-pos-muted">Cliente:</span> {detalle.clienteNombre}</p>}
+            <EtiquetaMesero venta={detalle} className="text-sm" />
             {hasText(detalle.telefono) && <p><span className="text-pos-muted">Telefono:</span> {detalle.telefono}</p>}
             {hasText(detalle.direccion) && <p><span className="text-pos-muted">Direccion:</span> {detalle.direccion}</p>}
             <p><span className="text-pos-muted">Fecha de venta:</span> {fechaHora(detalle.fecha)}</p>

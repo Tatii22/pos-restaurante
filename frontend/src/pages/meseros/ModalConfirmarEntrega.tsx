@@ -4,6 +4,8 @@ import { money } from "../../shared/utils";
 
 export type ConfirmacionPendiente = {
   usuario: string;
+  /** Nombre para mostrar del mesero. */
+  nombre: string;
   /** Ventas a confirmar (las que la caja ve en pantalla). */
   ventaIds: number[];
   cantidad: number;
@@ -21,7 +23,7 @@ type Props = {
 
 /** Pide a la caja que revise el efectivo y las transferencias antes de marcarlas como recibidas. */
 export function ModalConfirmarEntrega({ confirmacion, guardando, error, onCancelar, onConfirmar }: Props) {
-  const { usuario, cantidad, efectivo, transferencia } = confirmacion;
+  const { nombre, cantidad, efectivo, transferencia } = confirmacion;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -43,7 +45,7 @@ export function ModalConfirmarEntrega({ confirmacion, guardando, error, onCancel
     >
       <div className="card max-h-[90vh] w-full max-w-md overflow-y-auto p-6">
         <h2 id="titulo-confirmar-entrega" className="text-lg font-semibold text-pos-forest">
-          Confirmar {cantidad === 1 ? "1 venta" : `${cantidad} ventas`} de {usuario}
+          Confirmar {cantidad === 1 ? "1 venta" : `${cantidad} ventas`} de {nombre}
         </h2>
         <p className="mt-2 text-sm text-pos-muted">Antes de confirmar, verifica:</p>
         <ul className="mt-3 space-y-2 text-sm">
