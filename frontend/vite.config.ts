@@ -10,7 +10,7 @@ export default defineConfig({
           react: ["react", "react-dom", "react-router-dom"],
           query: ["@tanstack/react-query", "axios"],
           charts: ["chart.js", "react-chartjs-2"],
-          icons: ["react-icons", "lucide-react"]
+          icons: ["lucide-react"]
         }
       }
     }

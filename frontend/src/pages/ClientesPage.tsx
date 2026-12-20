@@ -259,7 +259,7 @@ export function ClientesPage() {
           <div className="card w-full max-w-md p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Nuevo cliente</h3>
-              <button className="btn-ghost p-1" onClick={() => setShowNuevoCliente(false)}>
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setShowNuevoCliente(false)}>
                 <X size={16} />
               </button>
             </div>
@@ -311,7 +311,7 @@ export function ClientesPage() {
           <div className="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-pos-border [&::-webkit-scrollbar-track]:bg-transparent">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Detalle de {showDetalle.nombre}</h3>
-              <button className="btn-ghost p-1" onClick={() => setShowDetalle(null)}>
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setShowDetalle(null)}>
                 <X size={16} />
               </button>
             </div>
@@ -384,7 +384,7 @@ export function ClientesPage() {
           <div className="card w-full max-w-md p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Registrar abono</h3>
-              <button className="btn-ghost p-1" onClick={() => setShowAbono(null)}>
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setShowAbono(null)}>
                 <X size={16} />
               </button>
             </div>

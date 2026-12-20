@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
+import { SquarePen, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsPencilSquare, BsTrash3 } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import { getErrorMessage } from "../shared/utils";
 
@@ -117,7 +117,7 @@ export function CategoriasPage() {
                       setNombreEditar(c.nombre);
                     }}
                   >
-                    <BsPencilSquare size={14} />
+                    <SquarePen size={18} />
                   </button>
                   <button
                     className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
@@ -126,7 +126,7 @@ export function CategoriasPage() {
                     onClick={() => eliminarM.mutate(c.id)}
                     disabled={eliminarM.isPending}
                   >
-                    <BsTrash3 size={14} />
+                    <Trash2 size={18} />
                   </button>
                   <button
                     className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${c.activa ? "bg-pos-accent" : "bg-pos-muted/40"}`}

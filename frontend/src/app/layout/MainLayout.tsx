@@ -392,7 +392,7 @@ export function MainLayout() {
           </div>
           <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
             {fiadosEnabled && (
-              <button className="btn-soft relative hidden h-9 w-9 shrink-0 p-0 sm:inline-flex sm:items-center sm:justify-center" onClick={() => setShowFiadosMenu((v) => !v)}>
+              <button aria-label="Abrir menú de fiados" className="btn-soft relative hidden h-9 w-9 shrink-0 p-0 sm:inline-flex sm:items-center sm:justify-center" onClick={() => setShowFiadosMenu((v) => !v)}>
                 <HandCoins size={14} />
               </button>
             )}
@@ -476,7 +476,7 @@ export function MainLayout() {
                   Borrar
                 </button>
               )}
-              <button className="btn-ghost p-1" onClick={() => setShowAlerts(false)}>
+              <button aria-label="Cerrar alertas" className="btn-ghost p-1" onClick={() => setShowAlerts(false)}>
                 <X size={14} />
               </button>
             </div>
@@ -529,7 +529,7 @@ export function MainLayout() {
         <div className="fixed right-4 top-20 z-40 w-[300px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
           <div className="mb-3 flex items-center justify-between">
             <h4 className="font-semibold">Fiados</h4>
-            <button className="btn-ghost p-1" onClick={() => setShowFiadosMenu(false)}>
+            <button aria-label="Cerrar menú de fiados" className="btn-ghost p-1" onClick={() => setShowFiadosMenu(false)}>
               <X size={14} />
             </button>
           </div>
@@ -570,7 +570,7 @@ export function MainLayout() {
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="font-semibold">Pagar deuda</h4>
-              <button className="btn-ghost p-1" onClick={() => { setShowPagoDeuda(false); setSelectedClienteId(null); }}>
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => { setShowPagoDeuda(false); setSelectedClienteId(null); }}>
                 <X size={14} />
               </button>
             </div>

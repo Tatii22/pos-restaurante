@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
+import { SquarePen, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsPencilSquare, BsToggleOff, BsToggleOn, BsTrash3 } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import { getErrorMessage } from "../shared/utils";
 import { CustomSelect } from "../shared/CustomSelect";
@@ -176,7 +176,7 @@ export function UsuariosPage() {
                   onClick={() => openEdit(u)}
                   disabled={u.rol === "ADMIN"}
                 >
-                  <BsPencilSquare size={14} />
+                  <SquarePen size={18} />
                 </button>
                 <button
                   className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
@@ -193,7 +193,7 @@ export function UsuariosPage() {
                   }
                   disabled={u.rol === "ADMIN"}
                 >
-                  {u.activo ? <BsToggleOn size={14} /> : <BsToggleOff size={14} />}
+                  {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                 </button>
                 <button
                   className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
@@ -202,7 +202,7 @@ export function UsuariosPage() {
                   onClick={() => deleteM.mutate(u.id)}
                   disabled={u.rol === "ADMIN"}
                 >
-                  <BsTrash3 size={14} />
+                  <Trash2 size={18} />
                 </button>
               </div>
             </div>
@@ -237,7 +237,7 @@ export function UsuariosPage() {
                       onClick={() => openEdit(u)}
                       disabled={u.rol === "ADMIN"}
                     >
-                      <BsPencilSquare size={14} />
+                      <SquarePen size={18} />
                     </button>
                     <button
                       className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
@@ -254,7 +254,7 @@ export function UsuariosPage() {
                       }
                       disabled={u.rol === "ADMIN"}
                     >
-                      {u.activo ? <BsToggleOn size={14} /> : <BsToggleOff size={14} />}
+                      {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                     </button>
                     <button
                       className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
@@ -263,7 +263,7 @@ export function UsuariosPage() {
                       onClick={() => deleteM.mutate(u.id)}
                       disabled={u.rol === "ADMIN"}
                     >
-                      <BsTrash3 size={14} />
+                      <Trash2 size={18} />
                     </button>
                   </div>
                 </td>

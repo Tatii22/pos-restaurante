@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
+import { Banknote, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsCashStack, BsXLg } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import { ClienteSearch } from "../shared/ClienteSearch";
 import { useAuthStore } from "../shared/store/authStore";
@@ -352,7 +352,7 @@ export function DomiciliosPage() {
                          });
                        }}
                      >
-                       <BsCashStack size={16} className="mr-1" /> Pasar a fiado
+                       <Banknote size={18} className="mr-1" /> Pasar a fiado
                      </button>
                   )}
                   <button
@@ -434,8 +434,8 @@ export function DomiciliosPage() {
                 <h3 className="text-lg font-semibold">Pasar domicilio a fiado</h3>
                 <p className="text-sm text-pos-muted">Selecciona o crea el cliente.</p>
               </div>
-              <button className="btn-ghost p-1" onClick={() => setConvertToFiado(null)}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setConvertToFiado(null)}>
+                <X size={18} />
               </button>
             </div>
 
@@ -544,8 +544,8 @@ export function DomiciliosPage() {
                 <h2 className="text-xl font-semibold">Domicilio #{numeracionTurno.get(selected.id) || "-"}</h2>
                 <p className="text-sm text-pos-muted">Gestiona el pedido seleccionado.</p>
               </div>
-              <button className="btn-ghost p-1" onClick={() => setSelectedId(null)}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setSelectedId(null)}>
+                <X size={18} />
               </button>
             </div>
 
@@ -594,7 +594,7 @@ export function DomiciliosPage() {
                         });
                       }}
                     >
-                      <BsCashStack size={16} className="mr-1" /> Pasar a fiado
+                      <Banknote size={18} className="mr-1" /> Pasar a fiado
                     </button>
                  )}
                  <div className="mt-4 grid gap-2">
@@ -648,8 +648,8 @@ export function DomiciliosPage() {
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="font-semibold">Cobro de domicilio #{numeracionTurno.get(selected.id) || "-"}</h4>
-              <button className="btn-ghost p-1" onClick={() => setShowCobro(false)}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setShowCobro(false)}>
+                <X size={18} />
               </button>
             </div>
 

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { BsPrinter } from "react-icons/bs";
-import { X } from "lucide-react";
+import { Printer, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import {
   getErrorMessages,
@@ -423,7 +422,7 @@ export function TurnosPage() {
                   });
                 }}
               >
-                <BsPrinter size={14} className="mr-1 inline" />
+                <Printer size={18} className="mr-1 inline" />
                 {imprimirCierreM.isPending ? "Imprimiendo..." : "Imprimir cierre"}
               </button>
               <button
@@ -459,8 +458,8 @@ export function TurnosPage() {
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Simulacion de Cierre</h3>
-              <button className="btn-ghost p-1" onClick={() => { setShowSimModal(false); setSimResult(null); setValoresArqueo(null); }}>
-                <X size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => { setShowSimModal(false); setSimResult(null); setValoresArqueo(null); }}>
+                <X size={18} />
               </button>
             </div>
             <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">

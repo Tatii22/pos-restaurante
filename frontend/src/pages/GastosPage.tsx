@@ -442,7 +442,7 @@ export function GastosPage() {
           <div className="card w-full max-w-sm p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Confirmar eliminación</h3>
-              <button className="btn-ghost p-1" onClick={() => setConfirmDelete(null)}>
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setConfirmDelete(null)}>
                 <X size={14} />
               </button>
             </div>

@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsCake2, BsCupHot, BsCupStraw, BsGrid, BsTrash, BsXLg } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import { useClienteAutocomplete } from "../shared/ClienteSearch";
 import { formatCurrencyInput, getErrorMessage, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useFiadoStore } from "../shared/store/fiadoStore";
-import { HandCoins } from "lucide-react";
+import { CakeSlice, Coffee, CupSoda, HandCoins, LayoutGrid, Trash2, X } from "lucide-react";
 import type { Cliente, ClienteSearch as ClienteSearchType } from "../types";
 
 type CartItem = { id: number; nombre: string; precio: number; cantidad: number; observacion: string };
@@ -45,13 +44,13 @@ function PatchPlusIcon({ size = 16, className = "" }: { size?: number; className
 
 function categoryIcon(name: string) {
   const key = name.toLowerCase();
-  if (key.includes("coffee") || key.includes("cafe")) return <BsCupHot size={16} />;
-  if (key.includes("beverage") || key.includes("bebida")) return <BsCupStraw size={16} />;
+  if (key.includes("coffee") || key.includes("cafe")) return <Coffee size={18} />;
+  if (key.includes("beverage") || key.includes("bebida")) return <CupSoda size={18} />;
   if (key.includes("food") || key.includes("plato") || key.includes("almuerzo") || key.includes("comida")) return <ForkKnifeIcon />;
   if (key.includes("adicional") || key.includes("extra")) return <PatchPlusIcon />;
   if (key.includes("appetizer") || key.includes("entrada")) return <PatchPlusIcon />;
-  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <BsCake2 size={16} />;
-  return <BsGrid size={16} />;
+  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <CakeSlice size={18} />;
+  return <LayoutGrid size={18} />;
 }
 
 function productAccent(name: string): string {
@@ -64,12 +63,12 @@ function productAccent(name: string): string {
 
 function categoryCardIcon(name: string): JSX.Element {
   const key = name.toLowerCase();
-  if (key.includes("coffee") || key.includes("cafe")) return <BsCupHot size={34} />;
-  if (key.includes("beverage") || key.includes("bebida")) return <BsCupStraw size={34} />;
+  if (key.includes("coffee") || key.includes("cafe")) return <Coffee size={34} />;
+  if (key.includes("beverage") || key.includes("bebida")) return <CupSoda size={34} />;
   if (key.includes("food") || key.includes("plato") || key.includes("almuerzo") || key.includes("comida")) return <ForkKnifeIcon size={34} className="leading-none" />;
   if (key.includes("adicional") || key.includes("extra")) return <PatchPlusIcon size={34} className="leading-none" />;
   if (key.includes("appetizer") || key.includes("entrada")) return <PatchPlusIcon size={34} className="leading-none" />;
-  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <BsCake2 size={34} />;
+  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <CakeSlice size={34} />;
   return <ForkKnifeIcon size={34} className="leading-none" />;
 }
 
@@ -713,7 +712,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 }`}
                 onClick={() => setSelectedCategory(c)}
               >
-                {c === "ALL" ? <BsGrid size={16} /> : categoryIcon(c)}
+                {c === "ALL" ? <LayoutGrid size={18} /> : categoryIcon(c)}
                 <span className="truncate">{c === "ALL" ? "Todas" : c}</span>
               </button>
             );
@@ -898,7 +897,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                     title="Quitar producto"
                     aria-label="Quitar producto"
                   >
-                    <BsTrash size={14} />
+                    <Trash2 size={18} />
                   </button>
                 </div>
               </div>
@@ -1041,7 +1040,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           <div className="card w-full max-w-md p-5">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="font-semibold">Seleccionar descuento</h4>
-              <button
+              <button aria-label="Cerrar"
                 className="btn-ghost p-1"
                 onClick={() => {
                   setDescuento(0);
@@ -1049,7 +1048,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                   setShowDiscountModal(false);
                 }}
               >
-                <BsXLg size={14} />
+                <X size={18} />
               </button>
             </div>
             <div className="grid grid-cols-5 gap-2">
@@ -1105,8 +1104,8 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       {showSuccessToast && (
         <div className="fixed right-4 top-20 z-50 flex items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest shadow-pos">
           <span>Venta exitosa</span>
-          <button className="ml-auto btn-ghost p-0.5" onClick={() => setShowSuccessToast(false)}>
-            <BsXLg size={12} />
+          <button aria-label="Cerrar aviso" className="ml-auto btn-ghost p-0.5" onClick={() => setShowSuccessToast(false)}>
+            <X size={18} />
           </button>
         </div>
       )}
@@ -1114,8 +1113,8 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       {stockWarn && (
         <div className="fixed right-4 top-36 z-50 flex items-center gap-3 rounded-xl border border-pos-warning/30 bg-pos-warningSoft px-4 py-3 text-sm font-semibold text-pos-warning shadow-pos">
           <span>{stockWarn}</span>
-          <button className="ml-auto btn-ghost p-0.5" onClick={() => setStockWarn(null)}>
-            <BsXLg size={12} />
+          <button aria-label="Cerrar aviso" className="ml-auto btn-ghost p-0.5" onClick={() => setStockWarn(null)}>
+            <X size={18} />
           </button>
         </div>
       )}
@@ -1124,8 +1123,8 @@ function buildSalePayload(transferValue: number, cashValue: number) {
         <div className="fixed right-4 top-52 z-50 max-w-md rounded-xl border border-pos-warning/30 bg-pos-warningSoft px-4 py-3 text-sm text-pos-warning shadow-pos">
           <div className="flex items-start justify-between gap-2">
             <p className="font-semibold">No se puede continuar por estas validaciones:</p>
-            <button className="btn-ghost p-0.5 shrink-0" onClick={() => setValidationWarns([])}>
-              <BsXLg size={12} />
+            <button aria-label="Cerrar aviso" className="btn-ghost p-0.5 shrink-0" onClick={() => setValidationWarns([])}>
+              <X size={18} />
             </button>
           </div>
           <ul className="mt-1 list-disc pl-5">
@@ -1141,8 +1140,8 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-center justify-between">
               <h4 className="font-semibold">{modoFiado ? "Confirmar venta fiada" : "Cobro de la venta"}</h4>
-              <button className="btn-ghost p-1" onClick={() => setShowPayModal(false)}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setShowPayModal(false)}>
+                <X size={18} />
               </button>
             </div>
 

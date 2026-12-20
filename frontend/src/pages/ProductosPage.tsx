@@ -1,6 +1,6 @@
 import { FormEvent, useMemo, useState } from "react";
+import { SquarePen, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsPencilSquare, BsTrash3 } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import { formatCurrencyInput, getErrorMessage, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
 import { CustomSelect } from "../shared/CustomSelect";
@@ -217,7 +217,7 @@ export function ProductosPage() {
                   aria-label="Editar producto"
                   onClick={() => openEdit(p)}
                 >
-                  <BsPencilSquare size={14} />
+                  <SquarePen size={18} />
                 </button>
                 <button
                   className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
@@ -225,7 +225,7 @@ export function ProductosPage() {
                   aria-label="Eliminar producto"
                   onClick={() => deleteM.mutate(p.id)}
                 >
-                  <BsTrash3 size={14} />
+                  <Trash2 size={18} />
                 </button>
                 <button
                   className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
@@ -278,7 +278,7 @@ export function ProductosPage() {
                       aria-label="Editar producto"
                       onClick={() => openEdit(p)}
                     >
-                      <BsPencilSquare size={14} />
+                      <SquarePen size={18} />
                     </button>
                     <button
                       className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
@@ -286,7 +286,7 @@ export function ProductosPage() {
                       aria-label="Eliminar producto"
                       onClick={() => deleteM.mutate(p.id)}
                     >
-                      <BsTrash3 size={14} />
+                      <Trash2 size={18} />
                     </button>
                     <button
                       className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}

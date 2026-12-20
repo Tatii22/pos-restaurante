@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { Eye, Filter, Printer, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { BsEye, BsFilter, BsPrinter, BsXLg } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
 import type { Venta, VentaDetalle } from "../shared/types";
 import { useTurnoStore } from "../shared/store/turnoStore";
@@ -174,7 +174,7 @@ export function HistorialVentasPage() {
             <p className="text-sm text-pos-muted">Turno #{turno.numeroTurno ?? turno.id}. Total Ventas: <span className="font-semibold text-pos-text">{ventas.length}</span></p>
           </div>
           <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-pos-muted">
-            <BsFilter size={14} />
+            <Filter size={18} />
             <span>Filtra por tipo, estado y pago, y abre cada venta para ver su detalle.</span>
           </div>
         </div>
@@ -300,7 +300,7 @@ export function HistorialVentasPage() {
                       className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
                       onClick={() => setSelectedVentaId(venta.id)}
                     >
-                      <BsEye size={14} />
+                      <Eye size={18} />
                       Detalle
                     </button>
                     {venta.estado === "DESPACHADA" && (
@@ -320,7 +320,7 @@ export function HistorialVentasPage() {
                       onClick={() => reimprimirM.mutate(venta.id)}
                       title="Reimprimir factura"
                     >
-                      <BsPrinter size={14} />
+                      <Printer size={18} />
                       Reimprimir
                     </button>
                   </div>
@@ -346,8 +346,8 @@ export function HistorialVentasPage() {
                 <h2 className="text-xl font-semibold">Detalle de la venta {selectedVenta ? numeracionTurno.get(selectedVenta.id) || "-" : "-"}</h2>
                 {selectedVenta && <p className="text-sm text-pos-muted">{fechaHora(selectedVenta.fecha)}</p>}
               </div>
-              <button className="btn-ghost p-1" onClick={() => setSelectedVentaId(null)}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setSelectedVentaId(null)}>
+                <X size={18} />
               </button>
             </div>
 
@@ -363,8 +363,8 @@ export function HistorialVentasPage() {
           <div className="card w-full max-w-md p-5">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Anular venta {confirmAnularId !== null ? numeracionTurno.get(confirmAnularId) || "-" : "-"}</h3>
-              <button className="btn-ghost p-1" onClick={() => { setConfirmAnularId(null); setMotivoAnulacion(""); }}>
-                <BsXLg size={14} />
+              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => { setConfirmAnularId(null); setMotivoAnulacion(""); }}>
+                <X size={18} />
               </button>
             </div>
             <p className="mt-2 text-sm text-pos-muted">La venta quedará anulada, se ajustará el turno y se devolverá inventario.</p>

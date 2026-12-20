@@ -5,7 +5,6 @@ import { RouterProvider } from "react-router-dom";
 import { queryClient } from "./shared/queryClient";
 import { router } from "./app/router";
 import "./index.css";
-import "bootstrap-icons/font/bootstrap-icons.css";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
