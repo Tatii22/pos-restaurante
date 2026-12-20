@@ -44,13 +44,13 @@ export function MenuDiaPage() {
     return menuProductos.filter((p) => !usados.has(p.nombre));
   }, [menuProductos, inventarioQ.data]);
 
-  if (productosQ.isError) return <p className="text-sm text-red-600">{getErrorMessage(productosQ.error)}</p>;
+  if (productosQ.isError) return <p className="text-sm text-pos-danger">{getErrorMessage(productosQ.error)}</p>;
 
   return (
     <div className="grid gap-4">
       <h2 className="text-2xl font-semibold">Menu del Dia</h2>
       {role !== "CAJA" && (
-        <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
+        <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
           Solo CAJA puede crear menu y agregar productos en backend.
         </div>
       )}
@@ -69,7 +69,7 @@ export function MenuDiaPage() {
         </div>
 
         {menuActivo && role === "CAJA" && (
-          <div className="mb-4 grid gap-2 rounded-xl border border-pos-border bg-gray-50 p-3 md:grid-cols-[1fr_160px_140px]">
+          <div className="mb-4 grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 md:grid-cols-[1fr_160px_140px]">
             <select
               className="input"
               value={productoId}
@@ -101,11 +101,11 @@ export function MenuDiaPage() {
 
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
           {(inventarioQ.data || []).map((i) => (
-            <div key={i.id} className="rounded-xl border border-pos-border bg-white p-3">
+            <div key={i.id} className="rounded-xl border border-pos-border bg-pos-card p-3">
               <p className="font-semibold">{i.producto}</p>
               <p className="text-sm text-pos-muted">Stock inicial: {i.stockInicial}</p>
               <p className="text-sm text-pos-muted">Disponible: {i.stockActual}</p>
-              <p className={i.agotado ? "text-xs text-red-600" : "text-xs text-green-700"}>
+              <p className={i.agotado ? "text-xs text-pos-danger" : "text-xs text-pos-forest"}>
                 {i.agotado ? "Agotado" : "Disponible"}
               </p>
             </div>
@@ -117,7 +117,7 @@ export function MenuDiaPage() {
         )}
 
         {(crearMenuM.isError || agregarM.isError || (inventarioQ.isError && role === "CAJA")) && (
-          <p className="mt-3 text-sm text-red-600">
+          <p className="mt-3 text-sm text-pos-danger">
             {getErrorMessage(crearMenuM.error || agregarM.error || inventarioQ.error)}
           </p>
         )}

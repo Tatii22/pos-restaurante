@@ -128,16 +128,16 @@ export function TurnosPage() {
 
   function renderResumenFinanciero(data: ReporteCierreTurno | undefined) {
     return (
-      <div className="grid gap-2 rounded-xl border border-pos-border bg-gray-50 p-3 text-sm">
-        <p>Ventas efectivo: <span className="font-semibold text-green-700">{summaryNumber(data?.totalEfectivo)}</span></p>
-        <p>Ventas transferencia: <span className="font-semibold text-green-700">{summaryNumber(data?.totalTransferencia)}</span></p>
-        <p>Abonos efectivo: <span className="font-semibold text-green-600">{summaryNumber(data?.totalAbonosEfectivo)}</span></p>
-        <p>Abonos transferencia: <span className="font-semibold text-green-600">{summaryNumber(data?.totalAbonosTransferencia)}</span></p>
-        <p>Gastos efectivo: <span className="font-semibold text-red-700">{summaryNumber(data?.totalGastosEfectivo)}</span></p>
-        <p>Gastos transferencia: <span className="font-semibold text-red-700">{summaryNumber(data?.totalGastosTransferencia)}</span></p>
+      <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">
+        <p>Ventas efectivo: <span className="font-semibold text-pos-forest">{summaryNumber(data?.totalEfectivo)}</span></p>
+        <p>Ventas transferencia: <span className="font-semibold text-pos-forest">{summaryNumber(data?.totalTransferencia)}</span></p>
+        <p>Abonos efectivo: <span className="font-semibold text-pos-forest">{summaryNumber(data?.totalAbonosEfectivo)}</span></p>
+        <p>Abonos transferencia: <span className="font-semibold text-pos-forest">{summaryNumber(data?.totalAbonosTransferencia)}</span></p>
+        <p>Gastos efectivo: <span className="font-semibold text-pos-danger">{summaryNumber(data?.totalGastosEfectivo)}</span></p>
+        <p>Gastos transferencia: <span className="font-semibold text-pos-danger">{summaryNumber(data?.totalGastosTransferencia)}</span></p>
         <div className="border-t pt-2">
-          <p>Ingresos netos (efectivo): <span className="font-semibold text-emerald-700">{summaryNumber(data?.gananciaEfectivo)}</span></p>
-          <p>Ingresos netos (transferencia): <span className="font-semibold text-emerald-700">{summaryNumber(data?.gananciaTransferencia)}</span></p>
+          <p>Ingresos netos (efectivo): <span className="font-semibold text-pos-forest">{summaryNumber(data?.gananciaEfectivo)}</span></p>
+          <p>Ingresos netos (transferencia): <span className="font-semibold text-pos-forest">{summaryNumber(data?.gananciaTransferencia)}</span></p>
         </div>
       </div>
     );
@@ -159,8 +159,8 @@ export function TurnosPage() {
               onChange={montoInicial.handleChange}
               placeholder="Monto inicial"
             />
-            {montoInicial.error && <p className="text-xs text-orange-700">{montoInicial.error}</p>}
-            {!montoInicial.error && !montoInicial.isValid && <p className="text-xs text-orange-700">El monto inicial debe ser mayor a 0.</p>}
+            {montoInicial.error && <p className="field-error">{montoInicial.error}</p>}
+            {!montoInicial.error && !montoInicial.isValid && <p className="field-error">El monto inicial debe ser mayor a 0.</p>}
             <button
               className="btn-primary py-3 text-base"
               onClick={() => openM.mutate()}
@@ -169,7 +169,7 @@ export function TurnosPage() {
               {openM.isPending ? "Abriendo..." : "Abrir Turno"}
             </button>
             {openErrors.length > 0 && (
-              <ul className="text-left text-sm text-red-600">
+              <ul className="text-left text-sm text-pos-danger">
                 {openErrors.map((msg) => (
                   <li key={msg}>- {msg}</li>
                 ))}
@@ -193,7 +193,7 @@ export function TurnosPage() {
       <h2 className="text-2xl font-semibold tracking-tight">Turno de Caja</h2>
 
       {/* === CUADRO GENERAL DE LA CAJA - Premium Financial Summary === */}
-      <div className="card rounded-2xl p-7 shadow-sm border border-pos-border/60 bg-white dark:bg-neutral-950 transition-all hover:border-pos-border/80">
+      <div className="card rounded-2xl p-7 shadow-sm border border-pos-border/60 bg-pos-card transition-all hover:border-pos-border/80">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 lg:gap-14 lg:divide-x divide-pos-border/30">
 
           {/* COLUMNA 1 — IDENTIDAD DEL TURNO */}
@@ -201,14 +201,13 @@ export function TurnosPage() {
             <div>
               <div className="flex items-baseline gap-2">
                 <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-medium">TURNO</span>
-                <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide
-                  {turnoActual.estado === 'ABIERTO' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400' :
-                   turnoActual.estado === 'CERRADO' ? 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400' :
-                   'bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400'}">
+                <span className={`${turnoActual.estado === 'ABIERTO' ? 'badge-success' :
+                   turnoActual.estado === 'CERRADO' ? 'badge-neutral' :
+                   'badge-warning'} text-[10px] font-semibold tracking-wide`}>
                   {turnoActual.estado}
                 </span>
               </div>
-               <div className="text-[52px] font-medium tracking-tighter text-neutral-900 dark:text-white mt-1">
+               <div className="text-[52px] font-medium tracking-tighter text-pos-text mt-1">
                   #{turnoActual.numeroTurno ?? turnoActual.id}
                </div>
             </div>
@@ -234,29 +233,29 @@ export function TurnosPage() {
             {/* VENTAS */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] uppercase tracking-[1.5px] text-emerald-600/90 dark:text-emerald-400 font-semibold">VENTAS</span>
+                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-forest/90 font-semibold">VENTAS</span>
               </div>
-                <div className="text-[32px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums tracking-tight">
+                <div className="text-[32px] font-medium text-pos-forest tabular-nums tracking-tight">
                   {summaryNumber(turnoActual.totalVentas)}
                 </div>
               <div className="mt-1.5 text-xs text-pos-muted space-x-3">
-                <span>Efec: <span className="font-medium text-neutral-700 dark:text-neutral-300">{summaryNumber((reporte?.totalEfectivo ?? 0) + (reporte?.totalAbonosEfectivo ?? 0))}</span></span>
-                <span>Transf: <span className="font-medium text-neutral-700 dark:text-neutral-300">{summaryNumber((reporte?.totalTransferencia ?? 0) + (reporte?.totalAbonosTransferencia ?? 0))}</span></span>
+                <span>Efec: <span className="font-medium text-pos-text">{summaryNumber((reporte?.totalEfectivo ?? 0) + (reporte?.totalAbonosEfectivo ?? 0))}</span></span>
+                <span>Transf: <span className="font-medium text-pos-text">{summaryNumber((reporte?.totalTransferencia ?? 0) + (reporte?.totalAbonosTransferencia ?? 0))}</span></span>
               </div>
             </div>
 
             {/* GASTOS */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] uppercase tracking-[1.5px] text-rose-600/90 dark:text-rose-400 font-semibold">GASTOS</span>
+                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-danger/90 font-semibold">GASTOS</span>
                 <span className="text-[10px] text-pos-muted">{reporte?.gastos?.length || 0} mov.</span>
               </div>
-               <div className="text-[32px] font-medium text-rose-600 dark:text-rose-400 tabular-nums tracking-tight">
+               <div className="text-[32px] font-medium text-pos-danger tabular-nums tracking-tight">
                  {summaryNumber(turnoActual.totalGastos)}
                </div>
               <div className="mt-1.5 text-xs text-pos-muted space-x-3">
-                <span>Efec: <span className="font-medium text-neutral-700 dark:text-neutral-300">{summaryNumber(reporte?.totalGastosEfectivo)}</span></span>
-                <span>Transf: <span className="font-medium text-neutral-700 dark:text-neutral-300">{summaryNumber(reporte?.totalGastosTransferencia)}</span></span>
+                <span>Efec: <span className="font-medium text-pos-text">{summaryNumber(reporte?.totalGastosEfectivo)}</span></span>
+                <span>Transf: <span className="font-medium text-pos-text">{summaryNumber(reporte?.totalGastosTransferencia)}</span></span>
               </div>
             </div>
           </div>
@@ -264,12 +263,12 @@ export function TurnosPage() {
            {/* COLUMNA 3 — BALANCE NETO / TOTAL OPERATIVO */}
            <div className="lg:pl-4">
             <div className="mb-2">
-              <span className="text-[11px] uppercase tracking-[1.5px] text-neutral-500 dark:text-neutral-400 font-semibold">BALANCE NETO DEL TURNO</span>
+              <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-semibold">BALANCE NETO DEL TURNO</span>
             </div>
 
             <div>
               <div className="text-[11px] text-pos-muted">Total (efectivo + transferencias)</div>
-              <div className="text-[32px] font-medium tabular-nums tracking-[-1px] text-neutral-900 dark:text-white">
+              <div className="text-[32px] font-medium tabular-nums tracking-[-1px] text-pos-text">
                 {summaryNumber(reporte?.totalOperativoTurno ?? turnoActual.totalOperativoTurno)}
               </div>
               <div className="text-xs text-pos-muted mt-1">Base + Ingresos − Gastos (efectivo + transferencias)</div>
@@ -300,7 +299,7 @@ export function TurnosPage() {
             </div>
 
             <div>
-              <label className="text-sm text-pos-muted block mb-1">Efectivo físico contado</label>
+              <label className="label">Efectivo físico contado</label>
               <input
                 ref={efectivoContado.inputRef}
                 className="input transition-colors"
@@ -309,7 +308,7 @@ export function TurnosPage() {
                 onChange={efectivoContado.handleChange}
                 placeholder="Ej: 178000"
               />
-              {efectivoContado.error && <p className="mt-1 text-xs text-orange-700">{efectivoContado.error}</p>}
+              {efectivoContado.error && <p className="field-error">{efectivoContado.error}</p>}
             </div>
 
             <div className="pt-2 border-t">
@@ -335,7 +334,7 @@ export function TurnosPage() {
             </div>
 
             <div>
-              <label className="text-sm text-pos-muted block mb-1">Transferencias verificadas</label>
+              <label className="label">Transferencias verificadas</label>
               <input
                 ref={transferenciasVerificadas.inputRef}
                 className="input transition-colors"
@@ -344,7 +343,7 @@ export function TurnosPage() {
                 onChange={transferenciasVerificadas.handleChange}
                 placeholder="Ej: 60000"
               />
-              {transferenciasVerificadas.error && <p className="mt-1 text-xs text-orange-700">{transferenciasVerificadas.error}</p>}
+              {transferenciasVerificadas.error && <p className="field-error">{transferenciasVerificadas.error}</p>}
             </div>
 
             <div className="pt-2 border-t">
@@ -357,8 +356,8 @@ export function TurnosPage() {
         </div>
 
         {/* RESUMEN TOTAL */}
-        <div className="card p-4 border border-pos-border/50 bg-neutral-50/60 dark:bg-neutral-900/40">
-          <h3 className="font-semibold text-base mb-2.5 text-neutral-700 dark:text-neutral-300">Resumen Total del Turno</h3>
+        <div className="card p-4 border border-pos-border/50 bg-pos-bg/60">
+          <h3 className="font-semibold text-base mb-2.5 text-pos-text">Resumen Total del Turno</h3>
 
           <div className="space-y-2 text-sm">
             <div className="flex justify-between">
@@ -392,7 +391,7 @@ export function TurnosPage() {
       </div>
 
       {closeErrors.length > 0 && (
-        <ul className="text-sm text-red-600">
+        <ul className="text-sm text-pos-danger">
           {closeErrors.map((msg) => (
             <li key={msg}>- {msg}</li>
           ))}
@@ -439,7 +438,7 @@ export function TurnosPage() {
               </button>
             </div>
             {imprimirCierreM.isError && (
-              <ul className="mt-3 text-sm text-red-600">
+              <ul className="mt-3 text-sm text-pos-danger">
                 {getErrorMessages(imprimirCierreM.error).map((msg) => (
                   <li key={msg}>- {msg}</li>
                 ))}
@@ -464,7 +463,7 @@ export function TurnosPage() {
                 <X size={14} />
               </button>
             </div>
-            <div className="grid gap-2 rounded-xl border border-pos-border bg-gray-50 p-3 text-sm">
+            <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">
                <p>Turno: <span className="font-semibold">#{simResult.numeroTurno ?? simResult.id}</span></p>
               <p>Estado: <span className="font-semibold">{simResult.estado}</span></p>
 
@@ -485,10 +484,10 @@ export function TurnosPage() {
             <div className="mt-3">{renderResumenFinanciero(reporte)}</div>
 
             <div className="mt-4 space-y-2">
-              <label className="block text-sm font-medium text-pos-muted">
+              <label className="label">
                 Observación del cajero
                 {obsRequerida && (
-                  <span className="ml-1 text-orange-600 font-semibold">(requerida — descuadre supera el umbral)</span>
+                  <span className="ml-1 text-pos-warning font-semibold">(requerida — descuadre supera el umbral)</span>
                 )}
               </label>
               <textarea
@@ -503,7 +502,7 @@ export function TurnosPage() {
             </div>
 
             {confirmarCierreM.isError && (
-              <ul className="mt-2 text-sm text-red-600">
+              <ul className="mt-2 text-sm text-pos-danger">
                 {getErrorMessages(confirmarCierreM.error).map((msg) => (
                   <li key={msg}>- {msg}</li>
                 ))}

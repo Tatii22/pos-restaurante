@@ -250,7 +250,7 @@ export function GastosPage() {
       <h2 className="text-2xl font-semibold">{esAdmin ? "Gastos Administrativos" : "Gastos de Caja"}</h2>
 
       {!esAdmin && !isActivo() && (
-        <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
+        <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
           Solo puedes registrar gastos con turno activo.
         </div>
       )}
@@ -258,7 +258,7 @@ export function GastosPage() {
       <div className="card p-4">
         <div className="grid gap-3">
           {esAdmin && (
-            <label className="text-sm">
+            <label className="label">
               Fecha
               <input
                 className="input mt-1"
@@ -269,7 +269,7 @@ export function GastosPage() {
             </label>
           )}
 
-          <label className="text-sm">
+          <label className="label">
             Tipo de gasto
             <CustomSelect
               value={String(tipoGastoId)}
@@ -284,7 +284,7 @@ export function GastosPage() {
           </label>
 
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="text-sm">
+            <label className="label">
               Monto en efectivo
               <input
                 className="input mt-1"
@@ -293,10 +293,10 @@ export function GastosPage() {
                 inputMode="numeric"
                 disabled={disabled}
               />
-              {montoEfectivoError && <span className="mt-1 block text-xs text-red-600">{montoEfectivoError}</span>}
+              {montoEfectivoError && <span className="mt-1 block text-xs text-pos-danger">{montoEfectivoError}</span>}
             </label>
 
-            <label className="text-sm">
+            <label className="label">
               Monto por transferencia
               <input
                 className="input mt-1"
@@ -308,17 +308,17 @@ export function GastosPage() {
                 disabled={disabled}
               />
               {montoTransferenciaError && (
-                <span className="mt-1 block text-xs text-red-600">{montoTransferenciaError}</span>
+                <span className="mt-1 block text-xs text-pos-danger">{montoTransferenciaError}</span>
               )}
             </label>
           </div>
 
           <div className="rounded-xl border border-pos-border bg-pos-surface/60 px-3 py-2 text-sm">
             <span className="text-pos-muted">Total del gasto: </span>
-            <span className="font-semibold text-red-700">{money.format(totalRegistrado)}</span>
+            <span className="font-semibold text-pos-danger">{money.format(totalRegistrado)}</span>
           </div>
 
-          <label className="text-sm">
+          <label className="label">
             Descripción
             <input
               className="input mt-1"
@@ -353,9 +353,9 @@ export function GastosPage() {
         {esAdmin && (
           <div className="mb-3 grid gap-3 md:grid-cols-2">
             <DateRangePicker fi={fechaInicio} ff={fechaFin} onRangeChange={(fi, ff) => { setFechaInicio(fi); setFechaFin(ff); }} />
-            <div className="flex flex-col items-center justify-center rounded-xl border border-red-100 bg-red-50 px-9 shadow-sm">
-              <p className="text-xs font-medium uppercase tracking-wider text-red-600">Total gastos</p>
-              <p className="text-base font-bold text-red-800 -mt-0.5">{money.format(historialData.reduce((sum, g) => sum + g.monto, 0))}</p>
+            <div className="flex flex-col items-center justify-center rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-9 shadow-sm">
+              <p className="text-xs font-medium uppercase tracking-wider text-pos-danger">Total gastos</p>
+              <p className="text-base font-bold text-pos-danger -mt-0.5">{money.format(historialData.reduce((sum, g) => sum + g.monto, 0))}</p>
             </div>
           </div>
         )}
@@ -380,7 +380,7 @@ export function GastosPage() {
                   {esAdmin && (
                     <div className="mt-2">
                       <button
-                        className="btn-ghost bg-red-100 text-red-700 hover:bg-red-200"
+                        className="btn-danger"
                         onClick={() => setConfirmDelete({ id: g.id, origen: g.origen })}
                         disabled={deleteM.isPending}
                       >
@@ -420,7 +420,7 @@ export function GastosPage() {
                       {esAdmin && (
                         <td className="whitespace-nowrap p-2">
                           <button
-                            className="btn-ghost bg-red-100 text-red-700 hover:bg-red-200"
+                            className="btn-danger"
                             onClick={() => setConfirmDelete({ id: g.id, origen: g.origen })}
                             disabled={deleteM.isPending}
                           >
@@ -459,7 +459,7 @@ export function GastosPage() {
                 Cancelar
               </button>
               <button
-                className="btn-primary bg-red-700 hover:bg-red-800"
+                className="btn-danger"
                 onClick={() => {
                   deleteM.mutate(confirmDelete);
                   setConfirmDelete(null);
@@ -474,7 +474,7 @@ export function GastosPage() {
       )}
 
       {(tiposQ.isError || registrarError || historialError || deleteM.isError) && (
-        <p className="text-sm text-red-600">{getErrorMessage(tiposQ.error || registrarError || historialError || deleteM.error)}</p>
+        <p className="text-sm text-pos-danger">{getErrorMessage(tiposQ.error || registrarError || historialError || deleteM.error)}</p>
       )}
     </div>
   );

@@ -4,7 +4,7 @@ import { getErrorMessage } from "../shared/utils";
 
 export function InventarioPage() {
   const menuQ = useQuery({ queryKey: ["inventario-menu"], queryFn: () => posApi.catalogoHoy() });
-  if (menuQ.isError) return <p className="text-sm text-red-600">{getErrorMessage(menuQ.error)}</p>;
+  if (menuQ.isError) return <p className="text-sm text-pos-danger">{getErrorMessage(menuQ.error)}</p>;
 
   return (
     <div className="grid gap-4">
@@ -15,7 +15,7 @@ export function InventarioPage() {
           {(menuQ.data?.menuDiario || []).map((p) => (
             <div key={p.id} className="rounded-xl border border-pos-border p-3">
               <p className="font-medium">{p.nombre}</p>
-              <p className={p.agotado ? "text-xs text-red-600" : "text-xs text-green-700"}>
+              <p className={p.agotado ? "text-xs text-pos-danger" : "text-xs text-pos-forest"}>
                 {p.agotado ? "Agotado" : "Disponible"}
               </p>
             </div>

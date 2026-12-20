@@ -149,7 +149,7 @@ export function ClienteSearch({
   return (
     <div ref={contenedorRef} className={`relative ${className}`}>
       {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+        <label className="label">{label}</label>
       )}
 
       <div className="relative">
@@ -159,23 +159,23 @@ export function ClienteSearch({
            onChange={(e) => setSearchInput(e.target.value)}
            autoFocus={autoFocus}
            placeholder={placeholder}
-           className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+           className="w-full px-3 py-2 border border-pos-border rounded-md focus:outline-none focus:ring-2 focus:ring-pos-info text-sm"
          />
         {cargando && (
-          <div className="absolute right-3 top-2.5 text-gray-400">
-            <span className="inline-block w-4 h-4 border-2 border-gray-200 border-t-blue-500 rounded-full animate-spin" />
+          <div className="absolute right-3 top-2.5 text-pos-muted">
+            <span className="inline-block w-4 h-4 border-2 border-pos-border border-t-pos-info rounded-full animate-spin" />
           </div>
         )}
       </div>
 
       {(formError || searchError) && (
-        <div className="mt-1 text-sm text-red-600 bg-red-50 px-2 py-1 rounded">
+        <div className="mt-1 text-sm text-pos-danger bg-pos-dangerSoft px-2 py-1 rounded">
           {formError || searchError}
         </div>
       )}
 
       {mostrarPanel && (
-        <div className="absolute z-30 w-full bg-white border border-gray-300 rounded-md shadow-lg mt-1 max-h-72 overflow-y-auto">
+        <div className="absolute z-30 w-full bg-pos-card border border-pos-border rounded-md shadow-lg mt-1 max-h-72 overflow-y-auto">
           {/* Lista de sugerencias */}
           {hayResultados && (
             <ul className="py-1">
@@ -185,17 +185,17 @@ export function ClienteSearch({
                   <button
                     type="button"
                     onMouseDown={(e) => { e.preventDefault(); handleSeleccionarCliente(cliente); }}
-                    className="w-full text-left px-3 py-2 hover:bg-blue-50 focus:bg-blue-100 focus:outline-none text-sm transition-colors"
+                    className="w-full text-left px-3 py-2 hover:bg-pos-infoSoft focus:bg-pos-infoSoft focus:outline-none text-sm transition-colors"
                   >
-                    <div className="font-medium text-gray-900">{cliente.nombre}</div>
-                    <div className="text-xs text-gray-500 flex justify-between items-center">
+                    <div className="font-medium text-pos-text">{cliente.nombre}</div>
+                    <div className="text-xs text-pos-muted flex justify-between items-center">
                       <span>{cliente.telefono}</span>
                       {showDebt && cliente.tieneDeuda && (
-                        <span className="font-semibold text-red-600">Debe: {fmt(cliente.deudaActual)}</span>
+                        <span className="font-semibold text-pos-danger">Debe: {fmt(cliente.deudaActual)}</span>
                       )}
                     </div>
                     {cliente.direccionPredeterminada && (
-                      <div className="text-xs text-gray-400 truncate">{cliente.direccionPredeterminada}</div>
+                      <div className="text-xs text-pos-muted truncate">{cliente.direccionPredeterminada}</div>
                     )}
                   </button>
                 </li>
@@ -206,7 +206,7 @@ export function ClienteSearch({
           {/* Sin resultados */}
           {!cargando && !hayResultados && (
             <div className="p-3">
-              <p className="text-sm text-gray-500 mb-2">Sin resultados para "{searchInput}"</p>
+              <p className="text-sm text-pos-muted mb-2">Sin resultados para "{searchInput}"</p>
               {allowCreate && !mostrarFormCreacion && (
                 <button
                   type="button"
@@ -223,7 +223,7 @@ export function ClienteSearch({
                       setTelefonoNuevo("");
                     }
                   }}
-                  className="w-full px-2 py-1.5 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
+                  className="w-full px-2 py-1.5 text-xs bg-pos-info text-white rounded hover:opacity-90 transition-colors"
                 >
                   + Crear nuevo cliente
                 </button>
@@ -233,39 +233,39 @@ export function ClienteSearch({
 
           {/* Formulario de creación inline */}
           {mostrarFormCreacion && (
-            <div className="p-3 border-t border-gray-100 space-y-2">
-              <p className="text-xs font-semibold text-gray-700">Nuevo cliente</p>
+            <div className="p-3 border-t border-pos-border space-y-2">
+              <p className="text-xs font-semibold text-pos-text">Nuevo cliente</p>
               <div>
-                <label className="text-xs text-gray-600 block mb-0.5">Nombre *</label>
+                <label className="label text-xs">Nombre *</label>
                 <input
                   type="text"
                   value={nombreNuevo}
                   onChange={(e) => setNombreNuevo(e.target.value)}
                   placeholder="Nombre del cliente"
                   autoFocus
-                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-2 py-1 border border-pos-border rounded text-sm focus:outline-none focus:ring-2 focus:ring-pos-info"
                 />
               </div>
               <div>
-                <label className="text-xs text-gray-600 block mb-0.5">Teléfono *</label>
+                <label className="label text-xs">Teléfono *</label>
                 <input
                   type="tel"
                   value={telefonoNuevo}
                   onChange={(e) => setTelefonoNuevo(normalizarTelefono(e.target.value))}
                   placeholder="Ej: 3123456789"
-                  className="w-full px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-2 py-1 border border-pos-border rounded text-sm focus:outline-none focus:ring-2 focus:ring-pos-info"
                 />
                 {telefonoNuevo && !validarTelefono(telefonoNuevo) && (
-                  <p className="text-xs text-red-600 mt-0.5">Debe tener entre 7 y 15 dígitos</p>
+                  <p className="field-error">Debe tener entre 7 y 15 dígitos</p>
                 )}
               </div>
-              {formError && <p className="text-xs text-red-600">{formError}</p>}
+              {formError && <p className="field-error">{formError}</p>}
               <div className="flex gap-2">
                 <button
                   type="button"
                   onMouseDown={(e) => { e.preventDefault(); handleCrearCliente(e); }}
                   disabled={!nombreNuevo.trim() || !validarTelefono(telefonoNuevo) || creandoCliente}
-                  className="flex-1 px-2 py-1 text-xs bg-green-500 text-white rounded hover:bg-green-600 disabled:bg-gray-300 disabled:cursor-not-allowed transition-colors"
+                  className="flex-1 px-2 py-1 text-xs bg-pos-accent text-white rounded hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {creandoCliente ? "Creando..." : "Crear"}
                 </button>
@@ -278,7 +278,7 @@ export function ClienteSearch({
                     setTelefonoNuevo("");
                     setFormError(null);
                   }}
-                  className="flex-1 px-2 py-1 text-xs bg-gray-200 text-gray-700 rounded hover:bg-gray-300 transition-colors"
+                  className="flex-1 px-2 py-1 text-xs bg-pos-border text-pos-text rounded hover:opacity-80 transition-colors"
                 >
                   Cancelar
                 </button>

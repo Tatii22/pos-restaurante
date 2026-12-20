@@ -38,7 +38,7 @@ export function CustomSelect({ value, onChange, options, placeholder, required, 
         disabled={disabled}
         className={`flex h-11 w-full items-center justify-between rounded-xl border px-3 py-2 text-sm outline-none focus:border-pos-mint ${
           disabled
-            ? "cursor-not-allowed border-pos-border/50 bg-gray-100 text-pos-muted"
+            ? "cursor-not-allowed border-pos-border/50 bg-pos-bg text-pos-muted"
             : "border-pos-border bg-pos-card"
         }`}
         onClick={() => setOpen(!open)}
@@ -50,15 +50,15 @@ export function CustomSelect({ value, onChange, options, placeholder, required, 
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-xl border border-pos-border bg-white shadow-lg">
+        <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-xl border border-pos-border bg-pos-card shadow-lg">
           {options.map((opt) => (
             <button
               key={opt.value}
               type="button"
               className={`flex w-full whitespace-nowrap px-3 py-2.5 text-left text-sm transition-colors ${
                 opt.value === value
-                  ? "bg-emerald-50 font-medium text-pos-forest"
-                  : "text-pos-text hover:bg-emerald-50"
+                  ? "bg-pos-accentSoft font-medium text-pos-forest"
+                  : "text-pos-text hover:bg-pos-accentSoft"
               }`}
               onClick={() => {
                 onChange(opt.value);

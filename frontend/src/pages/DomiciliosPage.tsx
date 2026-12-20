@@ -10,11 +10,11 @@ import { useCurrencyInput } from "../shared/hooks";
 import type { ClienteSearch as ClienteSearchType } from "../types";
 
 function estadoClass(estado: string): string {
-  if (estado === "EN_PROCESO") return "bg-yellow-100 text-yellow-800";
-  if (estado === "DESPACHADA") return "bg-pos-accentSoft text-pos-mint";
-  if (estado === "ANULADA") return "bg-red-100 text-red-800";
-  if (estado === "FIADO") return "bg-purple-100 text-purple-800";
-  return "bg-pos-bg text-pos-muted";
+  if (estado === "EN_PROCESO") return "badge-warning";
+  if (estado === "DESPACHADA") return "badge-success";
+  if (estado === "ANULADA") return "badge-danger";
+  if (estado === "FIADO") return "badge-info";
+  return "badge-neutral";
 }
 
 export function DomiciliosPage() {
@@ -219,7 +219,7 @@ export function DomiciliosPage() {
   }
 
   if (listQ.isError || turnoActivoDomiQ.isError) {
-    return <p className="text-sm text-red-600">{getErrorMessage(listQ.error || turnoActivoDomiQ.error)}</p>;
+    return <p className="text-sm text-pos-danger">{getErrorMessage(listQ.error || turnoActivoDomiQ.error)}</p>;
   }
 
   return (
@@ -227,21 +227,21 @@ export function DomiciliosPage() {
       <section className="card p-3 md:hidden">
         <div className="grid gap-2">
           {(listQ.data?.content || []).map((v) => (
-            <div key={v.id} className="rounded-2xl border border-pos-border bg-gradient-to-br from-white to-slate-50 p-3 shadow-sm">
+            <div key={v.id} className="rounded-2xl border border-pos-border bg-gradient-to-br from-pos-card to-pos-bg p-3 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-slate-900 px-2 py-1 text-[11px] font-semibold text-white">
+                    <span className="rounded-full bg-pos-text px-2 py-1 text-[11px] font-semibold text-white">
                       #{numeracionTurno.get(v.id) || "-"}
                     </span>
                     <p className="truncate font-semibold">{v.clienteNombre || "Cliente sin nombre"}</p>
                   </div>
                   <p className="mt-1 text-xs text-pos-muted">Pedido domicilio</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${estadoClass(v.estado)}`}>{v.estado}</span>
+                <span className={`${estadoClass(v.estado)} font-semibold`}>{v.estado}</span>
               </div>
 
-              <div className="mt-3 grid gap-2 rounded-xl bg-white/80 p-3 text-sm">
+              <div className="mt-3 grid gap-2 rounded-xl bg-pos-card/80 p-3 text-sm">
                 <p className="break-words"><span className="text-pos-muted">Direccion:</span> {v.direccion || "-"}</p>
                 <p><span className="text-pos-muted">Telefono:</span> {v.telefono || "-"}</p>
                 <p className="font-semibold"><span className="font-normal text-pos-muted">Total:</span> {money.format(v.total)}</p>
@@ -284,7 +284,7 @@ export function DomiciliosPage() {
                 <td className="truncate p-3" title={v.direccion || "-"}>{v.direccion || "-"}</td>
                 <td className="truncate p-3" title={v.telefono || "-"}>{v.telefono || "-"}</td>
                 <td className="p-3">
-                  <span className={`rounded-full px-2 py-1 text-xs font-semibold ${estadoClass(v.estado)}`}>{v.estado}</span>
+                  <span className={`${estadoClass(v.estado)} font-semibold`}>{v.estado}</span>
                 </td>
                 <td className="p-3">{money.format(v.total)}</td>
 <td className="p-3 whitespace-nowrap">
@@ -316,7 +316,7 @@ export function DomiciliosPage() {
 
             {selected.estado === "EN_PROCESO" && (role === "CAJA" || role === "DOMI") && (
               <>
-                <label className="text-sm">
+                <label className="label">
                   Valor domicilio
                   <div className="mt-1 flex gap-2">
                     <input
@@ -334,13 +334,13 @@ export function DomiciliosPage() {
                       Actualizar
                     </button>
                   </div>
-                  {!valorDomicilioValido && <p className="mt-1 text-xs text-orange-700">Ingresa un valor valido para domicilio.</p>}
+                  {!valorDomicilioValido && <p className="field-error">Ingresa un valor valido para domicilio.</p>}
                 </label>
 
 <div className="grid gap-2">
                   {role === "DOMI" && selected.estado === "EN_PROCESO" && selected.condicionPago !== "FIADO" && (
                      <button
-                       className="btn-ghost w-full text-orange-700"
+                       className="btn-ghost w-full text-pos-warning"
                        onClick={() => {
                          fiadoEfectivo.setValue("0");
                          fiadoTransferencia.setValue("0");
@@ -382,7 +382,7 @@ export function DomiciliosPage() {
                       Despachar
                     </button>
                   )}
-                  <button className="btn-ghost bg-yellow-100 text-yellow-800 hover:bg-yellow-200" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
+                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
                     Cancelar
                   </button>
                 </div>
@@ -390,7 +390,7 @@ export function DomiciliosPage() {
             )}
 
             {selected.estado === "DESPACHADA" && role === "CAJA" && (
-              <button className="btn-ghost bg-red-100 text-red-700 hover:bg-red-200" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
+              <button className="btn-danger" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
                 Anular
               </button>
             )}
@@ -412,7 +412,7 @@ export function DomiciliosPage() {
             <div className="mt-4 flex gap-2">
               <button className="btn-ghost flex-1" onClick={() => setConfirm(null)}>No</button>
               <button
-                className="btn-primary flex-1"
+                className="btn-danger flex-1"
                 onClick={() => {
                   if (confirm.action === "cancelar") cancelM.mutate(confirm.id);
                   if (confirm.action === "anular") anularM.mutate(confirm.id);
@@ -482,7 +482,7 @@ export function DomiciliosPage() {
 
             <div className="mt-4 space-y-2">
               <div>
-                <label className="text-xs text-pos-muted">Abono efectivo (opcional)</label>
+                <label className="label">Abono efectivo (opcional)</label>
                 <input
                   ref={fiadoEfectivo.inputRef}
                   className="input mt-1"
@@ -491,10 +491,10 @@ export function DomiciliosPage() {
                   onChange={fiadoEfectivo.handleChange}
                   placeholder="0"
                 />
-                {fiadoEfectivo.error && <p className="text-xs text-orange-700">{fiadoEfectivo.error}</p>}
+                {fiadoEfectivo.error && <p className="field-error">{fiadoEfectivo.error}</p>}
               </div>
               <div>
-                <label className="text-xs text-pos-muted">Abono transferencia (opcional)</label>
+                <label className="label">Abono transferencia (opcional)</label>
                 <input
                   ref={fiadoTransferencia.inputRef}
                   className="input mt-1"
@@ -503,7 +503,7 @@ export function DomiciliosPage() {
                   onChange={fiadoTransferencia.handleChange}
                   placeholder="0"
                 />
-                {fiadoTransferencia.error && <p className="text-xs text-orange-700">{fiadoTransferencia.error}</p>}
+                {fiadoTransferencia.error && <p className="field-error">{fiadoTransferencia.error}</p>}
               </div>
             </div>
 
@@ -528,7 +528,7 @@ export function DomiciliosPage() {
               </button>
             </div>
             {marcarFiadoM.isError && (
-              <ul className="mt-2 text-sm text-red-600">
+              <ul className="mt-2 text-sm text-pos-danger">
                 {getErrorMessages(marcarFiadoM.error).map((msg) => <li key={msg}>- {msg}</li>)}
               </ul>
             )}
@@ -559,7 +559,7 @@ export function DomiciliosPage() {
 
             {selected.estado === "EN_PROCESO" && (role === "CAJA" || role === "DOMI") && (
               <>
-                <label className="mt-4 block text-sm">
+                <label className="label mt-4">
                   Valor domicilio
                   <div className="mt-1 flex gap-2">
                     <input
@@ -577,12 +577,12 @@ export function DomiciliosPage() {
                       Actualizar
                     </button>
                   </div>
-                  {!valorDomicilioValido && <p className="mt-1 text-xs text-orange-700">Ingresa un valor valido para domicilio.</p>}
+                  {!valorDomicilioValido && <p className="field-error">Ingresa un valor valido para domicilio.</p>}
                 </label>
 
 {role === "DOMI" && selected.estado === "EN_PROCESO" && selected.condicionPago !== "FIADO" && (
                     <button
-                      className="btn-ghost w-full text-orange-700"
+                      className="btn-ghost w-full text-pos-warning"
                       onClick={() => {
                         fiadoEfectivo.setValue("0");
                         fiadoTransferencia.setValue("0");
@@ -625,7 +625,7 @@ export function DomiciliosPage() {
                       Despachar
                     </button>
                   )}
-                  <button className="btn-ghost bg-yellow-100 text-yellow-800 hover:bg-yellow-200" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
+                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
                     Cancelar
                   </button>
                 </div>
@@ -634,7 +634,7 @@ export function DomiciliosPage() {
 
             {selected.estado === "DESPACHADA" && role === "CAJA" && (
               <div className="mt-4">
-                <button className="btn-ghost w-full bg-red-100 text-red-700 hover:bg-red-200" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
+                <button className="btn-danger w-full" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
                   Anular
                 </button>
               </div>
@@ -653,17 +653,17 @@ export function DomiciliosPage() {
               </button>
             </div>
 
-            <div className="grid gap-2 rounded-xl border border-pos-border bg-gray-50 p-3 text-sm">
+            <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">
               <p>Total: <span className="font-semibold">{money.format(montoTotal)}</span></p>
               <p>Pagado: <span className="font-semibold">{money.format(totalPagado)}</span></p>
-              <p>Falta: <span className="font-semibold text-orange-700">{money.format(faltante)}</span></p>
-              <p>Vueltos: <span className="font-semibold text-green-700">{money.format(vueltas)}</span></p>
+              <p>Falta: <span className="font-semibold text-pos-warning">{money.format(faltante)}</span></p>
+              <p>Vueltos: <span className="font-semibold text-pos-forest">{money.format(vueltas)}</span></p>
             </div>
 
             <div className="mt-3 grid gap-2 md:grid-cols-2">
               <div>
                 <button
-                  className={activeCalcField === "TRANSFERENCIA" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                  className={activeCalcField === "TRANSFERENCIA" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                   onClick={() => setActiveCalcField("TRANSFERENCIA")}
                 >
                   Transferencia
@@ -678,7 +678,7 @@ export function DomiciliosPage() {
               </div>
               <div>
                 <button
-                  className={activeCalcField === "EFECTIVO" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                  className={activeCalcField === "EFECTIVO" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                   onClick={() => setActiveCalcField("EFECTIVO")}
                 >
                   Efectivo
@@ -728,14 +728,14 @@ export function DomiciliosPage() {
               </button>
             </div>
             {faltante > 0 && (
-              <p className="mt-2 text-xs text-orange-700">Aun falta dinero por registrar para completar el pago.</p>
+              <p className="mt-2 text-xs text-pos-warning">Aun falta dinero por registrar para completar el pago.</p>
             )}
           </div>
         </div>
       )}
 
       {(dispatchM.isError || cancelM.isError || anularM.isError || domicilioM.isError || printCocinaM.isError || printFacturaM.isError) && (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-pos-danger">
           {getErrorMessage(dispatchM.error || cancelM.error || anularM.error || domicilioM.error || printCocinaM.error || printFacturaM.error)}
         </p>
       )}

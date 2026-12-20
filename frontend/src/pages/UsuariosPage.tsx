@@ -101,7 +101,7 @@ export function UsuariosPage() {
       <h2 className="text-2xl font-semibold">Usuarios</h2>
 
       <form className="card grid gap-3 p-4 md:grid-cols-4" onSubmit={submit}>
-        <label className="text-sm">
+        <label className="label">
           Usuario
           <input
             className="input mt-1"
@@ -111,11 +111,11 @@ export function UsuariosPage() {
             required
           />
           {form.username.length > 0 && !usernameValido && (
-            <p className="mt-1 text-xs text-orange-700">El usuario debe tener al menos 3 caracteres.</p>
+            <p className="field-error">El usuario debe tener al menos 3 caracteres.</p>
           )}
         </label>
 
-        <label className="text-sm">
+        <label className="label">
           Contrasena
           <input
             className="input mt-1"
@@ -126,11 +126,11 @@ export function UsuariosPage() {
             required
           />
           {form.password.length > 0 && !passwordValida && (
-            <p className="mt-1 text-xs text-orange-700">La contrasena debe tener al menos 6 caracteres.</p>
+            <p className="field-error">La contrasena debe tener al menos 6 caracteres.</p>
           )}
         </label>
 
-        <label className="text-sm">
+        <label className="label">
           Rol
           <CustomSelect
             value={form.rol}
@@ -196,7 +196,7 @@ export function UsuariosPage() {
                   {u.activo ? <BsToggleOn size={14} /> : <BsToggleOff size={14} />}
                 </button>
                 <button
-                  className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-red-600 hover:bg-red-50"
+                  className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
                   title="Eliminar usuario"
                   aria-label="Eliminar usuario"
                   onClick={() => deleteM.mutate(u.id)}
@@ -212,7 +212,7 @@ export function UsuariosPage() {
 
       <div className="card hidden overflow-x-auto md:block">
         <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-gray-50">
+          <thead className="bg-pos-bg">
             <tr>
               <th className="pl-6 pr-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">ID</th>
               <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">Usuario</th>
@@ -257,7 +257,7 @@ export function UsuariosPage() {
                       {u.activo ? <BsToggleOn size={14} /> : <BsToggleOff size={14} />}
                     </button>
                     <button
-                      className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-red-600 hover:bg-red-50"
+                      className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
                       title="Eliminar usuario"
                       aria-label="Eliminar usuario"
                       onClick={() => deleteM.mutate(u.id)}
@@ -278,14 +278,14 @@ export function UsuariosPage() {
       )}
 
       {(usuariosQ.isError || createM.isError || updateM.isError || deleteM.isError) && (
-        <p className="text-sm text-red-600">{getErrorMessage(usuariosQ.error || createM.error || updateM.error || deleteM.error)}</p>
+        <p className="text-sm text-pos-danger">{getErrorMessage(usuariosQ.error || createM.error || updateM.error || deleteM.error)}</p>
       )}
 
       {editOpen && edit && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
           <form className="card w-full max-w-xl grid gap-3 p-5" onSubmit={submitEdit}>
             <h3 className="text-lg font-semibold">Editar usuario</h3>
-            <label className="text-sm">
+            <label className="label">
               Usuario
               <input
                 className="input mt-1"
@@ -294,7 +294,7 @@ export function UsuariosPage() {
                 required
               />
             </label>
-            <label className="text-sm">
+            <label className="label">
               Rol
               <CustomSelect
                 value={edit.rol}
@@ -306,7 +306,7 @@ export function UsuariosPage() {
                 className="mt-1"
               />
             </label>
-            <label className="text-sm">
+            <label className="label">
               Nueva contrasena (opcional)
               <input
                 className="input mt-1"

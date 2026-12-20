@@ -87,7 +87,7 @@ export function DashboardPage() {
   const rent = rentQ.data;
 
   if (reportQ.isError || chartQ.isError || rentQ.isError) {
-    return <p className="text-sm text-red-600">{getErrorMessage(reportQ.error || chartQ.error || rentQ.error)}</p>;
+    return <p className="text-sm text-pos-danger">{getErrorMessage(reportQ.error || chartQ.error || rentQ.error)}</p>;
   }
 
   return (
@@ -148,16 +148,16 @@ export function DashboardPage() {
             <hr className="border-pos-border my-1" />
             <p className="flex justify-between">
               <span className="text-pos-muted">Dinero real que entró a caja</span>
-              <span className="font-semibold text-green-700">{money.format(rent?.recaudoReal ?? 0)}</span>
+              <span className="font-semibold text-pos-forest">{money.format(rent?.recaudoReal ?? 0)}</span>
             </p>
             <p className="flex justify-between">
               <span className="text-pos-muted">Gastos totales</span>
-              <span className="font-semibold text-red-600">{money.format(rent?.totalGastos ?? 0)}</span>
+              <span className="font-semibold text-pos-danger">{money.format(rent?.totalGastos ?? 0)}</span>
             </p>
             <hr className="border-pos-border my-1" />
             <p className="flex justify-between font-bold text-base">
               <span>Ganancia neta</span>
-              <span className="text-green-700">{money.format(rent?.gananciaNeta ?? 0)}</span>
+              <span className="text-pos-forest">{money.format(rent?.gananciaNeta ?? 0)}</span>
             </p>
             {(resumen?.totalAbonos ?? 0) > 0 && (
               <p className="text-[11px] text-pos-muted italic leading-relaxed">

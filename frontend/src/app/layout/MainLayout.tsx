@@ -233,8 +233,8 @@ export function MainLayout() {
 
   const turnoClass =
     turno?.estado === "ABIERTO"
-      ? "bg-green-100 text-green-700"
-      : "bg-red-100 text-red-700";
+      ? "bg-pos-accentSoft text-pos-forest"
+      : "bg-pos-dangerSoft text-pos-danger";
 
   const lowStockAlerts = (inventarioQ.data || []).filter((i) => {
     if (i.stockActual > i.stockMinimo) {
@@ -334,10 +334,10 @@ export function MainLayout() {
   });
   const logoutButtonClass =
     resolvedRole === "DOMI"
-      ? "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-2 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 md:hidden"
+      ? "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-2 py-2 text-xs font-semibold text-pos-danger hover:opacity-80 md:hidden"
       : "btn-ghost w-full whitespace-nowrap px-2 py-2 text-xs sm:w-auto sm:px-3 sm:text-sm";
   const logoutButtonDesktopDomiClass =
-    "hidden items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 md:inline-flex";
+    "hidden items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-3 py-2 text-sm font-semibold text-pos-danger hover:opacity-80 md:inline-flex";
   const isDomiMobileNav = resolvedRole === "DOMI";
   const totalAbono = parseCurrencyInput(abonoEfectivo) + parseCurrencyInput(abonoTransferencia);
 
@@ -357,7 +357,7 @@ export function MainLayout() {
 
   return (
     <div className="min-h-screen overflow-x-hidden">
-      <header className="sticky top-0 z-20 overflow-x-hidden border-b border-pos-border bg-white">
+      <header className="sticky top-0 z-20 overflow-x-hidden border-b border-pos-border bg-pos-card">
         <div className="grid grid-cols-1 gap-2 px-2 py-2 sm:flex sm:items-center sm:justify-between sm:px-4 sm:py-3">
           <div className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)_auto_auto] items-center gap-1 overflow-hidden text-[11px] sm:flex sm:items-center sm:gap-2 sm:text-sm">
             <div className="flex min-w-0 items-center gap-2 truncate">
@@ -382,7 +382,7 @@ export function MainLayout() {
                 <button className="btn-soft relative h-7 w-7 shrink-0 p-0 sm:hidden" onClick={() => setShowAlerts((v) => !v)}>
                   <Bell size={14} />
                   {lowStockAlerts.length > 0 && (
-                    <span className="absolute -right-1 -top-1 rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -right-1 -top-1 rounded-full bg-pos-danger px-1 text-[9px] font-bold text-white">
                       {lowStockAlerts.length}
                     </span>
                   )}
@@ -401,7 +401,7 @@ export function MainLayout() {
                 <button className="btn-soft relative hidden h-9 w-9 shrink-0 p-0 sm:inline-flex sm:items-center sm:justify-center" onClick={() => setShowAlerts((v) => !v)}>
                   <Bell size={14} />
                   {lowStockAlerts.length > 0 && (
-                    <span className="absolute -right-1 -top-1 rounded-full bg-red-500 px-1 text-[9px] font-bold text-white">
+                    <span className="absolute -right-1 -top-1 rounded-full bg-pos-danger px-1 text-[9px] font-bold text-white">
                       {lowStockAlerts.length}
                     </span>
                   )}
@@ -431,7 +431,7 @@ export function MainLayout() {
             <nav
               className={clsx(
                 "grid gap-2 px-2 py-2 sm:inline-flex sm:px-4",
-                isDomiMobileNav && "grid-cols-2 bg-gray-50/80"
+                isDomiMobileNav && "grid-cols-2 bg-pos-bg/80"
               )}
               style={{ gridTemplateColumns: `repeat(${Math.max(menu.length, 1)}, minmax(0, 1fr))` }}
             >
@@ -443,7 +443,7 @@ export function MainLayout() {
                     clsx(
                       "inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs text-center sm:shrink-0 sm:gap-2 sm:px-3 sm:text-sm",
                       isDomiMobileNav && "min-h-[44px] gap-1 rounded-xl px-2 py-2 text-[11px] font-semibold shadow-sm",
-                      isActive ? "border-pos-accent bg-pos-accentSoft text-pos-text" : "border-pos-border bg-white hover:bg-gray-50"
+                      isActive ? "border-pos-accent bg-pos-accentSoft text-pos-text" : "border-pos-border bg-pos-card hover:bg-pos-bg"
                     )
                   }
                 >
@@ -457,7 +457,7 @@ export function MainLayout() {
       </header>
 
       {showAlerts && resolvedRole === "CAJA" && (
-        <div className="fixed right-4 top-20 z-40 w-[360px] max-w-[95vw] rounded-2xl border border-pos-border bg-white p-4 shadow-pos">
+        <div className="fixed right-4 top-20 z-40 w-[360px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
           <div className="mb-2 flex items-center justify-between">
             <h4 className="font-semibold">Alertas de inventario</h4>
             <div className="flex gap-1">
@@ -486,9 +486,9 @@ export function MainLayout() {
           )}
           <div className="grid gap-2">
             {lowStockAlerts.map((a) => (
-              <div key={a.id} className="rounded-xl border border-red-200 bg-red-50 p-2">
+              <div key={a.id} className="rounded-xl border border-pos-danger/30 bg-pos-dangerSoft p-2">
                 <p className="text-sm font-semibold">{a.producto}</p>
-                <p className="text-xs text-red-700">Se esta acabando: {a.stockActual}/{a.stockInicial}</p>
+                <p className="text-xs text-pos-danger">Se esta acabando: {a.stockActual}/{a.stockInicial}</p>
                 <div className="mt-2 flex items-center gap-2">
                   <input
                     className="input h-8"
@@ -526,7 +526,7 @@ export function MainLayout() {
       )}
 
       {showFiadosMenu && fiadosEnabled && (
-        <div className="fixed right-4 top-20 z-40 w-[300px] max-w-[95vw] rounded-2xl border border-pos-border bg-white p-4 shadow-pos">
+        <div className="fixed right-4 top-20 z-40 w-[300px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
           <div className="mb-3 flex items-center justify-between">
             <h4 className="font-semibold">Fiados</h4>
             <button className="btn-ghost p-1" onClick={() => setShowFiadosMenu(false)}>
@@ -584,12 +584,12 @@ export function MainLayout() {
                 {clientesQ.data?.map((cliente: Cliente) => (
                   <button
                     key={cliente.id}
-                    className="w-full rounded-lg border border-pos-border p-3 text-left hover:bg-gray-50"
+                    className="w-full rounded-lg border border-pos-border p-3 text-left hover:bg-pos-bg"
                     onClick={() => setSelectedClienteId(cliente.id)}
                   >
                     <p className="font-semibold">{cliente.nombre}</p>
                     <p className="text-xs text-pos-muted">{cliente.telefono}</p>
-                    <p className="text-sm font-bold text-red-600">{money.format(cliente.deudaTotal)}</p>
+                    <p className="text-sm font-bold text-pos-danger">{money.format(cliente.deudaTotal)}</p>
                   </button>
                 ))}
               </div>
@@ -598,10 +598,10 @@ export function MainLayout() {
                 {clienteDetalleQ.isLoading && <p className="text-center text-pos-muted">Cargando detalle...</p>}
                 {clienteDetalleQ.data && (
                   <>
-                    <div className="mb-3 rounded-lg border border-pos-border bg-gray-50 p-3">
+                    <div className="mb-3 rounded-lg border border-pos-border bg-pos-bg p-3">
                       <p className="font-semibold">{clienteDetalleQ.data.nombre}</p>
                       <p className="text-xs text-pos-muted">{clienteDetalleQ.data.telefono}</p>
-                      <p className="mt-2 text-xl font-bold text-red-600">
+                      <p className="mt-2 text-xl font-bold text-pos-danger">
                         Deuda: {money.format(clienteDetalleQ.data.deudaTotal)}
                       </p>
                     </div>
@@ -609,7 +609,7 @@ export function MainLayout() {
                     <div className="grid gap-2 md:grid-cols-2">
                       <div>
                         <button
-                          className={activeDebtField === "EFECTIVO" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                          className={activeDebtField === "EFECTIVO" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                           onClick={() => setActiveDebtField("EFECTIVO")}
                         >
                           Efectivo
@@ -626,7 +626,7 @@ export function MainLayout() {
                       </div>
                       <div>
                         <button
-                          className={activeDebtField === "TRANSFERENCIA" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                          className={activeDebtField === "TRANSFERENCIA" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                           onClick={() => setActiveDebtField("TRANSFERENCIA")}
                         >
                           Transferencia
@@ -660,9 +660,9 @@ export function MainLayout() {
                       />
                     </div>
 
-                    <div className="mt-3 flex items-center justify-between rounded-lg bg-gray-50 p-2">
+                    <div className="mt-3 flex items-center justify-between rounded-lg bg-pos-bg p-2">
                       <span className="text-sm text-pos-muted">Total abono:</span>
-                      <span className="font-semibold text-green-700">{money.format(totalAbono)}</span>
+                      <span className="font-semibold text-pos-forest">{money.format(totalAbono)}</span>
                     </div>
 
                     <div className="mt-3 flex gap-2">
@@ -711,7 +711,7 @@ export function MainLayout() {
                   placeholder="Monto inicial"
                 />
                 {!montoInicialValido && (
-                  <p className="text-xs text-orange-700">El monto inicial debe ser mayor a 0.</p>
+                  <p className="field-error">El monto inicial debe ser mayor a 0.</p>
                 )}
                 <button
                   className="btn-primary py-3 text-base"
@@ -720,7 +720,7 @@ export function MainLayout() {
                 >
                   {openTurnoM.isPending ? "Abriendo..." : "Abrir turno"}
                 </button>
-                {openTurnoM.isError && <p className="text-sm text-red-600">{getErrorMessage(openTurnoM.error)}</p>}
+                {openTurnoM.isError && <p className="text-sm text-pos-danger">{getErrorMessage(openTurnoM.error)}</p>}
               </div>
             </div>
           </div>
@@ -768,7 +768,7 @@ export function MainLayout() {
 
               <div className="mt-4 grid gap-2 md:grid-cols-2">
                 {(inventarioQ.data || []).map((i) => (
-                  <div key={i.id} className="rounded-xl border border-pos-border bg-white p-3">
+                  <div key={i.id} className="rounded-xl border border-pos-border bg-pos-card p-3">
                     <p className="font-semibold">{i.producto}</p>
                     <p className="text-sm text-pos-muted">Inicial: {i.stockInicial}</p>
                     <p className="text-sm text-pos-muted">Disponible: {i.stockActual}</p>
@@ -777,7 +777,7 @@ export function MainLayout() {
               </div>
 
               {(addMenuItemM.isError || inventarioQ.isError || productosQ.isError) && (
-                <p className="mt-3 text-sm text-red-600">
+                <p className="mt-3 text-sm text-pos-danger">
                   {getErrorMessage(addMenuItemM.error || inventarioQ.error || productosQ.error)}
                 </p>
               )}

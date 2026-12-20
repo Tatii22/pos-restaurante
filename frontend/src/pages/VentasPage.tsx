@@ -56,10 +56,10 @@ function categoryIcon(name: string) {
 
 function productAccent(name: string): string {
   const n = name.toLowerCase();
-  if (n.includes("cafe") || n.includes("coffee")) return "from-amber-100 to-orange-50";
-  if (n.includes("pizza") || n.includes("burger") || n.includes("hamb")) return "from-red-100 to-orange-50";
-  if (n.includes("jugo") || n.includes("soda") || n.includes("gaseosa")) return "from-cyan-100 to-blue-50";
-  return "from-gray-100 to-slate-50";
+  if (n.includes("cafe") || n.includes("coffee")) return "from-pos-warningSoft to-pos-card";
+  if (n.includes("pizza") || n.includes("burger") || n.includes("hamb")) return "from-pos-dangerSoft to-pos-warningSoft";
+  if (n.includes("jugo") || n.includes("soda") || n.includes("gaseosa")) return "from-pos-infoSoft to-pos-card";
+  return "from-pos-bg to-pos-card";
 }
 
 function categoryCardIcon(name: string): JSX.Element {
@@ -132,10 +132,10 @@ function FiadoClienteSelector({
   return (
     <div className="space-y-2">
       {/* Tabs */}
-      <div className="flex rounded-lg border border-orange-200 overflow-hidden text-xs">
+      <div className="flex rounded-lg border border-pos-warning/30 overflow-hidden text-xs">
         <button
           className={`flex-1 py-1.5 font-medium transition-colors ${
-            tab === "buscar" ? "bg-orange-500 text-white" : "bg-white text-orange-700 hover:bg-orange-50"
+            tab === "buscar" ? "bg-pos-warning text-white" : "bg-pos-card text-pos-warning hover:bg-pos-warningSoft"
           }`}
           onClick={() => setTab("buscar")}
         >
@@ -143,7 +143,7 @@ function FiadoClienteSelector({
         </button>
         <button
           className={`flex-1 py-1.5 font-medium transition-colors ${
-            tab === "nuevo" ? "bg-orange-500 text-white" : "bg-white text-orange-700 hover:bg-orange-50"
+            tab === "nuevo" ? "bg-pos-warning text-white" : "bg-pos-card text-pos-warning hover:bg-pos-warningSoft"
           }`}
           onClick={() => setTab("nuevo")}
         >
@@ -161,22 +161,22 @@ function FiadoClienteSelector({
             onFocus={() => q && setShowDrop(true)}
           />
           {loading && (
-            <span className="absolute right-3 top-2.5 inline-block h-4 w-4 animate-spin rounded-full border-2 border-gray-200 border-t-orange-500" />
+            <span className="absolute right-3 top-2.5 inline-block h-4 w-4 animate-spin rounded-full border-2 border-pos-border border-t-pos-warning" />
           )}
           {showDrop && results.length > 0 && (
-            <div className="absolute z-20 mt-1 w-full rounded-lg border border-gray-300 bg-white shadow-lg max-h-52 overflow-auto">
+            <div className="absolute z-20 mt-1 w-full rounded-lg border border-pos-border bg-pos-card shadow-lg max-h-52 overflow-auto">
               {results.map((c) => (
                 <button
                   key={c.id}
                   type="button"
                   onMouseDown={(e) => { e.preventDefault(); seleccionar(c); setShowDrop(false); setQ(""); }}
-                  className="w-full px-3 py-2 text-left hover:bg-orange-50 text-sm"
+                  className="w-full px-3 py-2 text-left hover:bg-pos-warningSoft text-sm"
                 >
                   <p className="font-semibold">{c.nombre}</p>
                   <div className="flex justify-between text-xs text-pos-muted">
                     <span>{c.telefono}</span>
                     {c.tieneDeuda && (
-                      <span className="font-medium text-red-600">Debe {money.format(c.deudaActual)}</span>
+                      <span className="font-medium text-pos-danger">Debe {money.format(c.deudaActual)}</span>
                     )}
                   </div>
                 </button>
@@ -184,11 +184,11 @@ function FiadoClienteSelector({
             </div>
           )}
           {showDrop && !loading && results.length === 0 && q.trim() && (
-            <div className="absolute z-20 mt-1 w-full rounded-lg border border-gray-300 bg-white p-3 shadow-lg text-sm text-pos-muted">
+            <div className="absolute z-20 mt-1 w-full rounded-lg border border-pos-border bg-pos-card p-3 shadow-lg text-sm text-pos-muted">
               Sin resultados.
               <button
                 type="button"
-                className="ml-2 text-orange-600 underline text-xs"
+                className="ml-2 text-pos-warning underline text-xs"
                 onMouseDown={(e) => { e.preventDefault(); setTab("nuevo"); setShowDrop(false); }}
               >
                 Crear nuevo
@@ -200,7 +200,7 @@ function FiadoClienteSelector({
 
       {tab === "nuevo" && (
         <div className="space-y-2">
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="label text-xs">
             Nombre *
             <input
               className="input mt-0.5 w-full"
@@ -211,7 +211,7 @@ function FiadoClienteSelector({
               maxLength={100}
             />
           </label>
-          <label className="block text-xs font-medium text-gray-700">
+          <label className="label text-xs">
             Teléfono *
             <input
               className="input mt-0.5 w-full"
@@ -222,7 +222,7 @@ function FiadoClienteSelector({
               maxLength={15}
             />
           </label>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="field-error">{error}</p>}
           <button
             className="btn-primary w-full text-sm"
             disabled={!nombre.trim() || telefono.replace(/\D/g, "").length < 7 || crearM.isPending}
@@ -695,7 +695,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
   return (
     <div className="grid gap-4 xl:grid-cols-[130px_1fr_390px]">
       {bloqueado && (
-        <div className="xl:col-span-3 rounded-xl border border-yellow-300 bg-yellow-50 p-3 text-sm text-yellow-800">
+        <div className="xl:col-span-3 rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
           Ventas bloqueadas: no hay turno ACTIVO de caja para operar.
         </div>
       )}
@@ -709,7 +709,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
               <button
                 key={c}
                 className={`flex w-full min-w-0 items-center gap-2 rounded-xl border px-2 py-2 text-left text-sm ${
-                  selected ? "border-orange-300 bg-orange-50 text-orange-700" : "border-pos-border hover:bg-gray-50"
+                  selected ? "border-pos-warning/30 bg-pos-warningSoft text-pos-warning" : "border-pos-border hover:bg-pos-bg"
                 }`}
                 onClick={() => setSelectedCategory(c)}
               >
@@ -740,17 +740,17 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             return (
               <button
                 key={p.id}
-                className={`rounded-2xl border bg-white p-2 text-left shadow-sm transition ${
-                  qty > 0 ? "border-orange-300 ring-1 ring-orange-200" : "border-pos-border"
+                className={`rounded-2xl border bg-pos-card p-2 text-left shadow-sm transition ${
+                  qty > 0 ? "border-pos-warning/30 ring-1 ring-pos-warning/30" : "border-pos-border"
                 } ${p.agotado || bloqueado ? "opacity-60" : "hover:-translate-y-0.5"}`}
                 onClick={() => addProduct(p)}
                 disabled={!canAddMore}
               >
                 <div className={`relative h-28 rounded-xl bg-gradient-to-br ${productAccent(p.nombre)} p-3`}>
-                  <div className="text-xs font-semibold text-gray-600">{p.categoria}</div>
-                  <div className="mt-4 text-gray-700">{categoryCardIcon(p.categoria)}</div>
+                  <div className="text-xs font-semibold text-pos-muted">{p.categoria}</div>
+                  <div className="mt-4 text-pos-text">{categoryCardIcon(p.categoria)}</div>
                   {qty > 0 && (
-                    <span className="absolute right-2 top-2 rounded-full bg-orange-500 px-2 py-0.5 text-xs font-semibold text-white">
+                    <span className="absolute right-2 top-2 rounded-full bg-pos-warning px-2 py-0.5 text-xs font-semibold text-white">
                       {qty}
                     </span>
                   )}
@@ -764,12 +764,12 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                     </p>
                   )}
                   {typeof p.stockActual === "number" && p.stockActual <= 5 && (
-                    <p className="mt-1 text-xs font-semibold text-orange-700">
+                    <p className="mt-1 text-xs font-semibold text-pos-warning">
                       Alerta: la comida se esta acabando
                     </p>
                   )}
                   {typeof p.stockActual === "number" && qty >= p.stockActual && (
-                    <p className="mt-1 text-xs font-semibold text-red-700">
+                    <p className="mt-1 text-xs font-semibold text-pos-danger">
                       Limite por inventario alcanzado
                     </p>
                   )}
@@ -783,13 +783,13 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       <section className="card p-4">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-lg font-semibold">Resumen del Pedido</h3>
-          <span className="rounded-lg bg-gray-100 px-2 py-1 text-xs">#{orderCode}</span>
+          <span className="rounded-lg bg-pos-bg px-2 py-1 text-xs">#{orderCode}</span>
         </div>
 
         <div className="mb-3 grid grid-cols-1 gap-2">
           {/* Nombre con autocomplete dropdown (siempre visible y editable) */}
           <div className="relative">
-            <label className="text-sm">
+            <label className="label">
               Nombre {esDomi ? "(para domicilio)" : "(opcional)"}
               <input
                 className="input mt-1"
@@ -804,19 +804,19 @@ function buildSalePayload(transferValue: number, cashValue: number) {
 
             {/* Dropdown de sugerencias (máx 5) - solo asistencia, no reemplaza inputs */}
             {showNameSuggestions && nameSuggestions.length > 0 && (
-              <div className="absolute z-10 mt-1 w-full rounded-md border border-gray-300 bg-white shadow-lg max-h-44 overflow-auto text-sm">
+              <div className="absolute z-10 mt-1 w-full rounded-md border border-pos-border bg-pos-card shadow-lg max-h-44 overflow-auto text-sm">
                 {nameSuggestions.map((c) => (
                   <button
                     key={c.id}
                     type="button"
                     onClick={() => seleccionarSugerenciaNombre(c)}
-                    className="w-full px-3 py-1.5 text-left hover:bg-blue-50 focus:bg-blue-50"
+                    className="w-full px-3 py-1.5 text-left hover:bg-pos-infoSoft focus:bg-pos-infoSoft"
                   >
-                    <div className="font-medium text-gray-900">{c.nombre}</div>
-                    <div className="text-[10px] text-gray-500 flex items-center gap-x-2">
+                    <div className="font-medium text-pos-text">{c.nombre}</div>
+                    <div className="text-[10px] text-pos-muted flex items-center gap-x-2">
                       <span>{c.telefono}</span>
                       {c.direccionPredeterminada && <span className="truncate max-w-[140px]">{c.direccionPredeterminada}</span>}
-                      {c.tieneDeuda && <span className="text-red-600 font-medium">Debe ${c.deudaActual.toLocaleString("es-CO")}</span>}
+                      {c.tieneDeuda && <span className="text-pos-danger font-medium">Debe ${c.deudaActual.toLocaleString("es-CO")}</span>}
                     </div>
                   </button>
                 ))}
@@ -827,7 +827,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           {/* Teléfono y Dirección SIEMPRE visibles y editables para DOMI */}
           {esDomi && (
             <>
-               <label className="text-sm">
+               <label className="label">
                  Teléfono
                  <div className="flex gap-2 items-center">
                    <input
@@ -851,7 +851,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                           setClienteResuelto(false);
                           setShowNameSuggestions(false);
                         }}
-                        className="text-xs px-2 py-1 mt-1 bg-gray-200 hover:bg-gray-300 rounded text-gray-700"
+                        className="text-xs px-2 py-1 mt-1 bg-pos-border hover:opacity-80 rounded text-pos-text"
                       >
                         Cambiar cliente
                       </button>
@@ -859,7 +859,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                  </div>
                </label>
 
-              <label className="text-sm">
+              <label className="label">
                 Dirección (editable)
                 <input
                   className="input mt-1"
@@ -870,7 +870,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 />
               </label>
 
-              <label className="text-sm">
+              <label className="label">
                 Valor domicilio
                 <input
                   className="input mt-1"
@@ -879,7 +879,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                   inputMode="numeric"
                   maxLength={9}
                 />
-                {!valorDomicilioValido && <p className="mt-1 text-xs text-orange-700">Ingresa un valor de domicilio válido.</p>}
+                {!valorDomicilioValido && <p className="field-error">Ingresa un valor de domicilio válido.</p>}
               </label>
             </>
           )}
@@ -893,7 +893,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 <div className="flex items-center gap-1">
                   <p className="text-sm">{money.format(item.precio * item.cantidad)}</p>
                   <button
-                    className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0 text-red-600 hover:bg-red-50"
+                    className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
                     onClick={() => removeItem(item.id)}
                     title="Quitar producto"
                     aria-label="Quitar producto"
@@ -932,30 +932,30 @@ function buildSalePayload(transferValue: number, cashValue: number) {
 
 <div className="mt-4 grid gap-2">
           {modoFiado && (
-            <div className="rounded-xl border border-orange-300 bg-orange-50 p-3">
+            <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3">
               <div className="mb-2 flex items-center justify-between">
-                <div className="flex items-center gap-2 font-semibold text-orange-700">
+                <div className="flex items-center gap-2 font-semibold text-pos-warning">
                   <HandCoins size={16} />
                   Modo fiado activo
                 </div>
-                <button className="btn-ghost text-xs text-orange-700" onClick={salirModoFiado}>
+                <button className="btn-ghost text-xs text-pos-warning" onClick={salirModoFiado}>
                   Salir
                 </button>
               </div>
               {selectedCliente ? (
                 // ── Cliente ya seleccionado ───────────────────────────
                 <div className="space-y-2">
-                  <div className="rounded-lg border border-orange-200 bg-white p-2">
+                  <div className="rounded-lg border border-pos-warning/30 bg-pos-card p-2">
                     <p className="font-semibold">{selectedCliente.nombre}</p>
                     <p className="text-xs text-pos-muted">{selectedCliente.telefono}</p>
                     {selectedCliente.deudaTotal > 0 && (
-                      <p className="mt-1 text-xs font-semibold text-red-600">
+                      <p className="mt-1 text-xs font-semibold text-pos-danger">
                         Deuda actual: {money.format(selectedCliente.deudaTotal)}
                       </p>
                     )}
                   </div>
                   <button
-                    className="btn-ghost text-xs text-red-600 w-full"
+                    className="btn-ghost text-xs text-pos-danger w-full"
                     onClick={() => setSelectedCliente(null)}
                   >
                     Cambiar cliente
@@ -971,7 +971,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           )}
           {esDomi ? (
             <button
-              className="btn-primary bg-green-600 hover:bg-green-700"
+              className="btn-primary"
               disabled={createSale.isPending || printKitchenPreviewM.isPending}
               onClick={async () => {
                 const validationMessages = getCheckoutValidationMessages(true);
@@ -986,7 +986,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             </button>
           ) : modoFiado ? (
             <button
-              className="btn-primary bg-green-600 hover:bg-green-700"
+              className="btn-primary"
               disabled={createSale.isPending || !selectedCliente}
               onClick={async () => {
                 if (!selectedCliente) {
@@ -1007,14 +1007,14 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           ) : (
             <>
               <button
-                className="btn-primary bg-green-600 hover:bg-green-700"
+                className="btn-primary"
                 disabled={createSale.isPending || printKitchenPreviewM.isPending}
                 onClick={() => startCajaCheckout("SALON")}
               >
                 COBRAR
               </button>
               <button
-                className="btn-soft border border-green-300 bg-green-50 text-green-700 hover:bg-green-100"
+                className="btn-soft border border-pos-accent/50 bg-pos-accentSoft text-pos-forest hover:opacity-80"
                 disabled={createSale.isPending || printKitchenPreviewM.isPending}
                 onClick={() => startCajaCheckout("LLEVAR")}
               >
@@ -1030,7 +1030,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
         </div>
 
         {showInlineError && (
-          <p className="mt-3 text-sm text-red-600">
+          <p className="mt-3 text-sm text-pos-danger">
             {pageErrorMessage}
           </p>
         )}
@@ -1056,7 +1056,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
               {Array.from({ length: 10 }, (_, i) => (i + 1) * 10).map((v) => (
                 <button
                   key={v}
-                  className={descuento === v ? "btn-soft border border-green-300 bg-green-50 text-green-700" : "btn-ghost"}
+                  className={descuento === v ? "btn-soft border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost"}
                   onClick={() => {
                     setDescuento(v);
                     setDescuentoInput(String(v));
@@ -1066,7 +1066,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 </button>
               ))}
             </div>
-            <label className="mt-3 block text-sm">
+            <label className="label mt-3">
               Porcentaje manual
               <input
                 className="input mt-1"
@@ -1103,7 +1103,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       )}
 
       {showSuccessToast && (
-        <div className="fixed right-4 top-20 z-50 flex items-center gap-3 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700 shadow-pos">
+        <div className="fixed right-4 top-20 z-50 flex items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest shadow-pos">
           <span>Venta exitosa</span>
           <button className="ml-auto btn-ghost p-0.5" onClick={() => setShowSuccessToast(false)}>
             <BsXLg size={12} />
@@ -1112,7 +1112,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       )}
 
       {stockWarn && (
-        <div className="fixed right-4 top-36 z-50 flex items-center gap-3 rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-700 shadow-pos">
+        <div className="fixed right-4 top-36 z-50 flex items-center gap-3 rounded-xl border border-pos-warning/30 bg-pos-warningSoft px-4 py-3 text-sm font-semibold text-pos-warning shadow-pos">
           <span>{stockWarn}</span>
           <button className="ml-auto btn-ghost p-0.5" onClick={() => setStockWarn(null)}>
             <BsXLg size={12} />
@@ -1121,7 +1121,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       )}
 
       {validationWarns.length > 0 && (
-        <div className="fixed right-4 top-52 z-50 max-w-md rounded-xl border border-orange-300 bg-orange-50 px-4 py-3 text-sm text-orange-700 shadow-pos">
+        <div className="fixed right-4 top-52 z-50 max-w-md rounded-xl border border-pos-warning/30 bg-pos-warningSoft px-4 py-3 text-sm text-pos-warning shadow-pos">
           <div className="flex items-start justify-between gap-2">
             <p className="font-semibold">No se puede continuar por estas validaciones:</p>
             <button className="btn-ghost p-0.5 shrink-0" onClick={() => setValidationWarns([])}>
@@ -1147,11 +1147,11 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             </div>
 
             {modoFiado && selectedCliente && (
-              <div className="rounded-xl border border-orange-200 bg-orange-50 p-3 mb-3">
-                <p className="text-sm font-semibold text-orange-700">Venta fiada para {selectedCliente.nombre}</p>
+              <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 mb-3">
+                <p className="text-sm font-semibold text-pos-warning">Venta fiada para {selectedCliente.nombre}</p>
                 <p className="text-xs text-pos-muted">{selectedCliente.telefono}</p>
                 {selectedCliente.deudaTotal > 0 && (
-                  <p className="text-xs font-semibold text-red-600 mt-1">
+                  <p className="text-xs font-semibold text-pos-danger mt-1">
                     Deuda anterior: ${selectedCliente.deudaTotal.toLocaleString("es-CO")}
                   </p>
                 )}
@@ -1160,14 +1160,14 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 </p>
               </div>
             )}
-            <div className="grid gap-2 rounded-xl border border-pos-border bg-gray-50 p-3 text-sm">
+            <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">
               <p>Total venta: <span className="font-semibold">{money.format(total)}</span></p>
-              <p>Pagado ahora: <span className="font-semibold text-green-700">{money.format(paid)}</span></p>
-              <p>Saldo pendiente: <span className="font-semibold text-orange-700">{money.format(remaining)}</span></p>
-              {change > 0 && <p>Vueltos: <span className="font-semibold text-green-700">{money.format(change)}</span></p>}
+              <p>Pagado ahora: <span className="font-semibold text-pos-forest">{money.format(paid)}</span></p>
+              <p>Saldo pendiente: <span className="font-semibold text-pos-warning">{money.format(remaining)}</span></p>
+              {change > 0 && <p>Vueltos: <span className="font-semibold text-pos-forest">{money.format(change)}</span></p>}
               {modoFiado && selectedCliente && selectedCliente.deudaTotal > 0 && (
                 <div className="border-t border-pos-border pt-2 mt-2">
-                  <p className="text-xs font-semibold text-red-600">
+                  <p className="text-xs font-semibold text-pos-danger">
                     Deuda total después: ${(selectedCliente.deudaTotal + remaining).toLocaleString("es-CO")}
                   </p>
                 </div>
@@ -1177,7 +1177,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           <div className="mt-3 grid gap-2 md:grid-cols-2">
             <div>
               <button
-                className={activeCalcField === "TRANSFERENCIA" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                className={activeCalcField === "TRANSFERENCIA" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                 onClick={() => setActiveCalcField("TRANSFERENCIA")}
               >
                 Transferencia
@@ -1192,7 +1192,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             </div>
             <div>
               <button
-                className={activeCalcField === "EFECTIVO" ? "btn-soft w-full border border-green-300 bg-green-50 text-green-700" : "btn-ghost w-full"}
+                className={activeCalcField === "EFECTIVO" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
                 onClick={() => setActiveCalcField("EFECTIVO")}
               >
                 Efectivo
@@ -1234,7 +1234,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             </button>
           </div>
           {modoFiado && (
-            <div className="mt-2 rounded-lg bg-blue-50 p-2 text-xs text-blue-700">
+            <div className="mt-2 rounded-lg bg-pos-infoSoft p-2 text-xs text-pos-info">
               {paid > 0 ? (
                 <p>Se registrará una venta fiada con abono de {money.format(paid)} y saldo pendiente de {money.format(remaining)}.</p>
               ) : (
@@ -1243,7 +1243,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
             </div>
           )}
           {esDomi && !datosDomicilioValidos && (
-            <p className="mt-2 text-xs text-orange-700">Revisa telefono, direccion y valor de domicilio antes de continuar.</p>
+            <p className="mt-2 text-xs text-pos-warning">Revisa telefono, direccion y valor de domicilio antes de continuar.</p>
           )}
         </div>
       </div>

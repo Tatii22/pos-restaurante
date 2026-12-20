@@ -17,10 +17,10 @@ function tipoVentaLabel(venta: Venta): string {
 }
 
 function estadoClass(estado: Venta["estado"]): string {
-  if (estado === "DESPACHADA") return "bg-green-100 text-green-800";
-  if (estado === "ANULADA") return "bg-red-100 text-red-800";
-  if (estado === "CANCELADA") return "bg-gray-200 text-gray-700";
-  return "bg-yellow-100 text-yellow-800";
+  if (estado === "DESPACHADA") return "badge-success";
+  if (estado === "ANULADA") return "badge-danger";
+  if (estado === "CANCELADA") return "badge-neutral";
+  return "badge-warning";
 }
 
 function pagoLabel(venta: Pick<Venta, "formaPago" | "pagoEfectivo" | "pagoTransferencia" | "condicionPago">): string {
@@ -162,7 +162,7 @@ export function HistorialVentasPage() {
   }
 
   if (listQ.isError) {
-    return <p className="text-sm text-red-600">{getErrorMessage(listQ.error)}</p>;
+    return <p className="text-sm text-pos-danger">{getErrorMessage(listQ.error)}</p>;
   }
 
   return (
@@ -180,7 +180,7 @@ export function HistorialVentasPage() {
         </div>
 
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="text-sm">
+          <label className="label">
             Buscar
             <input
               className="input mt-1"
@@ -191,7 +191,7 @@ export function HistorialVentasPage() {
             />
           </label>
 
-          <label className="text-sm">
+          <label className="label">
             Tipo
             <select className="input mt-1" value={filtroTipo} onChange={(e) => setFiltroTipo(e.target.value as FiltroTipo)}>
               <option value="ALL">Todos</option>
@@ -201,7 +201,7 @@ export function HistorialVentasPage() {
             </select>
           </label>
 
-          <label className="text-sm">
+          <label className="label">
             Estado
             <select className="input mt-1" value={filtroEstado} onChange={(e) => setFiltroEstado(e.target.value as FiltroEstado)}>
               <option value="ALL">Todos</option>
@@ -211,7 +211,7 @@ export function HistorialVentasPage() {
             </select>
           </label>
 
-          <label className="text-sm">
+          <label className="label">
             Pago
             <select className="input mt-1" value={filtroPago} onChange={(e) => setFiltroPago(e.target.value as FiltroPago)}>
               <option value="ALL">Todos</option>
@@ -232,7 +232,7 @@ export function HistorialVentasPage() {
                   <p className="font-semibold">Venta {numeracionTurno.get(venta.id) || "-"} {venta.clienteNombre || "-"}</p>
                   <p className="text-xs text-pos-muted">{fechaHora(venta.fecha)}</p>
                 </div>
-                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${estadoClass(venta.estado)}`}>{venta.estado}</span>
+                <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
               </div>
               <div className="mt-2 space-y-1 text-sm">
                 <p><span className="text-pos-muted">Tipo:</span> {tipoVentaLabel(venta)}</p>
@@ -240,12 +240,12 @@ export function HistorialVentasPage() {
                 <p><span className="text-pos-muted">Total:</span> {money.format(venta.total)}</p>
               </div>
               <div className="mt-3 flex gap-2">
-                <button className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-gray-50" onClick={() => setSelectedVentaId(venta.id)}>
+                <button className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg" onClick={() => setSelectedVentaId(venta.id)}>
                   Ver detalle
                 </button>
                 {venta.estado === "DESPACHADA" && (
                   <button
-                    className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                    className="btn-danger rounded-lg px-2 py-1 text-xs"
                     onClick={() => {
                       setConfirmAnularId(venta.id);
                       setMotivoAnulacion("");
@@ -255,7 +255,7 @@ export function HistorialVentasPage() {
                   </button>
                 )}
                 <button
-                  className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-gray-50"
+                  className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
                   disabled={reimprimirM.isPending}
                   onClick={() => reimprimirM.mutate(venta.id)}
                 >
@@ -290,14 +290,14 @@ export function HistorialVentasPage() {
                 <td className="truncate p-3" title={venta.clienteNombre || "-"}>{venta.clienteNombre || "-"}</td>
                 <td className="p-3">{tipoVentaLabel(venta)}</td>
                 <td className="p-3">
-                  <span className={`rounded-full px-2 py-1 text-xs font-semibold ${estadoClass(venta.estado)}`}>{venta.estado}</span>
+                  <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
                 </td>
                 <td className="p-3">{pagoLabel(venta)}</td>
                 <td className="p-3 font-semibold">{money.format(venta.total)}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap gap-1">
                     <button
-                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-gray-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
                       onClick={() => setSelectedVentaId(venta.id)}
                     >
                       <BsEye size={14} />
@@ -305,7 +305,7 @@ export function HistorialVentasPage() {
                     </button>
                     {venta.estado === "DESPACHADA" && (
                       <button
-                        className="rounded-lg border border-red-200 bg-red-50 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-100"
+                        className="btn-danger rounded-lg px-2 py-1 text-xs"
                         onClick={() => {
                           setConfirmAnularId(venta.id);
                           setMotivoAnulacion("");
@@ -315,7 +315,7 @@ export function HistorialVentasPage() {
                       </button>
                     )}
                     <button
-                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-gray-50"
+                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
                       disabled={reimprimirM.isPending}
                       onClick={() => reimprimirM.mutate(venta.id)}
                       title="Reimprimir factura"
@@ -352,7 +352,7 @@ export function HistorialVentasPage() {
             </div>
 
             {detalleQ.isLoading && <p className="text-sm text-pos-muted">Cargando detalle...</p>}
-            {detalleQ.isError && <p className="text-sm text-red-600">{getErrorMessage(detalleQ.error)}</p>}
+            {detalleQ.isError && <p className="text-sm text-pos-danger">{getErrorMessage(detalleQ.error)}</p>}
             {detalleQ.data && <DetalleVentaPanel detalle={detalleQ.data} />}
           </div>
         </div>
@@ -368,7 +368,7 @@ export function HistorialVentasPage() {
               </button>
             </div>
             <p className="mt-2 text-sm text-pos-muted">La venta quedará anulada, se ajustará el turno y se devolverá inventario.</p>
-            <label className="mt-4 block text-sm">
+            <label className="label mt-4">
               Motivo de anulacion
               <textarea
                 className="input mt-1 min-h-[110px]"
@@ -389,14 +389,14 @@ export function HistorialVentasPage() {
                 Cancelar
               </button>
               <button
-                className="btn-primary flex-1"
+                className="btn-danger flex-1"
                 disabled={!motivoAnulacion.trim() || anularM.isPending}
                 onClick={() => anularM.mutate({ id: confirmAnularId, motivo: motivoAnulacion.trim() })}
               >
                 Confirmar anulacion
               </button>
             </div>
-            {anularM.isError && <p className="mt-3 text-sm text-red-600">{getErrorMessage(anularM.error)}</p>}
+            {anularM.isError && <p className="mt-3 text-sm text-pos-danger">{getErrorMessage(anularM.error)}</p>}
           </div>
         </div>
       )}
@@ -456,16 +456,16 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
             <p className="font-semibold"><span className="text-pos-muted font-normal">Total:</span> {money.format(detalle.total)}</p>
             {detalle.condicionPago === "FIADO" && (
               <>
-                <p><span className="text-pos-muted">Condición:</span> <span className="font-semibold text-red-600">Fiado</span></p>
+                <p><span className="text-pos-muted">Condición:</span> <span className="font-semibold text-pos-danger">Fiado</span></p>
                 <p><span className="text-pos-muted">Saldo pendiente:</span> <span className="font-semibold">{money.format(detalle.saldoPendiente ?? 0)}</span></p>
                 <div className="mt-2 space-y-2 text-sm">
                   {loadingAbonos && (
                     <p className="text-sm text-pos-muted">Cargando abonos...</p>
                   )}
                   {!loadingAbonos && abonos && abonos.length > 0 && (
-                    <div className="rounded-lg border border-green-200 bg-green-50 p-3">
+                    <div className="rounded-lg border border-pos-border bg-pos-accentSoft p-3">
                       <p className="mb-2 text-sm font-semibold">Historial de abonos</p>
-                      <div className="space-y-2 divide-y divide-green-100">
+                      <div className="space-y-2 divide-y divide-pos-border">
                         {abonos.map((a) => (
                           <div key={a.id} className="pt-2 first:pt-0 text-sm">
                             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -498,7 +498,7 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
         <h3 className="mb-3 font-semibold">Productos</h3>
         <div className="grid gap-3">
           {detalle.detalles.map((item, index) => (
-            <div key={`${item.productoId || index}-${index}`} className="rounded-xl border border-pos-border/70 bg-gray-50 p-3 text-sm">
+            <div key={`${item.productoId || index}-${index}`} className="rounded-xl border border-pos-border/70 bg-pos-bg p-3 text-sm">
               <div className="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
                 <p className="font-semibold">{item.productoNombre}</p>
                 <p className="font-semibold">{money.format(item.subtotal)}</p>
@@ -514,11 +514,11 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
       </div>
 
       {detalle.estado === "ANULADA" && (
-        <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div className="rounded-xl border border-pos-danger/30 bg-pos-dangerSoft p-4 text-sm text-pos-danger">
           <h3 className="mb-3 font-semibold">Datos de anulacion</h3>
           <div className="space-y-2">
-            {detalle.fechaAnulacion && <p><span className="text-red-700/80">Hora de anulacion:</span> {fechaHora(detalle.fechaAnulacion)}</p>}
-            {hasText(detalle.motivoAnulacion) && <p><span className="text-red-700/80">Motivo:</span> {detalle.motivoAnulacion}</p>}
+            {detalle.fechaAnulacion && <p><span className="text-pos-danger/80">Hora de anulacion:</span> {fechaHora(detalle.fechaAnulacion)}</p>}
+            {hasText(detalle.motivoAnulacion) && <p><span className="text-pos-danger/80">Motivo:</span> {detalle.motivoAnulacion}</p>}
           </div>
         </div>
       )}

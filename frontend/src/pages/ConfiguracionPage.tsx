@@ -63,7 +63,7 @@ export function ConfiguracionPage() {
       <section className="card p-4">
         <h3 className="mb-3 text-lg font-semibold">Negocio</h3>
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">
+          <label className="label">
             Nombre comercial
             <input
               className="input mt-1"
@@ -72,7 +72,7 @@ export function ConfiguracionPage() {
               maxLength={80}
             />
           </label>
-          <label className="text-sm">
+          <label className="label">
             NIT
             <input
               className="input mt-1"
@@ -81,7 +81,7 @@ export function ConfiguracionPage() {
               maxLength={30}
             />
           </label>
-          <label className="text-sm">
+          <label className="label">
             Telefono
             <input
               className="input mt-1"
@@ -90,7 +90,7 @@ export function ConfiguracionPage() {
               maxLength={20}
             />
           </label>
-          <label className="text-sm">
+          <label className="label">
             Direccion
             <input
               className="input mt-1"
@@ -105,7 +105,7 @@ export function ConfiguracionPage() {
       <section className="card p-4">
         <h3 className="mb-3 text-lg font-semibold">Impresion</h3>
         <div className="grid gap-3 md:grid-cols-2">
-          <label className="text-sm">
+          <label className="label">
             Encabezado de ticket
             <input
               className="input mt-1"
@@ -114,7 +114,7 @@ export function ConfiguracionPage() {
               maxLength={100}
             />
           </label>
-          <label className="text-sm">
+          <label className="label">
             Pie de ticket
             <input
               className="input mt-1"
@@ -159,11 +159,11 @@ export function ConfiguracionPage() {
         <button className="btn-ghost" onClick={reset} disabled={saveM.isPending || configQ.isLoading}>
           Restablecer
         </button>
-        {msg && <p className="self-center text-sm text-green-700">{msg}</p>}
+        {msg && <p className="self-center text-sm text-pos-forest">{msg}</p>}
       </div>
 
       {(configQ.isError || saveM.isError) && (
-        <p className="text-sm text-red-600">{getErrorMessage(configQ.error || saveM.error)}</p>
+        <p className="text-sm text-pos-danger">{getErrorMessage(configQ.error || saveM.error)}</p>
       )}
     </div>
   );

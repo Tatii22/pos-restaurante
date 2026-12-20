@@ -132,7 +132,7 @@ export function ClientesPage() {
   return (
     <div className="grid gap-4">
       {successMsg && (
-        <div className="fixed right-4 top-20 z-50 rounded-xl border border-green-300 bg-green-50 px-4 py-3 text-sm font-semibold text-green-700 shadow-pos">
+        <div className="fixed right-4 top-20 z-50 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest shadow-pos">
           {successMsg}
         </div>
       )}
@@ -168,7 +168,7 @@ export function ClientesPage() {
           <p className="px-3 py-8 text-center text-pos-muted">Cargando...</p>
         )}
         {clientesQ.isError && (
-          <p className="px-3 py-8 text-center text-red-600">{getErrorMessage(clientesQ.error)}</p>
+          <p className="px-3 py-8 text-center text-pos-danger">{getErrorMessage(clientesQ.error)}</p>
         )}
         {clientesQ.data && filteredClientes.length === 0 && (
           <p className="px-3 py-8 text-center text-pos-muted">No hay clientes registrados</p>
@@ -183,7 +183,7 @@ export function ClientesPage() {
                       <p className="font-semibold">{cliente.nombre}</p>
                       <p className="font-mono text-sm text-pos-muted">{cliente.telefono}</p>
                     </div>
-                    <p className={`font-semibold ${cliente.deudaTotal > 0 ? "text-red-600" : "text-green-600"}`}>
+                    <p className={`font-semibold ${cliente.deudaTotal > 0 ? "text-pos-danger" : "text-pos-forest"}`}>
                       {money.format(cliente.deudaTotal)}
                     </p>
                   </div>
@@ -198,7 +198,7 @@ export function ClientesPage() {
                       </button>
                       {cliente.deudaTotal > 0 && (
                         <button
-                          className="btn-ghost text-xs text-green-600"
+                          className="btn-ghost text-xs text-pos-forest"
                           onClick={() => setShowAbono(cliente)}
                         >
                           Abono
@@ -210,7 +210,7 @@ export function ClientesPage() {
               ))}
             </div>
             <table className="hidden w-full md:table">
-              <thead className="bg-gray-50">
+              <thead className="bg-pos-bg">
                 <tr>
                   <th className="pl-6 pr-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">Nombre</th>
                   <th className="px-4 py-3 text-right text-xs font-semibold uppercase text-pos-muted">Teléfono</th>
@@ -224,7 +224,7 @@ export function ClientesPage() {
                   <tr key={cliente.id} className="border-t border-pos-border">
                     <td className="py-4 pl-6 pr-4">{cliente.nombre}</td>
                     <td className="py-4 px-4 font-mono text-sm text-right">{cliente.telefono}</td>
-                    <td className={`py-4 px-4 text-right font-semibold ${cliente.deudaTotal > 0 ? "text-red-600" : "text-green-600"}`}>
+                    <td className={`py-4 px-4 text-right font-semibold ${cliente.deudaTotal > 0 ? "text-pos-danger" : "text-pos-forest"}`}>
                       {money.format(cliente.deudaTotal)}
                     </td>
                     <td className="py-4 px-4 text-right">{cliente.ventasPendientes}</td>
@@ -239,7 +239,7 @@ export function ClientesPage() {
                           Ver detalle
                         </button>
                         <button
-                          className={`btn-ghost min-w-[120px] px-4 py-1.5 text-xs text-green-600 ${cliente.deudaTotal > 0 ? '' : 'invisible pointer-events-none'}`}
+                          className={`btn-ghost min-w-[120px] px-4 py-1.5 text-xs text-pos-forest ${cliente.deudaTotal > 0 ? '' : 'invisible pointer-events-none'}`}
                           onClick={() => setShowAbono(cliente)}
                         >
                           Registrar abono
@@ -264,7 +264,7 @@ export function ClientesPage() {
               </button>
             </div>
             <form onSubmit={(e) => { e.preventDefault(); if (!crearClienteM.isPending) crearClienteM.mutate(); }} className="grid gap-3">
-              <label className="text-sm">
+              <label className="label">
                 Nombre *
                 <input
                   className="input mt-1"
@@ -274,7 +274,7 @@ export function ClientesPage() {
                   autoFocus
                 />
               </label>
-              <label className="text-sm">
+              <label className="label">
                 Teléfono *
                 <input
                   className="input mt-1"
@@ -284,7 +284,7 @@ export function ClientesPage() {
                   inputMode="numeric"
                 />
               </label>
-              {nuevoError && <p className="text-sm text-red-600">{nuevoError}</p>}
+              {nuevoError && <p className="text-sm text-pos-danger">{nuevoError}</p>}
               <div className="mt-2 flex gap-2">
                 <button
                   type="button"
@@ -308,7 +308,7 @@ export function ClientesPage() {
 
       {showDetalle && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <div className="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent">
+          <div className="card w-full max-w-2xl max-h-[90vh] overflow-y-auto p-5 [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-pos-border [&::-webkit-scrollbar-track]:bg-transparent">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="text-lg font-semibold">Detalle de {showDetalle.nombre}</h3>
               <button className="btn-ghost p-1" onClick={() => setShowDetalle(null)}>
@@ -318,9 +318,9 @@ export function ClientesPage() {
             {detalleQ.isLoading && <p className="text-center text-pos-muted">Cargando...</p>}
             {detalleQ.data && (
               <div className="grid gap-4">
-                <div className="rounded-xl border border-pos-border bg-gray-50 p-3">
+                <div className="rounded-xl border border-pos-border bg-pos-bg p-3">
                   <p className="text-xs text-pos-muted">Deuda total</p>
-                  <p className="text-2xl font-bold text-red-600">{money.format(detalleQ.data.deudaTotal)}</p>
+                  <p className="text-2xl font-bold text-pos-danger">{money.format(detalleQ.data.deudaTotal)}</p>
                   <p className="text-sm text-pos-muted">{detalleQ.data.ventasPendientes.length} ventas pendientes</p>
                 </div>
 
@@ -337,7 +337,7 @@ export function ClientesPage() {
                             </div>
                             <div className="text-right">
                               <p className="text-sm text-pos-muted">{money.format(v.total)}</p>
-                              <p className="text-xs font-semibold text-orange-600">Pendiente: {money.format(v.saldoPendiente || 0)}</p>
+                              <p className="text-xs font-semibold text-pos-warning">Pendiente: {money.format(v.saldoPendiente || 0)}</p>
                             </div>
                           </div>
                         </div>
@@ -351,7 +351,7 @@ export function ClientesPage() {
                     <h4 className="mb-2 font-semibold">Historial de abonos</h4>
                     <div className="space-y-2">
                       {detalleQ.data.abonos.map((a) => (
-                        <div key={a.id} className="rounded-lg border border-green-200 bg-green-50 p-3">
+                        <div key={a.id} className="rounded-lg border border-pos-border bg-pos-accentSoft p-3">
                           <div className="flex items-center justify-between">
                             <div>
                               <p className="font-semibold">{money.format(a.monto)}</p>
@@ -388,61 +388,61 @@ export function ClientesPage() {
                 <X size={16} />
               </button>
             </div>
-            <div className="mb-4 rounded-xl border border-green-200 bg-green-50 p-3">
+            <div className="mb-4 rounded-xl border border-pos-border bg-pos-accentSoft p-3">
               <p className="text-xs text-pos-muted">Cliente</p>
               <p className="font-semibold">{showAbono.nombre}</p>
               <p className="text-sm text-pos-muted">{showAbono.telefono}</p>
-              <p className="mt-2 text-lg font-bold text-red-600">
+              <p className="mt-2 text-lg font-bold text-pos-danger">
                 Deuda actual: {money.format(showAbono.deudaTotal)}
               </p>
             </div>
             <div className="grid gap-3">
-              <label className="text-sm">
+              <label className="label">
                 Efectivo
                 <input
-                  className="input mt-1 border-gray-200"
+                  className="input mt-1 border-pos-border"
                   value={formatCurrencyInput(abonoEfectivo)}
                   onChange={(e) => formatCurrencyChange(setAbonoEfectivo)(e.target.value)}
                   inputMode="numeric"
                   placeholder="$ 0"
                 />
               </label>
-              <label className="text-sm">
+              <label className="label">
                 Transferencia
                 <input
-                  className={`input mt-1 border-gray-200 ${transferenciaExcede ? "border-red-400" : ""}`}
+                  className={`input mt-1 border-pos-border ${transferenciaExcede ? "border-pos-danger" : ""}`}
                   value={formatCurrencyInput(abonoTransferencia)}
                   onChange={(e) => formatCurrencyChange(setAbonoTransferencia)(e.target.value)}
                   inputMode="numeric"
                   placeholder="$ 0"
                 />
                 {transferenciaExcede && (
-                  <p className="mt-1 text-xs text-red-600">
+                  <p className="mt-1 text-xs text-pos-danger">
                     La transferencia no puede superar la deuda pendiente.
                   </p>
                 )}
               </label>
-              <label className="text-sm">
+              <label className="label">
                 Observación (opcional)
                 <input
-                  className="input mt-1 border-gray-200"
+                  className="input mt-1 border-pos-border"
                   value={abonoObservacion}
                   onChange={(e) => setAbonoObservacion(e.target.value)}
                   placeholder="Nota sobre el abono"
                 />
               </label>
               {/* Resumen en tiempo real */}
-              <div className="rounded-lg border border-pos-border bg-slate-50 p-3 text-sm space-y-1">
+              <div className="rounded-lg border border-pos-border bg-pos-bg p-3 text-sm space-y-1">
                 <div className="flex justify-between">
                   <span className="text-pos-muted">Abono que se aplica</span>
-                  <span className="font-bold text-slate-700">
+                  <span className="font-bold text-pos-text">
                     {money.format(efectivoAplicadoEst + abonoTransferenciaNum)}
                   </span>
                 </div>
                 {cambioEstimado > 0 && (
                   <div className="flex justify-between border-t pt-1">
                     <span className="text-pos-muted">💵 Cambio a devolver</span>
-                    <span className="font-bold text-green-700">
+                    <span className="font-bold text-pos-forest">
                       {money.format(cambioEstimado)}
                     </span>
                   </div>
@@ -450,10 +450,10 @@ export function ClientesPage() {
               </div>
             </div>
               {abonoM.isError && (
-                <p className="text-sm text-red-600">{getErrorMessage(abonoM.error)}</p>
+                <p className="text-sm text-pos-danger">{getErrorMessage(abonoM.error)}</p>
               )}
               <div className="mt-4 flex gap-2">
-              <button className="btn-ghost flex-1 text-slate-600" onClick={() => setShowAbono(null)}>
+              <button className="btn-ghost flex-1 text-pos-muted" onClick={() => setShowAbono(null)}>
                 Cancelar
               </button>
               <button

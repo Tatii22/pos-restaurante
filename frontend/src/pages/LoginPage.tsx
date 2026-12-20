@@ -43,11 +43,11 @@ export function LoginPage() {
         </div>
         <p className="mb-4 text-sm text-pos-muted">Inicia sesión con tu usuario</p>
         <form onSubmit={onSubmit} className="grid gap-3">
-          <label className="text-sm">
+          <label className="label">
             Usuario
             <input className="input mt-1" value={username} onChange={(e) => setUsername(e.target.value)} required />
           </label>
-          <label className="text-sm">
+          <label className="label">
             Contraseña
             <input
               className="input mt-1"
@@ -62,7 +62,7 @@ export function LoginPage() {
           </button>
         </form>
         {loginErrors.length > 0 && (
-          <ul className="mt-3 text-sm text-red-600">
+          <ul className="mt-3 text-sm text-pos-danger">
             {loginErrors.map((msg) => (
               <li key={msg}>- {msg}</li>
             ))}

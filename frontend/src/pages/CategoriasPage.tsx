@@ -120,7 +120,7 @@ export function CategoriasPage() {
                     <BsPencilSquare size={14} />
                   </button>
                   <button
-                    className="inline-flex h-8 w-8 items-center justify-center p-0 text-red-400 hover:text-red-600"
+                    className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                     title="Eliminar categoría"
                     aria-label="Eliminar categoría"
                     onClick={() => eliminarM.mutate(c.id)}
@@ -129,14 +129,14 @@ export function CategoriasPage() {
                     <BsTrash3 size={14} />
                   </button>
                   <button
-                    className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${c.activa ? "bg-green-500" : "bg-gray-300"}`}
+                    className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${c.activa ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                     title={c.activa ? "Desactivar categoría" : "Activar categoría"}
                     aria-label={c.activa ? "Desactivar categoría" : "Activar categoría"}
                     onClick={() => actualizarM.mutate({ id: c.id, nombre: c.nombre, activa: !c.activa })}
                     disabled={actualizarM.isPending}
                   >
                     <span
-                      className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${c.activa ? "translate-x-4" : "translate-x-0"}`}
+                      className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${c.activa ? "translate-x-4" : "translate-x-0"}`}
                     />
                   </button>
                 </div>
@@ -151,7 +151,7 @@ export function CategoriasPage() {
       </div>
 
       {(categoriasQ.isError || crearM.isError || actualizarM.isError || eliminarM.isError) && (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-pos-danger">
           {getErrorMessage(categoriasQ.error || crearM.error || actualizarM.error || eliminarM.error)}
         </p>
       )}

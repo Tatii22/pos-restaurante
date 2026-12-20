@@ -179,9 +179,9 @@ export function ReportesPage() {
     const list: { icon: string; text: string; color: string }[] = [];
     const abonos = r.totalAbonos ?? 0;
     const cartera = r.carteraPendienteTotal ?? 0;
-    if (abonos > 0) list.push({ icon: "✅", text: `Recuperaste ${money.format(abonos)} en pagos de deudas`, color: "text-emerald-700" });
-    if (cartera > 0) list.push({ icon: "⚠️", text: `Hay ${money.format(cartera)} pendientes por cobrar`, color: "text-amber-700" });
-    if (!cartera && !abonos && (r.totalVentas ?? 0) > 0) list.push({ icon: "📈", text: "Buen movimiento de ventas este período", color: "text-blue-700" });
+    if (abonos > 0) list.push({ icon: "✅", text: `Recuperaste ${money.format(abonos)} en pagos de deudas`, color: "text-pos-forest" });
+    if (cartera > 0) list.push({ icon: "⚠️", text: `Hay ${money.format(cartera)} pendientes por cobrar`, color: "text-pos-warning" });
+    if (!cartera && !abonos && (r.totalVentas ?? 0) > 0) list.push({ icon: "📈", text: "Buen movimiento de ventas este período", color: "text-pos-info" });
     return list;
   }, [reportMesQ.data]);
 
@@ -197,7 +197,7 @@ export function ReportesPage() {
       </div>
 
       {(reportMesQ.isError || turnosQ.isError || trendQ.isError || ciPdfM.isError || ciXlsM.isError) && (
-        <p className="text-sm text-red-600">{getErrorMessage(reportMesQ.error || turnosQ.error || trendQ.error || ciPdfM.error || ciXlsM.error)}</p>
+        <p className="text-sm text-pos-danger">{getErrorMessage(reportMesQ.error || turnosQ.error || trendQ.error || ciPdfM.error || ciXlsM.error)}</p>
       )}
 
       {tab === "Ventas" && (
@@ -208,8 +208,8 @@ export function ReportesPage() {
           <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
             <div className="card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100">
-                  <svg className="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pos-infoSoft">
+                  <svg className="h-5 w-5 text-pos-info" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -221,8 +221,8 @@ export function ReportesPage() {
             </div>
             <div className="card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100">
-                  <svg className="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pos-accentSoft">
+                  <svg className="h-5 w-5 text-pos-forest" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
                   </svg>
                 </div>
@@ -234,8 +234,8 @@ export function ReportesPage() {
             </div>
             <div className="card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-100">
-                  <svg className="h-5 w-5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pos-warningSoft">
+                  <svg className="h-5 w-5 text-pos-warning" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -247,8 +247,8 @@ export function ReportesPage() {
             </div>
             <div className="card p-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-100">
-                  <svg className="h-5 w-5 text-violet-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pos-infoSoft">
+                  <svg className="h-5 w-5 text-pos-info" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
                   </svg>
                 </div>
@@ -292,7 +292,7 @@ export function ReportesPage() {
       {tab === "Cierre de Mes" && (
         <>
           {(ciVentasQ.isError || ciRentQ.isError) && (
-            <p className="text-sm text-red-600">{getErrorMessage(ciVentasQ.error || ciRentQ.error)}</p>
+            <p className="text-sm text-pos-danger">{getErrorMessage(ciVentasQ.error || ciRentQ.error)}</p>
           )}
 
           {/* ── Header ─────────────────────────────────────────────── */}
@@ -306,7 +306,7 @@ export function ReportesPage() {
                 <button
                   type="button"
                   onClick={() => { setMonthOpen((o) => !o); setYearOpen(false); }}
-                  className="flex h-9 items-center gap-1 rounded-lg border border-pos-border bg-pos-card px-3 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-border focus:border-pos-accent focus:outline-none"
+                  className="flex h-9 items-center gap-1 rounded-lg border border-pos-border bg-pos-card px-3 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-accent/50 focus:border-pos-accent focus:outline-none"
                 >
                   {MONTHS[ciMes.month]}
                   <svg className={`h-3.5 w-3.5 text-pos-muted transition-transform ${monthOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
@@ -334,7 +334,7 @@ export function ReportesPage() {
                 <button
                   type="button"
                   onClick={() => { setYearOpen((o) => !o); setMonthOpen(false); }}
-                  className="flex h-9 items-center gap-1 rounded-lg border border-pos-border bg-pos-card px-3 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-border focus:border-pos-accent focus:outline-none"
+                  className="flex h-9 items-center gap-1 rounded-lg border border-pos-border bg-pos-card px-3 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-accent/50 focus:border-pos-accent focus:outline-none"
                 >
                   {ciMes.year}
                   <svg className={`h-3.5 w-3.5 text-pos-muted transition-transform ${yearOpen ? "rotate-180" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
@@ -359,7 +359,7 @@ export function ReportesPage() {
                 )}
               </div>
               <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-pos-border bg-pos-card px-3 py-2 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:shadow disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-pos-border bg-pos-card px-3 py-2 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-accent/50 hover:bg-pos-accentSoft hover:shadow disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => ciPdfM.mutate()}
                 disabled={ciPdfM.isPending}
               >
@@ -371,7 +371,7 @@ export function ReportesPage() {
                 {ciPdfM.isPending ? "PDF…" : "PDF"}
               </button>
               <button
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-pos-border bg-pos-card px-3 py-2 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-emerald-200 hover:bg-emerald-50 hover:shadow disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-pos-border bg-pos-card px-3 py-2 text-sm font-medium text-pos-text shadow-sm transition-all hover:border-pos-accent/50 hover:bg-pos-accentSoft hover:shadow disabled:cursor-not-allowed disabled:opacity-50"
                 onClick={() => ciXlsM.mutate()}
                 disabled={ciXlsM.isPending}
               >
@@ -403,8 +403,8 @@ export function ReportesPage() {
             </div>
             <div className="card p-5">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-100">
-                  <svg className="h-5 w-5 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-pos-dangerSoft">
+                  <svg className="h-5 w-5 text-pos-danger" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -414,7 +414,7 @@ export function ReportesPage() {
                 </div>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl bg-[#50C4A0] p-5 shadow-pos">
+            <div className="relative overflow-hidden rounded-2xl bg-pos-accent p-5 shadow-pos">
               <div className="relative">
                 <div className="flex items-center gap-2">
                   <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -426,7 +426,7 @@ export function ReportesPage() {
                 <p className="mt-1 text-[11px] leading-relaxed tracking-wide text-white/80">Resultado final después de gastos y movimientos del período.</p>
               </div>
             </div>
-            <div className="relative overflow-hidden rounded-2xl bg-[#2D3E50] p-5 shadow-pos">
+            <div className="relative overflow-hidden rounded-2xl bg-pos-text p-5 shadow-pos">
               <div className="relative">
                 <div className="flex items-center gap-2">
                   <svg className="h-5 w-5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -476,7 +476,7 @@ export function ReportesPage() {
             </div>
             <div className="rounded-xl border border-pos-border bg-pos-card p-3 shadow-sm">
               <p className="text-[11px] font-medium uppercase tracking-wider text-pos-muted">Diferencia caja</p>
-              <p className="mt-1 text-lg font-semibold tabular-nums" style={{ color: (ciTurnosQ.data?.reduce((a, t) => a + Number(t.diferenciaTotal || 0), 0) || 0) >= 0 ? "#16a34a" : "#dc2626" }}>
+              <p className={`mt-1 text-lg font-semibold tabular-nums ${(ciTurnosQ.data?.reduce((a, t) => a + Number(t.diferenciaTotal || 0), 0) || 0) >= 0 ? "text-pos-forest" : "text-pos-danger"}`}>
                 {money.format(ciTurnosQ.data?.reduce((a, t) => a + Number(t.diferenciaTotal || 0), 0) || 0)}
               </p>
             </div>
@@ -516,46 +516,46 @@ export function ReportesPage() {
       {tab === "Turnos" && (
         <>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
-            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Turnos</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-800">{sortedTurnos.length}</p>
+            <div className="rounded-xl border border-pos-border bg-pos-card p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-muted">Turnos</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-text">{sortedTurnos.length}</p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Recaudo real</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-800">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.recaudoBruto || 0), 0))}</p>
+            <div className="rounded-xl border border-pos-border bg-pos-card p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-muted">Recaudo real</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-text">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.recaudoBruto || 0), 0))}</p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Gastos caja</p>
-              <p className="mt-1 text-2xl font-semibold text-slate-800">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.totalGastos || 0), 0))}</p>
+            <div className="rounded-xl border border-pos-border bg-pos-card p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-muted">Gastos caja</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-text">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.totalGastos || 0), 0))}</p>
             </div>
-            <div className="rounded-xl border border-slate-100 bg-white p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400">Gastos admin</p>
-              <p className="mt-1 text-2xl font-semibold text-amber-700">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.totalGastosAdmin || 0), 0))}</p>
+            <div className="rounded-xl border border-pos-border bg-pos-card p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-muted">Gastos admin</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-warning">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.totalGastosAdmin || 0), 0))}</p>
             </div>
-            <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-emerald-600">Ganancia neta</p>
-              <p className="mt-1 text-2xl font-semibold text-emerald-800">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.gananciaNeta || 0), 0))}</p>
-              <p className="text-[10px] text-emerald-600 mt-0.5">Recaudo − caja − admin</p>
+            <div className="rounded-xl border border-pos-border bg-pos-accentSoft p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-forest">Ganancia neta</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-forest">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.gananciaNeta || 0), 0))}</p>
+              <p className="text-[10px] text-pos-forest mt-0.5">Recaudo − caja − admin</p>
             </div>
-            <div className="rounded-xl border border-orange-100 bg-orange-50 p-4 shadow-sm">
-              <p className="text-[11px] font-medium uppercase tracking-wider text-orange-600">Diferencias acumuladas</p>
-              <p className="mt-1 text-2xl font-semibold text-orange-800">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.diferenciaTotal || 0), 0))}</p>
-              <p className="text-[10px] text-orange-600 mt-0.5">
+            <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-4 shadow-sm">
+              <p className="text-[11px] font-medium uppercase tracking-wider text-pos-warning">Diferencias acumuladas</p>
+              <p className="mt-1 text-2xl font-semibold text-pos-warning">{money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.diferenciaTotal || 0), 0))}</p>
+              <p className="text-[10px] text-pos-warning mt-0.5">
                 Efec: {money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.diferenciaEfectivo || 0), 0))} · Transf: {money.format(sortedTurnos.reduce((acc, t) => acc + Number(t.diferenciaTransferencias || 0), 0))}
               </p>
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-white shadow-sm">
-            <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3">
-              <p className="text-sm font-medium text-slate-700">Histórico de turnos</p>
+          <div className="rounded-xl border border-pos-border bg-pos-card shadow-sm">
+            <div className="flex items-center justify-between border-b border-pos-border px-5 py-3">
+              <p className="text-sm font-medium text-pos-text">Histórico de turnos</p>
               <div className="min-w-0 flex-1 sm:max-w-xs">
                 <DateRangePicker fi={fi} ff={ff} onRangeChange={(newFi, newFf) => { setFi(newFi); setFf(newFf); }} />
               </div>
             </div>
             {turnosQ.isLoading && (
               <div className="flex items-center justify-center px-5 py-12">
-                <div className="flex items-center gap-2 text-sm text-slate-400">
+                <div className="flex items-center gap-2 text-sm text-pos-muted">
                   <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>
                   Cargando turnos...
               </div>
@@ -564,45 +564,45 @@ export function ReportesPage() {
 
 
             {!turnosQ.isLoading && sortedTurnos.length === 0 && (
-              <div className="px-5 py-12 text-center text-sm text-slate-400">No hay turnos en ese rango.</div>
+              <div className="px-5 py-12 text-center text-sm text-pos-muted">No hay turnos en ese rango.</div>
             )}
             {sortedTurnos.length > 0 && (
               <>
                 <div className="grid gap-2 p-4 md:hidden">
                   {sortedTurnos.map((t, i) => {
                     const d = Number(t.diferenciaTotal || 0);
-                    const dClass = d === 0 ? "text-emerald-600" : d < 0 ? "text-red-500" : "text-amber-500";
+                    const dClass = d === 0 ? "text-pos-forest" : d < 0 ? "text-pos-danger" : "text-pos-warning";
                     return (
-                      <div key={t.id} className="rounded-xl border border-slate-100 bg-white p-4 text-sm shadow-sm">
+                      <div key={t.id} className="rounded-xl border border-pos-border bg-pos-card p-4 text-sm shadow-sm">
                         <div className="flex items-center justify-between">
-                          <span className="font-semibold text-slate-800">Turno #{i + 1}</span>
-                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${t.estado === "CERRADO" ? "bg-emerald-50 text-emerald-700" : t.estado === "ABIERTO" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{t.estado}</span>
+                          <span className="font-semibold text-pos-text">Turno #{i + 1}</span>
+                          <span className={`rounded-md px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide ${t.estado === "CERRADO" ? "bg-pos-accentSoft text-pos-forest" : t.estado === "ABIERTO" ? "bg-pos-infoSoft text-pos-info" : "bg-pos-warningSoft text-pos-warning"}`}>{t.estado}</span>
                         </div>
-                        <p className="mt-1 text-xs text-slate-400">{new Date(t.fechaApertura).toLocaleString()}{t.fechaCierre ? ` → ${new Date(t.fechaCierre).toLocaleString()}` : ""} · {t.usuario}</p>
+                        <p className="mt-1 text-xs text-pos-muted">{new Date(t.fechaApertura).toLocaleString()}{t.fechaCierre ? ` → ${new Date(t.fechaCierre).toLocaleString()}` : ""} · {t.usuario}</p>
                         <div className="mt-3 grid grid-cols-2 gap-2">
-                          <div className="rounded-lg bg-slate-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-slate-400">Recaudo</p>
-                            <p className="font-medium text-slate-700">{money.format(t.recaudoBruto || 0)}</p>
+                          <div className="rounded-lg bg-pos-bg p-2">
+                            <p className="text-[10px] uppercase tracking-wide text-pos-muted">Recaudo</p>
+                            <p className="font-medium text-pos-text">{money.format(t.recaudoBruto || 0)}</p>
                           </div>
-                          <div className="rounded-lg bg-slate-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-slate-400">Gastos</p>
-                            <p className="font-medium text-slate-700">{money.format(t.totalGastos || 0)}</p>
+                          <div className="rounded-lg bg-pos-bg p-2">
+                            <p className="text-[10px] uppercase tracking-wide text-pos-muted">Gastos</p>
+                            <p className="font-medium text-pos-text">{money.format(t.totalGastos || 0)}</p>
                           </div>
-                          <div className="rounded-lg bg-slate-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-slate-400">Efectivo</p>
-                            <p className="font-medium text-slate-700">{money.format(t.efectivoOperativo || 0)}</p>
+                          <div className="rounded-lg bg-pos-bg p-2">
+                            <p className="text-[10px] uppercase tracking-wide text-pos-muted">Efectivo</p>
+                            <p className="font-medium text-pos-text">{money.format(t.efectivoOperativo || 0)}</p>
                           </div>
-                          <div className="rounded-lg bg-slate-50 p-2">
-                            <p className="text-[10px] uppercase tracking-wide text-slate-400">Transf.</p>
-                            <p className="font-medium text-slate-700">{money.format(t.transferenciasOperativas || 0)}</p>
+                          <div className="rounded-lg bg-pos-bg p-2">
+                            <p className="text-[10px] uppercase tracking-wide text-pos-muted">Transf.</p>
+                            <p className="font-medium text-pos-text">{money.format(t.transferenciasOperativas || 0)}</p>
                           </div>
                         </div>
-                        <div className="mt-2 flex items-center justify-between rounded-lg bg-slate-50 p-2">
-                          <span className="text-[10px] uppercase tracking-wide text-slate-400">Total operativo</span>
-                          <span className="font-semibold text-slate-800">{money.format(t.totalOperativoNeto || 0)}</span>
+                        <div className="mt-2 flex items-center justify-between rounded-lg bg-pos-bg p-2">
+                          <span className="text-[10px] uppercase tracking-wide text-pos-muted">Total operativo</span>
+                          <span className="font-semibold text-pos-text">{money.format(t.totalOperativoNeto || 0)}</span>
                         </div>
                         <div className="mt-1 flex items-center justify-between rounded-lg p-2">
-                          <span className="text-[10px] uppercase tracking-wide text-slate-400">Diferencia</span>
+                          <span className="text-[10px] uppercase tracking-wide text-pos-muted">Diferencia</span>
                           <span className={`font-semibold ${dClass}`}>{money.format(d)}</span>
                         </div>
                       </div>
@@ -613,40 +613,40 @@ export function ReportesPage() {
                 <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-sm">
                     <thead>
-                      <tr className="border-b border-slate-100">
-                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">Turno</th>
-                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">Apertura</th>
-                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">Cierre</th>
-                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-300">Usuario</th>
-                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-slate-400">Estado</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-400">Recaudo</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-400">G. Caja</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-amber-500">G. Admin</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-400">Efectivo</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-400">Transf.</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-emerald-600">Ganancia</th>
-                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-slate-600">Diferencia</th>
+                      <tr className="border-b border-pos-border">
+                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-pos-muted">Turno</th>
+                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-pos-muted">Apertura</th>
+                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-pos-muted">Cierre</th>
+                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-pos-muted">Usuario</th>
+                        <th className="px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider text-pos-muted">Estado</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-muted">Recaudo</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-muted">G. Caja</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-warning">G. Admin</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-muted">Efectivo</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-muted">Transf.</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-forest">Ganancia</th>
+                        <th className="px-4 py-3 text-right text-[11px] font-medium uppercase tracking-wider text-pos-muted">Diferencia</th>
                       </tr>
                     </thead>
                     <tbody>
                       {sortedTurnos.map((t, i) => {
                         const dif = Number(t.diferenciaTotal || 0);
-                        const difClass = dif === 0 ? "text-emerald-600" : dif < 0 ? "text-red-500" : "text-amber-500";
+                        const difClass = dif === 0 ? "text-pos-forest" : dif < 0 ? "text-pos-danger" : "text-pos-warning";
                         return (
-                          <tr key={t.id} className="border-b border-slate-50 transition-colors hover:bg-slate-50/80">
-                            <td className="px-4 py-3 font-medium text-slate-800">#{i + 1}</td>
-                            <td className="px-4 py-3 text-xs text-slate-500">{new Date(t.fechaApertura).toLocaleString()}</td>
-                            <td className="px-4 py-3 text-xs text-slate-500">{t.fechaCierre ? new Date(t.fechaCierre).toLocaleString() : "—"}</td>
-                            <td className="px-4 py-3 text-xs text-slate-400">{t.usuario}</td>
+                          <tr key={t.id} className="border-b border-pos-border transition-colors hover:bg-pos-bg/80">
+                            <td className="px-4 py-3 font-medium text-pos-text">#{i + 1}</td>
+                            <td className="px-4 py-3 text-xs text-pos-muted">{new Date(t.fechaApertura).toLocaleString()}</td>
+                            <td className="px-4 py-3 text-xs text-pos-muted">{t.fechaCierre ? new Date(t.fechaCierre).toLocaleString() : "—"}</td>
+                            <td className="px-4 py-3 text-xs text-pos-muted">{t.usuario}</td>
                             <td className="px-4 py-3">
-                              <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-medium ${t.estado === "CERRADO" ? "bg-emerald-50 text-emerald-700" : t.estado === "ABIERTO" ? "bg-blue-50 text-blue-700" : "bg-amber-50 text-amber-700"}`}>{t.estado}</span>
+                              <span className={`inline-block rounded-md px-2 py-0.5 text-[10px] font-medium ${t.estado === "CERRADO" ? "bg-pos-accentSoft text-pos-forest" : t.estado === "ABIERTO" ? "bg-pos-infoSoft text-pos-info" : "bg-pos-warningSoft text-pos-warning"}`}>{t.estado}</span>
                             </td>
-                            <td className="px-4 py-3 text-right tabular-nums text-slate-700">{money.format(t.recaudoBruto || 0)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums text-slate-700">{money.format(t.totalGastos || 0)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums text-amber-700 font-medium">{money.format(t.totalGastosAdmin || 0)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums text-slate-600">{money.format(t.efectivoOperativo || 0)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums text-slate-600">{money.format(t.transferenciasOperativas || 0)}</td>
-                            <td className="px-4 py-3 text-right tabular-nums font-semibold text-emerald-700">{money.format(Number(t.recaudoBruto || 0) - Number(t.totalGastos || 0))}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-pos-text">{money.format(t.recaudoBruto || 0)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-pos-text">{money.format(t.totalGastos || 0)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-pos-warning font-medium">{money.format(t.totalGastosAdmin || 0)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-pos-muted">{money.format(t.efectivoOperativo || 0)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums text-pos-muted">{money.format(t.transferenciasOperativas || 0)}</td>
+                            <td className="px-4 py-3 text-right tabular-nums font-semibold text-pos-forest">{money.format(Number(t.recaudoBruto || 0) - Number(t.totalGastos || 0))}</td>
                             <td className={`px-4 py-3 text-right tabular-nums font-semibold ${difClass}`}>{money.format(dif)}</td>
                           </tr>
                         );

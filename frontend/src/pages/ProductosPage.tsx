@@ -142,7 +142,7 @@ export function ProductosPage() {
     <div className="grid gap-4">
       <h2 className="text-2xl font-semibold">Productos</h2>
 
-      <form className="bg-white rounded-2xl shadow-sm p-4 grid gap-3 md:grid-cols-[1fr_140px_160px_160px_260px]" onSubmit={submit}>
+      <form className="bg-pos-card rounded-2xl shadow-sm p-4 grid gap-3 md:grid-cols-[1fr_140px_160px_160px_260px]" onSubmit={submit}>
         <input
           className="input h-11"
           placeholder="Nombre"
@@ -220,7 +220,7 @@ export function ProductosPage() {
                   <BsPencilSquare size={14} />
                 </button>
                 <button
-                  className="inline-flex h-8 w-8 items-center justify-center p-0 text-red-400 hover:text-red-600"
+                  className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                   title="Eliminar producto"
                   aria-label="Eliminar producto"
                   onClick={() => deleteM.mutate(p.id)}
@@ -228,7 +228,7 @@ export function ProductosPage() {
                   <BsTrash3 size={14} />
                 </button>
                 <button
-                  className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-green-500" : "bg-gray-300"}`}
+                  className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                   title={p.activo ? "Desactivar producto" : "Activar producto"}
                   aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
                   onClick={() =>
@@ -243,7 +243,7 @@ export function ProductosPage() {
                   }
                 >
                   <span
-                    className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
+                    className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
                   />
                 </button>
               </div>
@@ -254,7 +254,7 @@ export function ProductosPage() {
 
       <div className="card hidden overflow-x-auto md:block">
         <table className="w-full min-w-[920px] text-sm">
-          <thead className="bg-gray-50">
+          <thead className="bg-pos-bg">
             <tr>
               <th className="pl-6 pr-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">Nombre</th>
               <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Precio</th>
@@ -281,7 +281,7 @@ export function ProductosPage() {
                       <BsPencilSquare size={14} />
                     </button>
                     <button
-                      className="inline-flex h-8 w-8 items-center justify-center p-0 text-red-400 hover:text-red-600"
+                      className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                       title="Eliminar producto"
                       aria-label="Eliminar producto"
                       onClick={() => deleteM.mutate(p.id)}
@@ -289,7 +289,7 @@ export function ProductosPage() {
                       <BsTrash3 size={14} />
                     </button>
                     <button
-                      className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-green-500" : "bg-gray-300"}`}
+                      className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                       title={p.activo ? "Desactivar producto" : "Activar producto"}
                       aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
                       onClick={() =>
@@ -304,7 +304,7 @@ export function ProductosPage() {
                       }
                     >
                       <span
-                        className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
+                        className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
                       />
                     </button>
                   </div>
@@ -318,7 +318,7 @@ export function ProductosPage() {
       {!productsQ.isLoading && lista.length === 0 && <p className="text-sm text-pos-muted">No hay productos para mostrar.</p>}
 
       {(productsQ.isError || categoriesQ.isError || createM.isError || updateM.isError || deleteM.isError) && (
-        <p className="text-sm text-red-600">
+        <p className="text-sm text-pos-danger">
           {getErrorMessage(productsQ.error || categoriesQ.error || createM.error || updateM.error || deleteM.error)}
         </p>
       )}
