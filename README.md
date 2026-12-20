@@ -130,6 +130,8 @@ Pruebas actuales (`src/test/java/com/pos/integration`):
 - `ProductionSecurityIntegrationTest`
 - `VentaDomicilioFlowIntegrationTest`
 - `VentaLocalPaymentIntegrationTest`
+- `VentaFiadoIntegrationTest`
+- `VentaAnulacionIntegrationTest`
 - `TurnoCatalogoInventarioIntegrationTest`
 - `GastoSerializationIntegrationTest`
 - `PosBackendApplicationTests`
