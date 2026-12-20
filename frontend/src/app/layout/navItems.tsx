@@ -1,0 +1,24 @@
+import { Boxes, HandCoins, History, LayoutDashboard, Settings, ShoppingCart, Truck, Users, Wallet } from "lucide-react";
+import type { Role } from "../../shared/types";
+
+export type MenuItem = {
+  to: string;
+  label: string;
+  roles: Role[];
+  icon: JSX.Element;
+};
+
+/** Opciones de navegación y los roles que las ven (deben coincidir con router.tsx). */
+export const items: MenuItem[] = [
+  { to: "/dashboard", label: "Dashboard", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },
+  { to: "/ventas", label: "Ventas", roles: ["CAJA", "DOMI"], icon: <ShoppingCart size={16} /> },
+  { to: "/historial", label: "Historial", roles: ["CAJA"], icon: <History size={16} /> },
+  { to: "/domicilios", label: "Domicilios", roles: ["CAJA", "DOMI"], icon: <Truck size={16} /> },
+  { to: "/gastos", label: "Gastos", roles: ["CAJA", "ADMIN"], icon: <Wallet size={16} /> },
+  { to: "/reportes", label: "Reportes", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },
+  { to: "/clientes", label: "Clientes", roles: ["ADMIN"], icon: <HandCoins size={16} /> },
+  { to: "/categorias", label: "Categorias", roles: ["ADMIN"], icon: <Boxes size={16} /> },
+  { to: "/productos", label: "Productos", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },
+  { to: "/usuarios", label: "Usuarios", roles: ["ADMIN"], icon: <Users size={16} /> },
+  { to: "/configuracion", label: "Configuración", roles: ["ADMIN"], icon: <Settings size={16} /> }
+];
