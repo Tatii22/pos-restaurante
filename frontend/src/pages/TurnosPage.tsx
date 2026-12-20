@@ -3,10 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { Printer, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
-import {
-  getErrorMessages,
-  money,
-} from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import { useCurrencyInput } from "../shared/hooks";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useAuthStore } from "../shared/store/authStore";
@@ -102,8 +100,6 @@ export function TurnosPage() {
     }
   });
 
-  const openErrors = openM.isError ? getErrorMessages(openM.error) : [];
-  const closeErrors = simM.isError || confirmarCierreM.isError ? getErrorMessages(simM.error || confirmarCierreM.error) : [];
   const turnoBase = turnoActivoQ.data ?? turno;
   const reporte = reporteQ.data;
   const turnoResumen =
@@ -142,6 +138,14 @@ export function TurnosPage() {
     );
   }
 
+  if (!turno && turnoActivoQ.isLoading) {
+    return <LoadingState label="Cargando turno…" rows={4} />;
+  }
+
+  if (!turno && turnoActivoQ.isError) {
+    return <ErrorState error={turnoActivoQ.error} />;
+  }
+
   if (!turnoEstaActivo) {
     return (
       <div className="grid min-h-[70vh] place-items-center">
@@ -157,23 +161,24 @@ export function TurnosPage() {
               value={montoInicial.displayValue}
               onChange={montoInicial.handleChange}
               placeholder="Monto inicial"
+              aria-label="Monto inicial"
+              aria-describedby="turno-monto-error"
             />
-            {montoInicial.error && <p className="field-error">{montoInicial.error}</p>}
-            {!montoInicial.error && !montoInicial.isValid && <p className="field-error">El monto inicial debe ser mayor a 0.</p>}
+            <FieldError
+              id="turno-monto-error"
+              message={
+                montoInicial.error ||
+                (!montoInicial.isValid ? "El monto inicial debe ser mayor a 0." : getFieldError(openM.error, "montoInicial"))
+              }
+            />
             <button
               className="btn-primary py-3 text-base"
               onClick={() => openM.mutate()}
               disabled={openM.isPending || !montoInicial.isValid}
             >
-              {openM.isPending ? "Abriendo..." : "Abrir Turno"}
+              {openM.isPending ? "Abriendo…" : "Abrir Turno"}
             </button>
-            {openErrors.length > 0 && (
-              <ul className="text-left text-sm text-pos-danger">
-                {openErrors.map((msg) => (
-                  <li key={msg}>- {msg}</li>
-                ))}
-              </ul>
-            )}
+            {openM.isError && <ErrorState className="text-left" message={getErrorMessageExcept(openM.error, ["montoInicial"])} />}
           </div>
         </div>
       </div>
@@ -190,6 +195,7 @@ export function TurnosPage() {
   return (
     <div className="grid gap-4">
       <h2 className="text-2xl font-semibold tracking-tight">Turno de Caja</h2>
+      {reporteQ.isError && <ErrorState error={reporteQ.error} />}
 
       {/* === CUADRO GENERAL DE LA CAJA - Premium Financial Summary === */}
       <div className="card rounded-2xl p-7 shadow-sm border border-pos-border/60 bg-pos-card transition-all hover:border-pos-border/80">
@@ -306,8 +312,9 @@ export function TurnosPage() {
                 value={efectivoContado.displayValue}
                 onChange={efectivoContado.handleChange}
                 placeholder="Ej: 178000"
+                aria-describedby="cierre-efectivo-error"
               />
-              {efectivoContado.error && <p className="field-error">{efectivoContado.error}</p>}
+              <FieldError id="cierre-efectivo-error" message={efectivoContado.error || getFieldError(simM.error, "efectivoContado")} />
             </div>
 
             <div className="pt-2 border-t">
@@ -341,8 +348,12 @@ export function TurnosPage() {
                 value={transferenciasVerificadas.displayValue}
                 onChange={transferenciasVerificadas.handleChange}
                 placeholder="Ej: 60000"
+                aria-describedby="cierre-transferencias-error"
               />
-              {transferenciasVerificadas.error && <p className="field-error">{transferenciasVerificadas.error}</p>}
+              <FieldError
+                id="cierre-transferencias-error"
+                message={transferenciasVerificadas.error || getFieldError(simM.error, "transferenciasVerificadas")}
+              />
             </div>
 
             <div className="pt-2 border-t">
@@ -383,19 +394,13 @@ export function TurnosPage() {
               onClick={() => simM.mutate()}
               disabled={simM.isPending || !efectivoContado.isValid}
             >
-              {simM.isPending ? "Simulando..." : "Simular y Confirmar Cierre"}
+              {simM.isPending ? "Simulando…" : "Simular y Confirmar Cierre"}
             </button>
           </div>
         </div>
       </div>
 
-      {closeErrors.length > 0 && (
-        <ul className="text-sm text-pos-danger">
-          {closeErrors.map((msg) => (
-            <li key={msg}>- {msg}</li>
-          ))}
-        </ul>
-      )}
+      {simM.isError && <ErrorState message={getErrorMessageExcept(simM.error, ["efectivoContado", "transferenciasVerificadas"])} />}
 
       {cierreExitosoId !== null && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
@@ -423,7 +428,7 @@ export function TurnosPage() {
                 }}
               >
                 <Printer size={18} className="mr-1 inline" />
-                {imprimirCierreM.isPending ? "Imprimiendo..." : "Imprimir cierre"}
+                {imprimirCierreM.isPending ? "Imprimiendo…" : "Imprimir cierre"}
               </button>
               <button
                 className="btn-primary"
@@ -436,13 +441,7 @@ export function TurnosPage() {
                 Cerrar
               </button>
             </div>
-            {imprimirCierreM.isError && (
-              <ul className="mt-3 text-sm text-pos-danger">
-                {getErrorMessages(imprimirCierreM.error).map((msg) => (
-                  <li key={msg}>- {msg}</li>
-                ))}
-              </ul>
-            )}
+            {imprimirCierreM.isError && <ErrorState className="mt-3" error={imprimirCierreM.error} />}
           </div>
         </div>
       )}
@@ -483,13 +482,15 @@ export function TurnosPage() {
             <div className="mt-3">{renderResumenFinanciero(reporte)}</div>
 
             <div className="mt-4 space-y-2">
-              <label className="label">
+              <label className="label" htmlFor="cierre-observacion">
                 Observación del cajero
                 {obsRequerida && (
                   <span className="ml-1 text-pos-warning font-semibold">(requerida — descuadre supera el umbral)</span>
                 )}
               </label>
               <textarea
+                id="cierre-observacion"
+                aria-describedby="cierre-observacion-error"
                 ref={obsInputRef}
                 className="input w-full resize-none"
                 rows={2}
@@ -498,14 +499,14 @@ export function TurnosPage() {
                 value={observacionCierre}
                 onChange={(e) => setObservacionCierre(e.target.value)}
               />
+              <FieldError id="cierre-observacion-error" message={getFieldError(confirmarCierreM.error, "observacionCierre")} />
             </div>
 
             {confirmarCierreM.isError && (
-              <ul className="mt-2 text-sm text-pos-danger">
-                {getErrorMessages(confirmarCierreM.error).map((msg) => (
-                  <li key={msg}>- {msg}</li>
-                ))}
-              </ul>
+              <ErrorState
+                className="mt-2"
+                message={getErrorMessageExcept(confirmarCierreM.error, ["observacionCierre"])}
+              />
             )}
 
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -521,7 +522,7 @@ export function TurnosPage() {
                 onClick={() => confirmarCierreM.mutate()}
                 disabled={confirmarCierreM.isPending || !obsValida}
               >
-                {confirmarCierreM.isPending ? "Cerrando..." : "Confirmar cierre definitivo"}
+                {confirmarCierreM.isPending ? "Cerrando…" : "Confirmar cierre definitivo"}
               </button>
             </div>
           </div>

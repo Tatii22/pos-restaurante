@@ -11,7 +11,8 @@ import {
   Tooltip
 } from "chart.js";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, money } from "../shared/utils";
+import { money } from "../shared/utils";
+import { ErrorState, LoadingState } from "../shared/EstadosVista";
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Legend);
 
@@ -86,14 +87,17 @@ export function DashboardPage() {
   const resumen = reportQ.data;
   const rent = rentQ.data;
 
-  if (reportQ.isError || chartQ.isError || rentQ.isError) {
-    return <p className="text-sm text-pos-danger">{getErrorMessage(reportQ.error || chartQ.error || rentQ.error)}</p>;
-  }
+  const kpisLoading = reportQ.isLoading || rentQ.isLoading;
+  const kpisError = reportQ.error || rentQ.error;
 
   return (
     <div className="grid gap-4">
       <h2 className="text-2xl font-semibold">Panel administrativo</h2>
 
+      {kpisLoading && <LoadingState label="Cargando resumen del mes…" rows={2} />}
+      {kpisError && <ErrorState error={kpisError} />}
+
+      {!kpisLoading && !kpisError && (
       <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-6">
         <div className="card p-4">
               <p className="text-sm text-pos-muted">Ventas del mes</p>
@@ -123,6 +127,7 @@ export function DashboardPage() {
               <p className="text-xs text-pos-muted mt-0.5">Caja + administrativos</p>
             </div>
       </div>
+      )}
 
       <div className="grid gap-4 xl:grid-cols-[2fr_1fr]">
         <div className="card p-4">
@@ -132,11 +137,20 @@ export function DashboardPage() {
               <Line data={lineData} />
               <p className="mt-2 text-center text-sm text-pos-muted">{monthLabel}</p>
             </>
-          ) : <p className="text-sm text-pos-muted">Cargando grafico...</p>}
+          ) : chartQ.isError ? (
+            <ErrorState error={chartQ.error} />
+          ) : (
+            <LoadingState label="Cargando gráfico…" rows={4} />
+          )}
         </div>
 
         <div className="card p-4">
           <h3 className="mb-3 text-lg font-semibold">Resumen del mes</h3>
+          {kpisLoading ? (
+            <LoadingState label="Cargando resumen…" rows={4} />
+          ) : kpisError ? (
+            <ErrorState error={kpisError} />
+          ) : (
           <div className="space-y-2 text-sm">
             <p className="flex justify-between">
               <span className="text-pos-muted">Vendido total</span>
@@ -165,6 +179,7 @@ export function DashboardPage() {
               </p>
             )}
           </div>
+          )}
         </div>
       </div>
     </div>

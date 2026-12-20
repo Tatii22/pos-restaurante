@@ -1,8 +1,11 @@
 import { FormEvent, useMemo, useState } from "react";
-import { SquarePen, ToggleLeft, ToggleRight, Trash2 } from "lucide-react";
+import { Search, SquarePen, ToggleLeft, ToggleRight, Trash2, Users } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+
+const CAMPOS_USUARIO = ["username", "password", "rol"];
 import { CustomSelect } from "../shared/CustomSelect";
 
 type EditState = {
@@ -84,8 +87,11 @@ export function UsuariosPage() {
       activo: !!u.activo,
       password: ""
     });
+    updateM.reset();
     setEditOpen(true);
   }
+
+  const accionesPendientes = updateM.isPending || deleteM.isPending;
 
   function submitEdit(e: FormEvent) {
     e.preventDefault();
@@ -106,13 +112,15 @@ export function UsuariosPage() {
           <input
             className="input mt-1"
             placeholder="ej: caja.noche"
+            aria-describedby="usuario-username-error"
             value={form.username}
             onChange={(e) => setForm({ ...form, username: e.target.value.slice(0, 100) })}
             required
           />
-          {form.username.length > 0 && !usernameValido && (
-            <p className="field-error">El usuario debe tener al menos 3 caracteres.</p>
-          )}
+          <FieldError
+            id="usuario-username-error"
+            message={form.username.length > 0 && !usernameValido ? "El usuario debe tener al menos 3 caracteres." : getFieldError(createM.error, "username")}
+          />
         </label>
 
         <label className="label">
@@ -121,13 +129,15 @@ export function UsuariosPage() {
             className="input mt-1"
             placeholder="Minimo 6 caracteres"
             type="password"
+            aria-describedby="usuario-password-error"
             value={form.password}
             onChange={(e) => setForm({ ...form, password: e.target.value.slice(0, 60) })}
             required
           />
-          {form.password.length > 0 && !passwordValida && (
-            <p className="field-error">La contrasena debe tener al menos 6 caracteres.</p>
-          )}
+          <FieldError
+            id="usuario-password-error"
+            message={form.password.length > 0 && !passwordValida ? "La contrasena debe tener al menos 6 caracteres." : getFieldError(createM.error, "password")}
+          />
         </label>
 
         <label className="label">
@@ -141,13 +151,17 @@ export function UsuariosPage() {
             ]}
             className="mt-1"
           />
+          <FieldError id="usuario-rol-error" message={getFieldError(createM.error, "rol")} />
         </label>
 
         <div className="flex items-end">
           <button className="btn-primary w-full" disabled={createM.isPending || !usernameValido || !passwordValida}>
-            {createM.isPending ? "Creando..." : "Crear usuario"}
+            {createM.isPending ? "Guardando…" : "Crear usuario"}
           </button>
         </div>
+        {createM.isError && (
+          <ErrorState className="md:col-span-4" message={getErrorMessageExcept(createM.error, CAMPOS_USUARIO)} />
+        )}
       </form>
 
       <div className="card p-4">
@@ -191,7 +205,7 @@ export function UsuariosPage() {
                       password: ""
                     })
                   }
-                  disabled={u.rol === "ADMIN"}
+                  disabled={u.rol === "ADMIN" || accionesPendientes}
                 >
                   {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                 </button>
@@ -200,7 +214,7 @@ export function UsuariosPage() {
                   title="Eliminar usuario"
                   aria-label="Eliminar usuario"
                   onClick={() => deleteM.mutate(u.id)}
-                  disabled={u.rol === "ADMIN"}
+                  disabled={u.rol === "ADMIN" || accionesPendientes}
                 >
                   <Trash2 size={18} />
                 </button>
@@ -252,7 +266,7 @@ export function UsuariosPage() {
                           password: ""
                         })
                       }
-                      disabled={u.rol === "ADMIN"}
+                      disabled={u.rol === "ADMIN" || accionesPendientes}
                     >
                       {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                     </button>
@@ -261,7 +275,7 @@ export function UsuariosPage() {
                       title="Eliminar usuario"
                       aria-label="Eliminar usuario"
                       onClick={() => deleteM.mutate(u.id)}
-                      disabled={u.rol === "ADMIN"}
+                      disabled={u.rol === "ADMIN" || accionesPendientes}
                     >
                       <Trash2 size={18} />
                     </button>
@@ -273,12 +287,20 @@ export function UsuariosPage() {
         </table>
       </div>
 
-      {!usuariosQ.isLoading && usuariosFiltrados.length === 0 && (
-        <p className="text-sm text-pos-muted">No hay usuarios para mostrar.</p>
+      {usuariosQ.isLoading && <LoadingState label="Cargando usuarios…" />}
+      {usuariosQ.isError && <ErrorState error={usuariosQ.error} />}
+      {usuariosQ.isSuccess && usuariosFiltrados.length === 0 && (
+        <div className="card">
+          {buscar.trim() ? (
+            <EmptyState icon={Search} message={`No hay usuarios que coincidan con "${buscar.trim()}".`} />
+          ) : (
+            <EmptyState icon={Users} message="Aún no hay usuarios de caja o domicilios. Crea uno con el formulario de arriba." />
+          )}
+        </div>
       )}
 
-      {(usuariosQ.isError || createM.isError || updateM.isError || deleteM.isError) && (
-        <p className="text-sm text-pos-danger">{getErrorMessage(usuariosQ.error || createM.error || updateM.error || deleteM.error)}</p>
+      {!editOpen && (updateM.isError || deleteM.isError) && (
+        <ErrorState message={getErrorMessageExcept(updateM.error || deleteM.error, [])} />
       )}
 
       {editOpen && edit && (
@@ -289,10 +311,12 @@ export function UsuariosPage() {
               Usuario
               <input
                 className="input mt-1"
+                aria-describedby="editar-username-error"
                 value={edit.username}
                 onChange={(e) => setEdit({ ...edit, username: e.target.value.slice(0, 100) })}
                 required
               />
+              <FieldError id="editar-username-error" message={getFieldError(updateM.error, "username")} />
             </label>
             <label className="label">
               Rol
@@ -305,6 +329,7 @@ export function UsuariosPage() {
                 ]}
                 className="mt-1"
               />
+              <FieldError id="editar-rol-error" message={getFieldError(updateM.error, "rol")} />
             </label>
             <label className="label">
               Nueva contrasena (opcional)
@@ -314,6 +339,11 @@ export function UsuariosPage() {
                 value={edit.password}
                 onChange={(e) => setEdit({ ...edit, password: e.target.value.slice(0, 60) })}
                 placeholder="Deja vacio para no cambiar"
+                aria-describedby="editar-password-error"
+              />
+              <FieldError
+                id="editar-password-error"
+                message={edit.password && edit.password.length < 6 ? "La contrasena debe tener al menos 6 caracteres." : getFieldError(updateM.error, "password")}
               />
             </label>
             <label className="inline-flex items-center gap-2 text-sm">
@@ -324,12 +354,13 @@ export function UsuariosPage() {
               />
               Usuario activo
             </label>
+            {updateM.isError && <ErrorState message={getErrorMessageExcept(updateM.error, CAMPOS_USUARIO)} />}
             <div className="mt-1 flex gap-2">
               <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
                 Cancelar
               </button>
               <button className="btn-primary flex-1" disabled={updateM.isPending}>
-                {updateM.isPending ? "Guardando..." : "Guardar cambios"}
+                {updateM.isPending ? "Guardando…" : "Guardar cambios"}
               </button>
             </div>
           </form>

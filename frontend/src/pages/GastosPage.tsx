@@ -3,10 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useAuthStore } from "../shared/store/authStore";
-import { getErrorMessage, money } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+
+const CAMPOS_GASTO = ["fecha", "tipoGastoId", "montoEfectivo", "montoTransferencia", "descripcion"];
 import { DateRangePicker } from "../shared/DateRangePicker";
 import { CustomSelect } from "../shared/CustomSelect";
-import { X } from "lucide-react";
+import { Receipt, X } from "lucide-react";
 
 function toYmd(d: Date) {
   const y = d.getFullYear();
@@ -265,7 +268,9 @@ export function GastosPage() {
                 type="date"
                 value={fechaAdmin}
                 onChange={(e) => setFechaAdmin(e.target.value)}
+                aria-describedby="gasto-fecha-error"
               />
+              <FieldError id="gasto-fecha-error" message={getFieldError(registrarError, "fecha")} />
             </label>
           )}
 
@@ -281,6 +286,10 @@ export function GastosPage() {
               disabled={disabled || tiposQ.isLoading}
               className="mt-1"
             />
+            <FieldError
+              id="gasto-tipo-error"
+              message={tiposQ.isError ? "No se pudieron cargar los tipos de gasto." : getFieldError(registrarError, "tipoGastoId")}
+            />
           </label>
 
           <div className="grid gap-3 md:grid-cols-2">
@@ -292,8 +301,9 @@ export function GastosPage() {
                 onChange={(e) => handleMontoChange(e.target.value, setMontoEfectivo, setMontoEfectivoError)}
                 inputMode="numeric"
                 disabled={disabled}
+                aria-describedby="gasto-efectivo-error"
               />
-              {montoEfectivoError && <span className="mt-1 block text-xs text-pos-danger">{montoEfectivoError}</span>}
+              <FieldError id="gasto-efectivo-error" message={montoEfectivoError || getFieldError(registrarError, "montoEfectivo")} />
             </label>
 
             <label className="label">
@@ -306,14 +316,16 @@ export function GastosPage() {
                 }
                 inputMode="numeric"
                 disabled={disabled}
+                aria-describedby="gasto-transferencia-error"
               />
-              {montoTransferenciaError && (
-                <span className="mt-1 block text-xs text-pos-danger">{montoTransferenciaError}</span>
-              )}
+              <FieldError
+                id="gasto-transferencia-error"
+                message={montoTransferenciaError || getFieldError(registrarError, "montoTransferencia")}
+              />
             </label>
           </div>
 
-          <div className="rounded-xl border border-pos-border bg-pos-surface/60 px-3 py-2 text-sm">
+          <div className="rounded-xl border border-pos-border bg-pos-bg/60 px-3 py-2 text-sm">
             <span className="text-pos-muted">Total del gasto: </span>
             <span className="font-semibold text-pos-danger">{money.format(totalRegistrado)}</span>
           </div>
@@ -325,8 +337,12 @@ export function GastosPage() {
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
               disabled={disabled}
+              aria-describedby="gasto-descripcion-error"
             />
+            <FieldError id="gasto-descripcion-error" message={getFieldError(registrarError, "descripcion")} />
           </label>
+
+          {registrarError && <ErrorState message={getErrorMessageExcept(registrarError, CAMPOS_GASTO)} />}
 
           <button
             className="btn-primary"
@@ -341,7 +357,7 @@ export function GastosPage() {
               Boolean(montoTransferenciaError)
             }
           >
-            {registrarPending ? "Registrando..." : "Registrar Gasto"}
+            {registrarPending ? "Guardando…" : "Registrar Gasto"}
           </button>
         </div>
       </div>
@@ -359,11 +375,14 @@ export function GastosPage() {
             </div>
           </div>
         )}
-        {historialLoading && <p className="text-sm text-pos-muted">Cargando gastos...</p>}
-        {!historialLoading && historialData.length === 0 && (
-          <p className="text-sm text-pos-muted">
-            {esAdmin ? "Aun no hay gastos administrativos en ese rango." : "Aun no hay gastos de caja registrados en el turno activo."}
-          </p>
+        {deleteM.isError && <ErrorState error={deleteM.error} className="mb-3" />}
+        {historialLoading && <LoadingState label="Cargando gastos…" />}
+        {!historialLoading && historialError && <ErrorState error={historialError} />}
+        {!historialLoading && !historialError && historialData.length === 0 && (
+          <EmptyState
+            icon={Receipt}
+            message={esAdmin ? "Aún no hay gastos en ese rango de fechas." : "Aún no hay gastos de caja en el turno activo."}
+          />
         )}
         {historialData.length > 0 && (
           <>
@@ -466,16 +485,13 @@ export function GastosPage() {
                 }}
                 disabled={deleteM.isPending}
               >
-                {deleteM.isPending ? "Eliminando..." : "Eliminar"}
+                {deleteM.isPending ? "Eliminando…" : "Eliminar"}
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {(tiposQ.isError || registrarError || historialError || deleteM.isError) && (
-        <p className="text-sm text-pos-danger">{getErrorMessage(tiposQ.error || registrarError || historialError || deleteM.error)}</p>
-      )}
     </div>
   );
 }

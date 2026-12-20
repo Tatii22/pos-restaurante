@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Filter, Printer, X } from "lucide-react";
+import { Eye, Filter, Printer, ReceiptText, Search, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import type { Venta, VentaDetalle } from "../shared/types";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessage, money } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 
 type FiltroTipo = "ALL" | "LOCAL" | "DOMICILIO" | "PARA_LLEVAR";
 type FiltroEstado = "ALL" | "EN_PROCESO" | "DESPACHADA" | "CANCELADA" | "ANULADA";
@@ -161,8 +162,22 @@ export function HistorialVentasPage() {
     );
   }
 
-  if (listQ.isError) {
-    return <p className="text-sm text-pos-danger">{getErrorMessage(listQ.error)}</p>;
+  const hayFiltros = !!search.trim() || filtroTipo !== "ALL" || filtroEstado !== "ALL" || filtroPago !== "ALL";
+  const sinVentasEnTurno = (listQ.data?.content || []).filter((venta) => venta.estado !== "EN_PROCESO").length === 0;
+  const emptyVentas = hayFiltros && !sinVentasEnTurno ? (
+    <EmptyState icon={Search} message="No hay ventas que coincidan con los filtros actuales." />
+  ) : (
+    <EmptyState icon={ReceiptText} message="Aún no hay ventas registradas en este turno." />
+  );
+
+  function abrirAnulacion(id: number) {
+    anularM.reset();
+    setConfirmAnularId(id);
+    setMotivoAnulacion("");
+  }
+
+  function reimprimirLabel(id: number) {
+    return reimprimirM.isPending && reimprimirM.variables === id ? "Reimprimiendo…" : "Reimprimir";
   }
 
   return (
@@ -223,6 +238,12 @@ export function HistorialVentasPage() {
         </div>
       </section>
 
+      {listQ.isLoading && <LoadingState label="Cargando ventas del turno…" rows={5} />}
+      {listQ.isError && <ErrorState error={listQ.error} />}
+      {reimprimirM.isError && <ErrorState error={reimprimirM.error} />}
+
+      {listQ.isSuccess && (
+      <>
       <section className="card p-3 md:hidden">
         <div className="grid gap-3">
           {ventas.map((venta) => (
@@ -246,10 +267,7 @@ export function HistorialVentasPage() {
                 {venta.estado === "DESPACHADA" && (
                   <button
                     className="btn-danger rounded-lg px-2 py-1 text-xs"
-                    onClick={() => {
-                      setConfirmAnularId(venta.id);
-                      setMotivoAnulacion("");
-                    }}
+                    onClick={() => abrirAnulacion(venta.id)}
                   >
                     Anular
                   </button>
@@ -259,12 +277,12 @@ export function HistorialVentasPage() {
                   disabled={reimprimirM.isPending}
                   onClick={() => reimprimirM.mutate(venta.id)}
                 >
-                  Reimprimir
+                  {reimprimirLabel(venta.id)}
                 </button>
               </div>
             </div>
           ))}
-          {!ventas.length && <p className="p-3 text-sm text-pos-muted">No hay ventas que coincidan con los filtros actuales.</p>}
+          {!ventas.length && emptyVentas}
         </div>
       </section>
 
@@ -306,10 +324,7 @@ export function HistorialVentasPage() {
                     {venta.estado === "DESPACHADA" && (
                       <button
                         className="btn-danger rounded-lg px-2 py-1 text-xs"
-                        onClick={() => {
-                          setConfirmAnularId(venta.id);
-                          setMotivoAnulacion("");
-                        }}
+                        onClick={() => abrirAnulacion(venta.id)}
                       >
                         Anular
                       </button>
@@ -321,7 +336,7 @@ export function HistorialVentasPage() {
                       title="Reimprimir factura"
                     >
                       <Printer size={18} />
-                      Reimprimir
+                      {reimprimirLabel(venta.id)}
                     </button>
                   </div>
                 </td>
@@ -329,14 +344,14 @@ export function HistorialVentasPage() {
             ))}
             {!ventas.length && (
               <tr>
-                <td className="p-4 text-sm text-pos-muted" colSpan={8}>
-                  No hay ventas que coincidan con los filtros actuales.
-                </td>
+                <td colSpan={8}>{emptyVentas}</td>
               </tr>
             )}
           </tbody>
         </table>
       </section>
+      </>
+      )}
 
       {selectedVentaId && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
@@ -351,8 +366,8 @@ export function HistorialVentasPage() {
               </button>
             </div>
 
-            {detalleQ.isLoading && <p className="text-sm text-pos-muted">Cargando detalle...</p>}
-            {detalleQ.isError && <p className="text-sm text-pos-danger">{getErrorMessage(detalleQ.error)}</p>}
+            {detalleQ.isLoading && <LoadingState label="Cargando detalle…" rows={4} />}
+            {detalleQ.isError && <ErrorState error={detalleQ.error} />}
             {detalleQ.data && <DetalleVentaPanel detalle={detalleQ.data} />}
           </div>
         </div>
@@ -376,7 +391,9 @@ export function HistorialVentasPage() {
                 onChange={(e) => setMotivoAnulacion(e.target.value.slice(0, 255))}
                 placeholder="Escribe por que se anula la venta"
                 maxLength={255}
+                aria-describedby="anular-motivo-error"
               />
+              <FieldError id="anular-motivo-error" message={getFieldError(anularM.error, "motivo")} />
             </label>
             <div className="mt-4 flex gap-2">
               <button
@@ -393,10 +410,10 @@ export function HistorialVentasPage() {
                 disabled={!motivoAnulacion.trim() || anularM.isPending}
                 onClick={() => anularM.mutate({ id: confirmAnularId, motivo: motivoAnulacion.trim() })}
               >
-                Confirmar anulacion
+                {anularM.isPending ? "Anulando…" : "Confirmar anulacion"}
               </button>
             </div>
-            {anularM.isError && <p className="mt-3 text-sm text-pos-danger">{getErrorMessage(anularM.error)}</p>}
+            {anularM.isError && <ErrorState className="mt-3" message={getErrorMessageExcept(anularM.error, ["motivo"])} />}
           </div>
         </div>
       )}
@@ -407,15 +424,18 @@ export function HistorialVentasPage() {
 function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
   const [abonos, setAbonos] = useState<Array<any> | null>(null);
   const [loadingAbonos, setLoadingAbonos] = useState(false);
+  const [abonosError, setAbonosError] = useState<unknown>(null);
 
   async function cargarAbonos() {
     if (!detalle.clienteId) return;
     try {
       setLoadingAbonos(true);
+      setAbonosError(null);
       const d = await posApi.getClienteById(detalle.clienteId);
       setAbonos(d.abonos || []);
     } catch (err) {
-      setAbonos([]);
+      setAbonos(null);
+      setAbonosError(err);
     } finally {
       setLoadingAbonos(false);
     }
@@ -459,9 +479,8 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
                 <p><span className="text-pos-muted">Condición:</span> <span className="font-semibold text-pos-danger">Fiado</span></p>
                 <p><span className="text-pos-muted">Saldo pendiente:</span> <span className="font-semibold">{money.format(detalle.saldoPendiente ?? 0)}</span></p>
                 <div className="mt-2 space-y-2 text-sm">
-                  {loadingAbonos && (
-                    <p className="text-sm text-pos-muted">Cargando abonos...</p>
-                  )}
+                  {loadingAbonos && <p className="text-sm text-pos-muted">Cargando abonos…</p>}
+                  {!loadingAbonos && !!abonosError && <ErrorState error={abonosError} />}
                   {!loadingAbonos && abonos && abonos.length > 0 && (
                     <div className="rounded-lg border border-pos-border bg-pos-accentSoft p-3">
                       <p className="mb-2 text-sm font-semibold">Historial de abonos</p>

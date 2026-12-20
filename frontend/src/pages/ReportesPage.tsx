@@ -3,7 +3,8 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Bar, Doughnut } from "react-chartjs-2";
 import { ArcElement, BarElement, CategoryScale, Chart as ChartJS, Filler, Legend, LinearScale, LineElement, PointElement, Tooltip } from "chart.js";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, money } from "../shared/utils";
+import { money } from "../shared/utils";
+import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import { today, startOfMonth, lastDayOfMonth } from "../shared/dateUtils";
 import { DateRangePicker } from "../shared/DateRangePicker";
 
@@ -196,15 +197,14 @@ export function ReportesPage() {
         ))}
       </div>
 
-      {(reportMesQ.isError || turnosQ.isError || trendQ.isError || ciPdfM.isError || ciXlsM.isError) && (
-        <p className="text-sm text-pos-danger">{getErrorMessage(reportMesQ.error || turnosQ.error || trendQ.error || ciPdfM.error || ciXlsM.error)}</p>
-      )}
-
       {tab === "Ventas" && (
         <>
           <p className="text-lg font-semibold text-pos-muted">
             {MONTHS[ahora.getMonth()]} {ahora.getFullYear()}
           </p>
+          {reportMesQ.isLoading && <LoadingState label="Cargando reporte del mes…" rows={2} />}
+          {reportMesQ.isError && <ErrorState error={reportMesQ.error} />}
+          {reportMesQ.isSuccess && (
           <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
             <div className="card p-4">
               <div className="flex items-center gap-3">
@@ -259,21 +259,34 @@ export function ReportesPage() {
               </div>
             </div>
           </div>
+          )}
 
           <div className="grid gap-4 xl:grid-cols-2">
             <div className="card p-4">
               <h3 className="mb-3 text-sm font-semibold">Ventas por método de pago (mes)</h3>
-              {payChart ? (
+              {reportMesQ.isError ? (
+                <ErrorState error={reportMesQ.error} />
+              ) : !payChart ? (
+                <LoadingState label="Cargando gráfico…" rows={3} />
+              ) : payChart.datasets[0].data.every((v) => v === 0) ? (
+                <EmptyState message="Aún no hay ventas pagadas este mes." />
+              ) : (
                 <div className="mx-auto w-full max-w-[200px]">
                   <Doughnut data={payChart} />
                 </div>
-              ) : <p className="text-sm text-pos-muted">Cargando...</p>}
+              )}
             </div>
             <div className="card p-4">
               <h3 className="mb-3 text-sm font-semibold">Tendencia de ventas</h3>
-              {trendChart ? (
+              {trendQ.isError ? (
+                <ErrorState error={trendQ.error} />
+              ) : trendChart ? (
                 <Bar data={trendChart} />
-              ) : trendQ.isLoading ? <p className="text-sm text-pos-muted">Cargando...</p> : <p className="text-sm text-pos-muted">Sin datos para el período actual</p>}
+              ) : trendQ.isLoading ? (
+                <LoadingState label="Cargando tendencia…" rows={3} />
+              ) : (
+                <EmptyState message="Sin datos para el período actual." />
+              )}
             </div>
           </div>
 
@@ -291,9 +304,10 @@ export function ReportesPage() {
 
       {tab === "Cierre de Mes" && (
         <>
-          {(ciVentasQ.isError || ciRentQ.isError) && (
-            <p className="text-sm text-pos-danger">{getErrorMessage(ciVentasQ.error || ciRentQ.error)}</p>
+          {(ciVentasQ.isError || ciRentQ.isError || ciTurnosQ.isError) && (
+            <ErrorState error={ciVentasQ.error || ciRentQ.error || ciTurnosQ.error} />
           )}
+          {(ciPdfM.isError || ciXlsM.isError) && <ErrorState error={ciPdfM.error || ciXlsM.error} />}
 
           {/* ── Header ─────────────────────────────────────────────── */}
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -385,6 +399,11 @@ export function ReportesPage() {
             </div>
           </div>
 
+          {(ciVentasQ.isLoading || ciRentQ.isLoading || ciTurnosQ.isLoading) && (
+            <LoadingState label="Cargando cierre de mes…" rows={3} />
+          )}
+          {ciVentasQ.isSuccess && ciRentQ.isSuccess && ciTurnosQ.isSuccess && (
+          <>
           {/* ── Fila 1 — Métricas principales ──────────────────────── */}
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 items-stretch">
             <div className="card p-5">
@@ -482,6 +501,9 @@ export function ReportesPage() {
             </div>
           </div>
 
+          </>
+          )}
+
           {/* ── Fila 3 — Gráficos ───────────────────────────────────── */}
           <div className="grid gap-4 md:grid-cols-2">
             <div className="card p-5">
@@ -492,9 +514,9 @@ export function ReportesPage() {
                   <Doughnut data={ciPayChart} />
                 </div>
               ) : ciRentQ.isLoading ? (
-                <p className="py-8 text-center text-sm text-pos-muted">Cargando...</p>
-              ) : (
-                <p className="py-8 text-center text-sm text-pos-muted">Sin datos</p>
+                <LoadingState label="Cargando gráfico…" rows={3} />
+              ) : ciRentQ.isError ? null : (
+                <EmptyState message="Sin datos para este mes." />
               )}
             </div>
             <div className="card p-5">
@@ -503,9 +525,9 @@ export function ReportesPage() {
               {ciFlowChart ? (
                 <Bar data={ciFlowChart} />
               ) : ciRentQ.isLoading ? (
-                <p className="py-8 text-center text-sm text-pos-muted">Cargando...</p>
-              ) : (
-                <p className="py-8 text-center text-sm text-pos-muted">Sin datos</p>
+                <LoadingState label="Cargando gráfico…" rows={3} />
+              ) : ciRentQ.isError ? null : (
+                <EmptyState message="Sin datos para este mes." />
               )}
             </div>
           </div>
@@ -553,18 +575,10 @@ export function ReportesPage() {
                 <DateRangePicker fi={fi} ff={ff} onRangeChange={(newFi, newFf) => { setFi(newFi); setFf(newFf); }} />
               </div>
             </div>
-            {turnosQ.isLoading && (
-              <div className="flex items-center justify-center px-5 py-12">
-                <div className="flex items-center gap-2 text-sm text-pos-muted">
-                  <svg className="h-4 w-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" /><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" /></svg>
-                  Cargando turnos...
-              </div>
-            </div>
-          )}
-
-
-            {!turnosQ.isLoading && sortedTurnos.length === 0 && (
-              <div className="px-5 py-12 text-center text-sm text-pos-muted">No hay turnos en ese rango.</div>
+            {turnosQ.isLoading && <LoadingState label="Cargando turnos…" rows={4} className="p-4" />}
+            {turnosQ.isError && <ErrorState error={turnosQ.error} className="m-4" />}
+            {turnosQ.isSuccess && sortedTurnos.length === 0 && (
+              <EmptyState message="No hay turnos en ese rango de fechas." />
             )}
             {sortedTurnos.length > 0 && (
               <>

@@ -33,6 +33,17 @@ export function CustomSelect({ value, onChange, options, placeholder, required, 
 
   return (
     <div ref={ref} className={`relative ${className}`}>
+      {required && (
+        // Input oculto para que la validación nativa del formulario respete `required`.
+        <input
+          tabIndex={-1}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-px opacity-0"
+          value={value}
+          onChange={() => undefined}
+          required
+        />
+      )}
       <button
         type="button"
         disabled={disabled}

@@ -2,11 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { useClienteAutocomplete } from "../shared/ClienteSearch";
-import { formatCurrencyInput, getErrorMessage, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
+import { formatCurrencyInput, getErrorMessage, getErrorMessageExcept, getFieldError, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+
+const CAMPOS_VENTA_VISIBLES = ["clienteNombre", "telefono", "direccion", "valorDomicilio"];
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useFiadoStore } from "../shared/store/fiadoStore";
-import { CakeSlice, Coffee, CupSoda, HandCoins, LayoutGrid, Trash2, X } from "lucide-react";
+import { CakeSlice, Coffee, CupSoda, HandCoins, LayoutGrid, Search, ShoppingCart, Trash2, UtensilsCrossed, X } from "lucide-react";
 import type { Cliente, ClienteSearch as ClienteSearchType } from "../types";
 
 type CartItem = { id: number; nombre: string; precio: number; cantidad: number; observacion: string };
@@ -107,8 +110,8 @@ function FiadoClienteSelector({
       onSelect(data);
     },
     onError: (err: unknown) => {
-      const msg = err instanceof Error ? err.message : "Error al crear cliente";
-      setError(msg.toLowerCase().includes("duplicate") || msg.includes("ya") ? "Ya existe un cliente con ese teléfono" : msg);
+      const msg = getErrorMessageExcept(err, ["nombre", "telefono"]);
+      setError(msg.toLowerCase().includes("duplicate") ? "Ya existe un cliente con ese teléfono" : msg);
     },
   });
 
@@ -208,7 +211,9 @@ function FiadoClienteSelector({
               placeholder="Ej: Juan Pérez"
               autoFocus
               maxLength={100}
+              aria-describedby="fiado-nuevo-nombre-error"
             />
+            <FieldError id="fiado-nuevo-nombre-error" message={getFieldError(crearM.error, "nombre")} />
           </label>
           <label className="label text-xs">
             Teléfono *
@@ -219,15 +224,17 @@ function FiadoClienteSelector({
               placeholder="Ej: 3001234567"
               inputMode="numeric"
               maxLength={15}
+              aria-describedby="fiado-nuevo-telefono-error"
             />
+            <FieldError id="fiado-nuevo-telefono-error" message={getFieldError(crearM.error, "telefono")} />
           </label>
-          {error && <p className="field-error">{error}</p>}
+          {error && <ErrorState message={error} className="text-xs" />}
           <button
             className="btn-primary w-full text-sm"
             disabled={!nombre.trim() || telefono.replace(/\D/g, "").length < 7 || crearM.isPending}
             onClick={handleCrear}
           >
-            {crearM.isPending ? "Creando..." : "Crear y seleccionar"}
+            {crearM.isPending ? "Guardando…" : "Crear y seleccionar"}
           </button>
         </div>
       )}
@@ -679,15 +686,17 @@ function buildSalePayload(transferValue: number, cashValue: number) {
   const hasError =
     catalogQ.isError || showMetaError || createSale.isError || printKitchenPreviewM.isError || turnoActivoDomiQ.isError || showInventarioError;
   const pageErrorMessage = hasError
-    ? getErrorMessage(
+    ? getErrorMessageExcept(
         catalogQ.error ||
           (showMetaError ? productsQ.error : undefined) ||
           createSale.error ||
           printKitchenPreviewM.error ||
           turnoActivoDomiQ.error ||
-          (showInventarioError ? inventarioQ.error : undefined)
+          (showInventarioError ? inventarioQ.error : undefined),
+        CAMPOS_VENTA_VISIBLES
       )
     : "";
+  const catalogoCargando = catalogQ.isLoading || (productsMetaEnabled && productsQ.isLoading);
   const hasUsableData = products.length > 0 || !!catalogQ.data;
   const showInlineError = hasError && !(pageErrorMessage === "Acceso denegado" && hasUsableData);
 
@@ -732,6 +741,14 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           />
         </div>
 
+        {catalogoCargando && <LoadingState label="Cargando productos…" rows={4} />}
+        {!catalogoCargando && !catalogQ.isError && filteredProducts.length === 0 && (
+          search.trim() || selectedCategory !== "ALL" ? (
+            <EmptyState icon={Search} message="No hay productos que coincidan con la búsqueda o la categoría." />
+          ) : (
+            <EmptyState icon={UtensilsCrossed} message="Aún no hay productos disponibles hoy. Revisa el menú del día o el catálogo." />
+          )
+        )}
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
           {filteredProducts.map((p) => {
             const qty = cart.find((x) => x.id === p.id)?.cantidad || 0;
@@ -798,7 +815,9 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 onBlur={() => setTimeout(() => { if (mountedRef.current) setShowNameSuggestions(false); }, 180)}
                 placeholder="Ej: Juan Perez"
                 maxLength={60}
+                aria-describedby="venta-nombre-error"
               />
+              <FieldError id="venta-nombre-error" message={getFieldError(createSale.error, "clienteNombre")} />
             </label>
 
             {/* Dropdown de sugerencias (máx 5) - solo asistencia, no reemplaza inputs */}
@@ -856,6 +875,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                       </button>
                    )}
                  </div>
+                 <FieldError id="venta-telefono-error" message={getFieldError(createSale.error, "telefono")} />
                </label>
 
               <label className="label">
@@ -866,7 +886,9 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                   onChange={(e) => handleDireccionChange(e.target.value)}
                   placeholder="Ej: Calle 10 # 15-20"
                   maxLength={120}
+                  aria-describedby="venta-direccion-error"
                 />
+                <FieldError id="venta-direccion-error" message={getFieldError(createSale.error, "direccion")} />
               </label>
 
               <label className="label">
@@ -878,13 +900,19 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                   inputMode="numeric"
                   maxLength={9}
                 />
-                {!valorDomicilioValido && <p className="field-error">Ingresa un valor de domicilio válido.</p>}
+                <FieldError
+                  id="venta-domicilio-error"
+                  message={!valorDomicilioValido ? "Ingresa un valor de domicilio válido." : getFieldError(createSale.error, "valorDomicilio")}
+                />
               </label>
             </>
           )}
         </div>
 
         <div className="max-h-72 space-y-2 overflow-auto pr-1">
+          {cart.length === 0 && (
+            <EmptyState icon={ShoppingCart} message="El pedido está vacío. Toca un producto para agregarlo." className="py-4" />
+          )}
           {cart.map((item) => (
             <div key={item.id} className="rounded-xl border border-pos-border p-2">
               <div className="flex items-center justify-between">
@@ -981,7 +1009,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 await createSale.mutateAsync(buildSalePayload(0, total));
               }}
             >
-              Enviar pedido
+              {createSale.isPending ? "Guardando…" : "Enviar pedido"}
             </button>
           ) : modoFiado ? (
             <button
@@ -1010,14 +1038,14 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 disabled={createSale.isPending || printKitchenPreviewM.isPending}
                 onClick={() => startCajaCheckout("SALON")}
               >
-                COBRAR
+                {printKitchenPreviewM.isPending && checkoutMode === "SALON" ? "Enviando a cocina…" : "COBRAR"}
               </button>
               <button
                 className="btn-soft border border-pos-accent/50 bg-pos-accentSoft text-pos-forest hover:opacity-80"
                 disabled={createSale.isPending || printKitchenPreviewM.isPending}
                 onClick={() => startCajaCheckout("LLEVAR")}
               >
-                COBRAR PARA LLEVAR
+                {printKitchenPreviewM.isPending && checkoutMode === "LLEVAR" ? "Enviando a cocina…" : "COBRAR PARA LLEVAR"}
               </button>
             </>
           )}
@@ -1028,11 +1056,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           )}
         </div>
 
-        {showInlineError && (
-          <p className="mt-3 text-sm text-pos-danger">
-            {pageErrorMessage}
-          </p>
-        )}
+        {showInlineError && !showPayModal && <ErrorState className="mt-3" message={pageErrorMessage} />}
       </section>
 
       {showDiscountModal && (
@@ -1221,7 +1245,7 @@ function buildSalePayload(transferValue: number, cashValue: number) {
           </div>
 
           <div className="mt-3 flex gap-2">
-            <button className="btn-ghost flex-1" onClick={() => setShowPayModal(false)}>
+            <button className="btn-ghost flex-1" onClick={() => setShowPayModal(false)} disabled={createSale.isPending}>
               Cancelar
             </button>
             <button
@@ -1229,9 +1253,10 @@ function buildSalePayload(transferValue: number, cashValue: number) {
               disabled={createSale.isPending || (esDomi && !datosDomicilioValidos)}
               onClick={registerSale}
             >
-              {modoFiado ? "Confirmar fiado" : remaining > 0 ? "Pagar parcial" : "Confirmar cobro"}
+              {createSale.isPending ? "Guardando…" : modoFiado ? "Confirmar fiado" : remaining > 0 ? "Pagar parcial" : "Confirmar cobro"}
             </button>
           </div>
+          {createSale.isError && <ErrorState className="mt-2" message={getErrorMessageExcept(createSale.error, [])} />}
           {modoFiado && (
             <div className="mt-2 rounded-lg bg-pos-infoSoft p-2 text-xs text-pos-info">
               {paid > 0 ? (

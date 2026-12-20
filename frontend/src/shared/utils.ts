@@ -68,6 +68,26 @@ export function getErrorMessage(error: unknown): string {
   return getErrorMessages(error).join(" | ");
 }
 
+/** Mensaje de `fieldErrors[field]` del backend, si existe. */
+export function getFieldError(error: unknown, field: string): string | undefined {
+  return (error as ApiError | null | undefined)?.fieldErrors?.[field] || undefined;
+}
+
+/**
+ * Mensaje general de un error de formulario sin repetir los `fieldErrors` que ya se
+ * muestran bajo cada campo (`shownFields`).
+ */
+export function getErrorMessageExcept(error: unknown, shownFields: string[]): string {
+  const api = error as ApiError | null | undefined;
+  const fieldErrors = api?.fieldErrors;
+  if (!fieldErrors || Object.keys(fieldErrors).length === 0) return getErrorMessage(error);
+  const rest = Object.entries(fieldErrors)
+    .filter(([field]) => !shownFields.includes(field))
+    .map(([, msg]) => (msg || "").trim())
+    .filter(Boolean);
+  return rest.length ? Array.from(new Set(rest)).join(" | ") : "Revisa los campos marcados.";
+}
+
 export function normalizeRole(roles: string[]): Role {
   const normalized = roles.map((r) => r.replace("ROLE_", ""));
   if (normalized.includes("ADMIN")) return "ADMIN";

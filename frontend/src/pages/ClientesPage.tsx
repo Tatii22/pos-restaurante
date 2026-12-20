@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Search, X } from "lucide-react";
+import { Plus, Search, UserRound, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
-import { formatCurrencyInput, getErrorMessage, money, parseCurrencyInput } from "../shared/utils";
+import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, parseCurrencyInput } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import type { Cliente, ClienteDetalle, AbonoFiado } from "../types";
 
 function formatDate(d: string) {
@@ -51,7 +52,7 @@ export function ClientesPage() {
       qc.invalidateQueries({ queryKey: ["clientes-page"] });
     },
     onError: (err) => {
-      const msg = getErrorMessage(err);
+      const msg = getErrorMessageExcept(err, ["nombre", "telefono"]);
       setNuevoError(
         msg.toLowerCase().includes("duplicate") || msg.includes("ya está")
           ? "Este teléfono ya está registrado"
@@ -115,6 +116,11 @@ export function ClientesPage() {
       return 0;
     });
 
+  function abrirAbono(cliente: Cliente) {
+    abonoM.reset();
+    setShowAbono(cliente);
+  }
+
   useEffect(() => {
     if (showDetalle) {
       document.body.style.overflow = "hidden";
@@ -164,14 +170,24 @@ export function ClientesPage() {
       </div>
 
       <div className="card overflow-hidden mt-6">
-        {clientesQ.isLoading && (
-          <p className="px-3 py-8 text-center text-pos-muted">Cargando...</p>
-        )}
-        {clientesQ.isError && (
-          <p className="px-3 py-8 text-center text-pos-danger">{getErrorMessage(clientesQ.error)}</p>
-        )}
+        {clientesQ.isLoading && <LoadingState label="Cargando clientes…" className="p-3" />}
+        {clientesQ.isError && <ErrorState error={clientesQ.error} className="m-3" />}
         {clientesQ.data && filteredClientes.length === 0 && (
-          <p className="px-3 py-8 text-center text-pos-muted">No hay clientes registrados</p>
+          search.trim() ? (
+            <EmptyState icon={Search} message={`No hay clientes que coincidan con "${search.trim()}".`} />
+          ) : soloConDeuda ? (
+            <EmptyState icon={UserRound} message="Ningún cliente tiene deuda pendiente." />
+          ) : (
+            <EmptyState
+              icon={UserRound}
+              message="Aún no hay clientes registrados."
+              action={
+                <button className="btn-soft" onClick={() => setShowNuevoCliente(true)}>
+                  <Plus size={18} /> Registrar cliente
+                </button>
+              }
+            />
+          )
         )}
         {filteredClientes.length > 0 && (
           <>
@@ -199,7 +215,7 @@ export function ClientesPage() {
                       {cliente.deudaTotal > 0 && (
                         <button
                           className="btn-ghost text-xs text-pos-forest"
-                          onClick={() => setShowAbono(cliente)}
+                          onClick={() => abrirAbono(cliente)}
                         >
                           Abono
                         </button>
@@ -240,7 +256,7 @@ export function ClientesPage() {
                         </button>
                         <button
                           className={`btn-ghost min-w-[120px] px-4 py-1.5 text-xs text-pos-forest ${cliente.deudaTotal > 0 ? '' : 'invisible pointer-events-none'}`}
-                          onClick={() => setShowAbono(cliente)}
+                          onClick={() => abrirAbono(cliente)}
                         >
                           Registrar abono
                         </button>
@@ -271,8 +287,10 @@ export function ClientesPage() {
                   value={nuevoNombre}
                   onChange={(e) => setNuevoNombre(e.target.value)}
                   placeholder="Nombre del cliente"
+                  aria-describedby="cliente-nombre-error"
                   autoFocus
                 />
+                <FieldError id="cliente-nombre-error" message={getFieldError(crearClienteM.error, "nombre")} />
               </label>
               <label className="label">
                 Teléfono *
@@ -282,14 +300,16 @@ export function ClientesPage() {
                   onChange={(e) => setNuevoTelefono(e.target.value.replace(/\D/g, "").slice(0, 15))}
                   placeholder="Ej: 3123456789"
                   inputMode="numeric"
+                  aria-describedby="cliente-telefono-error"
                 />
+                <FieldError id="cliente-telefono-error" message={getFieldError(crearClienteM.error, "telefono")} />
               </label>
-              {nuevoError && <p className="text-sm text-pos-danger">{nuevoError}</p>}
+              {nuevoError && <ErrorState message={nuevoError} />}
               <div className="mt-2 flex gap-2">
                 <button
                   type="button"
                   className="btn-ghost flex-1"
-                  onClick={() => { setShowNuevoCliente(false); setNuevoError(null); setNuevoNombre(""); setNuevoTelefono(""); }}
+                  onClick={() => { setShowNuevoCliente(false); setNuevoError(null); setNuevoNombre(""); setNuevoTelefono(""); crearClienteM.reset(); }}
                 >
                   Cancelar
                 </button>
@@ -298,7 +318,7 @@ export function ClientesPage() {
                   className="btn-primary flex-1"
                   disabled={!nuevoNombre.trim() || nuevoTelefono.replace(/\D/g, "").length < 7 || crearClienteM.isPending}
                 >
-                  {crearClienteM.isPending ? "Creando..." : "Crear cliente"}
+                  {crearClienteM.isPending ? "Guardando…" : "Crear cliente"}
                 </button>
               </div>
             </form>
@@ -315,7 +335,11 @@ export function ClientesPage() {
                 <X size={16} />
               </button>
             </div>
-            {detalleQ.isLoading && <p className="text-center text-pos-muted">Cargando...</p>}
+            {detalleQ.isLoading && <LoadingState label="Cargando detalle del cliente…" />}
+            {detalleQ.isError && <ErrorState error={detalleQ.error} />}
+            {detalleQ.data && detalleQ.data.ventasPendientes.length === 0 && detalleQ.data.abonos.length === 0 && detalleQ.data.deudaTotal <= 0 && (
+              <EmptyState message="Este cliente no tiene ventas pendientes ni abonos registrados." />
+            )}
             {detalleQ.data && (
               <div className="grid gap-4">
                 <div className="rounded-xl border border-pos-border bg-pos-bg p-3">
@@ -405,7 +429,9 @@ export function ClientesPage() {
                   onChange={(e) => formatCurrencyChange(setAbonoEfectivo)(e.target.value)}
                   inputMode="numeric"
                   placeholder="$ 0"
+                  aria-describedby="abono-efectivo-error"
                 />
+                <FieldError id="abono-efectivo-error" message={getFieldError(abonoM.error, "montoEfectivo")} />
               </label>
               <label className="label">
                 Transferencia
@@ -415,12 +441,12 @@ export function ClientesPage() {
                   onChange={(e) => formatCurrencyChange(setAbonoTransferencia)(e.target.value)}
                   inputMode="numeric"
                   placeholder="$ 0"
+                  aria-describedby="abono-transferencia-error"
                 />
-                {transferenciaExcede && (
-                  <p className="mt-1 text-xs text-pos-danger">
-                    La transferencia no puede superar la deuda pendiente.
-                  </p>
-                )}
+                <FieldError
+                  id="abono-transferencia-error"
+                  message={transferenciaExcede ? "La transferencia no puede superar la deuda pendiente." : getFieldError(abonoM.error, "montoTransferencia")}
+                />
               </label>
               <label className="label">
                 Observación (opcional)
@@ -429,7 +455,9 @@ export function ClientesPage() {
                   value={abonoObservacion}
                   onChange={(e) => setAbonoObservacion(e.target.value)}
                   placeholder="Nota sobre el abono"
+                  aria-describedby="abono-observacion-error"
                 />
+                <FieldError id="abono-observacion-error" message={getFieldError(abonoM.error, "observacion")} />
               </label>
               {/* Resumen en tiempo real */}
               <div className="rounded-lg border border-pos-border bg-pos-bg p-3 text-sm space-y-1">
@@ -450,7 +478,10 @@ export function ClientesPage() {
               </div>
             </div>
               {abonoM.isError && (
-                <p className="text-sm text-pos-danger">{getErrorMessage(abonoM.error)}</p>
+                <ErrorState
+                  className="mt-3"
+                  message={getErrorMessageExcept(abonoM.error, ["montoEfectivo", "montoTransferencia", "observacion"])}
+                />
               )}
               <div className="mt-4 flex gap-2">
               <button className="btn-ghost flex-1 text-pos-muted" onClick={() => setShowAbono(null)}>
@@ -465,7 +496,7 @@ export function ClientesPage() {
               }
                 onClick={() => abonoM.mutate()}
               >
-                Registrar abono
+                {abonoM.isPending ? "Guardando…" : "Registrar abono"}
               </button>
             </div>
           </div>

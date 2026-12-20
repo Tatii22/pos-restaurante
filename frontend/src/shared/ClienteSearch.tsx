@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from "react";
+import { getErrorMessage } from "./utils";
 import type { ClienteSearch as ClienteSearchType, Cliente } from "../types";
 import { posApi } from "./api/posApi";
 
@@ -34,7 +35,7 @@ export function useClienteAutocomplete(query: string) {
       const res = await posApi.buscarClientesLigero(q);
       setResults(res || []);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error en búsqueda");
+      setError(getErrorMessage(e) || "Error en búsqueda");
       setResults([]);
     } finally {
       setLoading(false);
@@ -129,7 +130,7 @@ export function ClienteSearch({
       };
       handleSeleccionarCliente(clienteSearch);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Error al crear cliente";
+      const msg = getErrorMessage(err);
       setFormError(
         msg.toLowerCase().includes("duplicate") || msg.includes("ya está")
           ? "Este teléfono ya está registrado"
@@ -169,7 +170,7 @@ export function ClienteSearch({
       </div>
 
       {(formError || searchError) && (
-        <div className="mt-1 text-sm text-pos-danger bg-pos-dangerSoft px-2 py-1 rounded">
+        <div role="alert" className="mt-1 text-sm text-pos-danger bg-pos-dangerSoft px-2 py-1 rounded">
           {formError || searchError}
         </div>
       )}
@@ -267,7 +268,7 @@ export function ClienteSearch({
                   disabled={!nombreNuevo.trim() || !validarTelefono(telefonoNuevo) || creandoCliente}
                   className="flex-1 px-2 py-1 text-xs bg-pos-accent text-white rounded hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  {creandoCliente ? "Creando..." : "Crear"}
+                  {creandoCliente ? "Guardando…" : "Crear"}
                 </button>
                 <button
                   type="button"

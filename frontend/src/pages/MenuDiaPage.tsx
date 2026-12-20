@@ -1,7 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, money } from "../shared/utils";
+import { UtensilsCrossed } from "lucide-react";
+import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import { useAuthStore } from "../shared/store/authStore";
 
 export function MenuDiaPage() {
@@ -44,7 +46,6 @@ export function MenuDiaPage() {
     return menuProductos.filter((p) => !usados.has(p.nombre));
   }, [menuProductos, inventarioQ.data]);
 
-  if (productosQ.isError) return <p className="text-sm text-pos-danger">{getErrorMessage(productosQ.error)}</p>;
 
   return (
     <div className="grid gap-4">
@@ -63,15 +64,19 @@ export function MenuDiaPage() {
           </div>
           {!menuActivo && role === "CAJA" && (
             <button className="btn-primary" onClick={() => crearMenuM.mutate()} disabled={crearMenuM.isPending}>
-              {crearMenuM.isPending ? "Creando..." : "Crear Menu del Dia"}
+              {crearMenuM.isPending ? "Guardando…" : "Crear Menu del Dia"}
             </button>
           )}
         </div>
 
         {menuActivo && role === "CAJA" && (
-          <div className="mb-4 grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 md:grid-cols-[1fr_160px_140px]">
+          <div className="mb-4 grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 md:grid-cols-[1fr_160px_140px] md:items-start">
+            <div>
             <select
               className="input"
+              aria-label="Producto del menú"
+              aria-describedby="menu-producto-error"
+              disabled={productosQ.isLoading}
               value={productoId}
               onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
             >
@@ -82,19 +87,26 @@ export function MenuDiaPage() {
                 </option>
               ))}
             </select>
+            <FieldError id="menu-producto-error" message={getFieldError(agregarM.error, "productoId")} />
+            </div>
+            <div>
             <input
               className="input"
               inputMode="numeric"
+              aria-label="Stock inicial"
+              aria-describedby="menu-stock-error"
               value={stockInicial}
               onChange={(e) => setStockInicial(e.target.value)}
               placeholder="Stock inicial"
             />
+            <FieldError id="menu-stock-error" message={getFieldError(agregarM.error, "stockInicial")} />
+            </div>
             <button
               className="btn-soft"
               onClick={() => agregarM.mutate()}
               disabled={agregarM.isPending || !productoId || Number(stockInicial) <= 0}
             >
-              Agregar
+              {agregarM.isPending ? "Guardando…" : "Agregar"}
             </button>
           </div>
         )}
@@ -112,14 +124,20 @@ export function MenuDiaPage() {
           ))}
         </div>
 
+        {inventarioQ.isLoading && <LoadingState label="Cargando menú del día…" />}
         {!inventarioQ.isLoading && (inventarioQ.data || []).length === 0 && (
-          <p className="mt-2 text-sm text-pos-muted">No hay productos agregados al menu de hoy.</p>
+          <EmptyState
+            icon={UtensilsCrossed}
+            message={menuActivo || role !== "CAJA" ? "Aún no hay productos en el menú de hoy." : "Aún no hay productos en el menú de hoy. Crea el menú del día para empezar."}
+          />
         )}
 
+        {productosQ.isError && <ErrorState error={productosQ.error} className="mt-3" />}
         {(crearMenuM.isError || agregarM.isError || (inventarioQ.isError && role === "CAJA")) && (
-          <p className="mt-3 text-sm text-pos-danger">
-            {getErrorMessage(crearMenuM.error || agregarM.error || inventarioQ.error)}
-          </p>
+          <ErrorState
+            className="mt-3"
+            message={getErrorMessageExcept(crearMenuM.error || agregarM.error || inventarioQ.error, ["productoId", "stockInicial"])}
+          />
         )}
       </div>
     </div>

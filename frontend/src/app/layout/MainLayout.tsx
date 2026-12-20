@@ -21,7 +21,8 @@ import { useAuthStore } from "../../shared/store/authStore";
 import type { Cliente, Role } from "../../shared/types";
 import { useTurnoStore } from "../../shared/store/turnoStore";
 import { posApi } from "../../shared/api/posApi";
-import { formatCurrencyInput, getErrorMessage, money, normalizeRole, parseCurrencyInput } from "../../shared/utils";
+import { formatCurrencyInput, getErrorMessage, getErrorMessageExcept, getFieldError, money, normalizeRole, parseCurrencyInput } from "../../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../../shared/EstadosVista";
 import { useFiadoStore } from "../../shared/store/fiadoStore";
 
 type MenuItem = {
@@ -481,8 +482,9 @@ export function MainLayout() {
               </button>
             </div>
           </div>
+          {restockM.isError && <ErrorState error={restockM.error} className="mb-2" />}
           {lowStockAlerts.length === 0 && (
-            <p className="text-sm text-pos-muted">No hay productos en nivel minimo o agotados.</p>
+            <EmptyState message="No hay productos en nivel minimo o agotados." className="py-4" />
           )}
           <div className="grid gap-2">
             {lowStockAlerts.map((a) => (
@@ -493,6 +495,7 @@ export function MainLayout() {
                   <input
                     className="input h-8"
                     value={restockQtyByAlert[a.id] ?? "5"}
+                    aria-label={`Cantidad a reabastecer de ${a.producto}`}
                     inputMode="numeric"
                     onChange={(e) => setRestockQtyByAlert((prev) => ({ ...prev, [a.id]: e.target.value }))}
                   />
@@ -510,7 +513,7 @@ export function MainLayout() {
                     }}
                     disabled={restockM.isPending || Number(restockQtyByAlert[a.id] ?? "5") <= 0}
                   >
-                    Agregar stock
+                    {restockM.isPending && restockM.variables?.id === a.id ? "Guardando…" : "Agregar stock"}
                   </button>
                   <button
                     className="btn-ghost h-8 px-2 text-xs"
@@ -552,6 +555,7 @@ export function MainLayout() {
               className="btn-soft w-full justify-start gap-2 px-3 py-3 text-left"
               onClick={() => {
                 setShowFiadosMenu(false);
+                abonoM.reset();
                 setShowPagoDeuda(true);
               }}
             >
@@ -577,9 +581,10 @@ export function MainLayout() {
 
             {!selectedClienteId ? (
               <div className="max-h-[60vh] overflow-auto">
-                {clientesQ.isLoading && <p className="text-center text-pos-muted">Cargando...</p>}
+                {clientesQ.isLoading && <LoadingState label="Cargando clientes con deuda…" />}
+                {clientesQ.isError && <ErrorState error={clientesQ.error} />}
                 {clientesQ.data && clientesQ.data.length === 0 && (
-                  <p className="text-center text-pos-muted">No hay clientes con deuda</p>
+                  <EmptyState message="Ningún cliente tiene deuda pendiente." />
                 )}
                 {clientesQ.data?.map((cliente: Cliente) => (
                   <button
@@ -595,7 +600,8 @@ export function MainLayout() {
               </div>
             ) : (
               <>
-                {clienteDetalleQ.isLoading && <p className="text-center text-pos-muted">Cargando detalle...</p>}
+                {clienteDetalleQ.isLoading && <LoadingState label="Cargando detalle…" />}
+                {clienteDetalleQ.isError && <ErrorState error={clienteDetalleQ.error} />}
                 {clienteDetalleQ.data && (
                   <>
                     <div className="mb-3 rounded-lg border border-pos-border bg-pos-bg p-3">
@@ -622,7 +628,10 @@ export function MainLayout() {
                             setAbonoEfectivo(cleaned || "0");
                           }}
                           inputMode="numeric"
+                          aria-label="Abono en efectivo"
+                          aria-describedby="deuda-efectivo-error"
                         />
+                        <FieldError id="deuda-efectivo-error" message={getFieldError(abonoM.error, "montoEfectivo")} />
                       </div>
                       <div>
                         <button
@@ -639,7 +648,10 @@ export function MainLayout() {
                             setAbonoTransferencia(cleaned || "0");
                           }}
                           inputMode="numeric"
+                          aria-label="Abono por transferencia"
+                          aria-describedby="deuda-transferencia-error"
                         />
+                        <FieldError id="deuda-transferencia-error" message={getFieldError(abonoM.error, "montoTransferencia")} />
                       </div>
                     </div>
 
@@ -655,9 +667,12 @@ export function MainLayout() {
                       <input
                         className="input w-full"
                         placeholder="Observación (opcional)"
+                        aria-label="Observación del abono"
+                        aria-describedby="deuda-observacion-error"
                         value={abonoObservacion}
                         onChange={(e) => setAbonoObservacion(e.target.value)}
                       />
+                      <FieldError id="deuda-observacion-error" message={getFieldError(abonoM.error, "observacion")} />
                     </div>
 
                     <div className="mt-3 flex items-center justify-between rounded-lg bg-pos-bg p-2">
@@ -665,8 +680,15 @@ export function MainLayout() {
                       <span className="font-semibold text-pos-forest">{money.format(totalAbono)}</span>
                     </div>
 
+                    {abonoM.isError && (
+                      <ErrorState
+                        className="mt-3"
+                        message={getErrorMessageExcept(abonoM.error, ["montoEfectivo", "montoTransferencia", "observacion"])}
+                      />
+                    )}
+
                     <div className="mt-3 flex gap-2">
-                      <button className="btn-ghost flex-1" onClick={() => setSelectedClienteId(null)}>
+                      <button className="btn-ghost flex-1" onClick={() => setSelectedClienteId(null)} disabled={abonoM.isPending}>
                         Atrás
                       </button>
                       <button
@@ -674,7 +696,7 @@ export function MainLayout() {
                         disabled={totalAbono <= 0 || abonoM.isPending}
                         onClick={() => abonoM.mutate()}
                       >
-                        Registrar abono
+                        {abonoM.isPending ? "Guardando…" : "Registrar abono"}
                       </button>
                     </div>
                   </>
@@ -687,13 +709,13 @@ export function MainLayout() {
 
       <main className="mx-auto w-full max-w-7xl p-4 md:p-6">
         {verifyingTurno && (
-          <div className="grid min-h-[70vh] place-items-center">
-            <p className="text-sm text-pos-muted">Verificando turno activo...</p>
+          <div className="grid min-h-[70vh] place-items-center" role="status">
+            <p className="text-sm text-pos-muted">Verificando turno activo…</p>
           </div>
         )}
         {verifyingMenu && !verifyingTurno && (
-          <div className="grid min-h-[70vh] place-items-center">
-            <p className="text-sm text-pos-muted">Verificando menu del dia...</p>
+          <div className="grid min-h-[70vh] place-items-center" role="status">
+            <p className="text-sm text-pos-muted">Verificando menu del dia…</p>
           </div>
         )}
         {showTurnoModal && (
@@ -709,18 +731,21 @@ export function MainLayout() {
                   onChange={(e) => setMontoInicial(e.target.value.replace(/\D/g, ""))}
                   inputMode="numeric"
                   placeholder="Monto inicial"
+                  aria-label="Monto inicial"
+                  aria-describedby="layout-monto-error"
                 />
-                {!montoInicialValido && (
-                  <p className="field-error">El monto inicial debe ser mayor a 0.</p>
-                )}
+                <FieldError
+                  id="layout-monto-error"
+                  message={!montoInicialValido ? "El monto inicial debe ser mayor a 0." : getFieldError(openTurnoM.error, "montoInicial")}
+                />
                 <button
                   className="btn-primary py-3 text-base"
                   onClick={() => openTurnoM.mutate()}
                   disabled={openTurnoM.isPending || !montoInicialValido}
                 >
-                  {openTurnoM.isPending ? "Abriendo..." : "Abrir turno"}
+                  {openTurnoM.isPending ? "Abriendo…" : "Abrir turno"}
                 </button>
-                {openTurnoM.isError && <p className="text-sm text-pos-danger">{getErrorMessage(openTurnoM.error)}</p>}
+                {openTurnoM.isError && <ErrorState message={getErrorMessageExcept(openTurnoM.error, ["montoInicial"])} />}
               </div>
             </div>
           </div>
@@ -735,8 +760,16 @@ export function MainLayout() {
                 Agrega los platos de menu diario con su cantidad inicial. Luego se habilitan las opciones de caja.
               </p>
 
-              <div className="mt-4 grid gap-2 md:grid-cols-[1fr_160px_140px]">
-                <select className="input" value={productoId} onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}>
+              <div className="mt-4 grid gap-2 md:grid-cols-[1fr_160px_140px] md:items-start">
+                <div>
+                <select
+                  className="input"
+                  aria-label="Producto del menú"
+                  aria-describedby="layout-producto-error"
+                  disabled={productosQ.isLoading}
+                  value={productoId}
+                  onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
+                >
                   <option value="">Selecciona producto...</option>
                   {productosDisponiblesMenu.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -744,23 +777,31 @@ export function MainLayout() {
                     </option>
                   ))}
                 </select>
+                <FieldError id="layout-producto-error" message={getFieldError(addMenuItemM.error, "productoId")} />
+                </div>
+                <div>
                 <input
                   className="input"
                   inputMode="numeric"
+                  aria-label="Cantidad inicial"
+                  aria-describedby="layout-stock-error"
                   value={stockInicial}
                   onChange={(e) => setStockInicial(e.target.value)}
                   placeholder="Cantidad"
                 />
+                <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
+                </div>
                 <button
                   className="btn-primary"
                   onClick={() => addMenuItemM.mutate()}
                   disabled={!productoId || Number(stockInicial) <= 0 || addMenuItemM.isPending}
                 >
-                  Agregar
+                  {addMenuItemM.isPending ? "Guardando…" : "Agregar"}
                 </button>
               </div>
 
-              {productosDisponiblesMenu.length === 0 && (
+              {productosQ.isLoading && <LoadingState label="Cargando productos…" rows={2} className="mt-2" />}
+              {!productosQ.isLoading && productosDisponiblesMenu.length === 0 && (
                 <p className="mt-2 text-sm text-pos-muted">
                   No hay mas productos activos para agregar al menu de hoy.
                 </p>
@@ -777,9 +818,10 @@ export function MainLayout() {
               </div>
 
               {(addMenuItemM.isError || inventarioQ.isError || productosQ.isError) && (
-                <p className="mt-3 text-sm text-pos-danger">
-                  {getErrorMessage(addMenuItemM.error || inventarioQ.error || productosQ.error)}
-                </p>
+                <ErrorState
+                  className="mt-3"
+                  message={getErrorMessageExcept(addMenuItemM.error || inventarioQ.error || productosQ.error, ["productoId", "stockInicial"])}
+                />
               )}
 
               <div className="mt-4 flex justify-end">

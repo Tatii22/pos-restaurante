@@ -1,8 +1,11 @@
 import { FormEvent, useMemo, useState } from "react";
-import { SquarePen, Trash2 } from "lucide-react";
+import { Package, Search, SquarePen, Trash2 } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { formatCurrencyInput, getErrorMessage, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
+import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+
+const CAMPOS_PRODUCTO = ["nombre", "precio", "categoriaId", "tipoVenta", "activo"];
 import { CustomSelect } from "../shared/CustomSelect";
 
 function formatTipo(tipo?: string | null) {
@@ -115,8 +118,11 @@ export function ProductosPage() {
       tipoVenta: producto.tipoVenta || "SIEMPRE_DISPONIBLE",
       activo: producto.activo
     });
+    updateM.reset();
     setEditOpen(true);
   }
+
+  const accionesPendientes = updateM.isPending || deleteM.isPending;
 
   function submitEdit(e: FormEvent) {
     e.preventDefault();
@@ -142,42 +148,66 @@ export function ProductosPage() {
     <div className="grid gap-4">
       <h2 className="text-2xl font-semibold">Productos</h2>
 
-      <form className="bg-pos-card rounded-2xl shadow-sm p-4 grid gap-3 md:grid-cols-[1fr_140px_160px_160px_260px]" onSubmit={submit}>
-        <input
-          className="input h-11"
-          placeholder="Nombre"
-          value={form.nombre}
-          onChange={(e) => setForm({ ...form, nombre: e.target.value.slice(0, 80) })}
-          maxLength={80}
-          required
-        />
-        <input
-          className="input h-11"
-          placeholder="Precio"
-          inputMode="numeric"
-          value={formatCurrencyInput(form.precio)}
-          onChange={(e) => handlePriceChange(e.target.value, (precio) => setForm({ ...form, precio }))}
-          required
-        />
-        <CustomSelect
-          value={form.categoriaId}
-          onChange={(v) => setForm({ ...form, categoriaId: v })}
-          options={[{ value: "", label: "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
-          required
-          className="h-11"
-        />
-        <CustomSelect
-          value={form.tipoVenta}
-          onChange={(v) => setForm({ ...form, tipoVenta: v })}
-          options={[
-            { value: "MENU_DIARIO", label: "Menú diario" },
-            { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
-          ]}
-          className="h-11"
-        />
+      <form className="bg-pos-card rounded-2xl shadow-sm p-4 grid gap-3 md:grid-cols-[1fr_140px_160px_160px_260px] md:items-start" onSubmit={submit}>
+        <div>
+          <input
+            className="input h-11"
+            placeholder="Nombre"
+            aria-label="Nombre del producto"
+            aria-describedby="producto-nombre-error"
+            value={form.nombre}
+            onChange={(e) => setForm({ ...form, nombre: e.target.value.slice(0, 80) })}
+            maxLength={80}
+            required
+          />
+          <FieldError id="producto-nombre-error" message={getFieldError(createM.error, "nombre")} />
+        </div>
+        <div>
+          <input
+            className="input h-11"
+            placeholder="Precio"
+            aria-label="Precio"
+            aria-describedby="producto-precio-error"
+            inputMode="numeric"
+            value={formatCurrencyInput(form.precio)}
+            onChange={(e) => handlePriceChange(e.target.value, (precio) => setForm({ ...form, precio }))}
+            required
+          />
+          <FieldError id="producto-precio-error" message={getFieldError(createM.error, "precio")} />
+        </div>
+        <div>
+          <CustomSelect
+            value={form.categoriaId}
+            onChange={(v) => setForm({ ...form, categoriaId: v })}
+            options={[{ value: "", label: categoriesQ.isLoading ? "Cargando categorías…" : "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
+            required
+            disabled={categoriesQ.isLoading}
+            className="h-11"
+          />
+          <FieldError id="producto-categoria-error" message={getFieldError(createM.error, "categoriaId")} />
+        </div>
+        <div>
+          <CustomSelect
+            value={form.tipoVenta}
+            onChange={(v) => setForm({ ...form, tipoVenta: v })}
+            options={[
+              { value: "MENU_DIARIO", label: "Menú diario" },
+              { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
+            ]}
+            className="h-11"
+          />
+          <FieldError id="producto-tipo-error" message={getFieldError(createM.error, "tipoVenta")} />
+        </div>
         <button className="btn-primary h-11 border border-pos-accent" disabled={createM.isPending}>
-          {createM.isPending ? "Creando..." : "Crear"}
+          {createM.isPending ? "Guardando…" : "Crear"}
         </button>
+        {(createM.isError || categoriesQ.isError) && (
+          <ErrorState
+            className="md:col-span-5"
+            message={createM.isError ? getErrorMessageExcept(createM.error, CAMPOS_PRODUCTO) : undefined}
+            error={categoriesQ.error}
+          />
+        )}
       </form>
 
       <div className="card p-4">
@@ -224,6 +254,7 @@ export function ProductosPage() {
                   title="Eliminar producto"
                   aria-label="Eliminar producto"
                   onClick={() => deleteM.mutate(p.id)}
+                  disabled={accionesPendientes}
                 >
                   <Trash2 size={18} />
                 </button>
@@ -241,6 +272,7 @@ export function ProductosPage() {
                       active: !p.activo
                     })
                   }
+                  disabled={accionesPendientes}
                 >
                   <span
                     className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
@@ -285,6 +317,7 @@ export function ProductosPage() {
                       title="Eliminar producto"
                       aria-label="Eliminar producto"
                       onClick={() => deleteM.mutate(p.id)}
+                      disabled={accionesPendientes}
                     >
                       <Trash2 size={18} />
                     </button>
@@ -302,6 +335,7 @@ export function ProductosPage() {
                           active: !p.activo
                         })
                       }
+                      disabled={accionesPendientes}
                     >
                       <span
                         className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
@@ -315,50 +349,74 @@ export function ProductosPage() {
         </table>
       </div>
 
-      {!productsQ.isLoading && lista.length === 0 && <p className="text-sm text-pos-muted">No hay productos para mostrar.</p>}
+      {productsQ.isLoading && <LoadingState label="Cargando productos…" />}
+      {productsQ.isError && <ErrorState error={productsQ.error} />}
+      {productsQ.isSuccess && lista.length === 0 && (
+        <div className="card">
+          {buscar.trim() || filtroTipo !== "ALL" ? (
+            <EmptyState icon={Search} message="No hay productos que coincidan con la búsqueda o el filtro." />
+          ) : (
+            <EmptyState icon={Package} message="Aún no hay productos. Crea el primero con el formulario de arriba." />
+          )}
+        </div>
+      )}
 
-      {(productsQ.isError || categoriesQ.isError || createM.isError || updateM.isError || deleteM.isError) && (
-        <p className="text-sm text-pos-danger">
-          {getErrorMessage(productsQ.error || categoriesQ.error || createM.error || updateM.error || deleteM.error)}
-        </p>
+      {!editOpen && (updateM.isError || deleteM.isError) && (
+        <ErrorState message={getErrorMessageExcept(updateM.error || deleteM.error, [])} />
       )}
 
       {editOpen && (
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
           <form className="card w-full max-w-xl grid gap-3 p-5" onSubmit={submitEdit}>
             <h3 className="text-lg font-semibold">Editar producto</h3>
-            <input
-              className="input"
-              placeholder="Nombre"
-              value={editForm.nombre}
-              onChange={(e) => setEditForm({ ...editForm, nombre: e.target.value.slice(0, 80) })}
-              maxLength={80}
-              required
-            />
-            <input
-              className="input"
-              placeholder="Precio"
-              inputMode="numeric"
-              value={formatCurrencyInput(editForm.precio)}
-              onChange={(e) => handlePriceChange(e.target.value, (precio) => setEditForm({ ...editForm, precio }))}
-              required
-            />
-            <CustomSelect
-              value={editForm.categoriaId}
-              onChange={(v) => setEditForm({ ...editForm, categoriaId: v })}
-              options={[{ value: "", label: "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
-              required
-              className="h-11"
-            />
-            <CustomSelect
-              value={editForm.tipoVenta}
-              onChange={(v) => setEditForm({ ...editForm, tipoVenta: v })}
-              options={[
-                { value: "MENU_DIARIO", label: "Menú diario" },
-                { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
-              ]}
-              className="h-11"
-            />
+            <div>
+              <input
+                className="input"
+                placeholder="Nombre"
+                aria-label="Nombre del producto"
+                aria-describedby="editar-producto-nombre-error"
+                value={editForm.nombre}
+                onChange={(e) => setEditForm({ ...editForm, nombre: e.target.value.slice(0, 80) })}
+                maxLength={80}
+                required
+              />
+              <FieldError id="editar-producto-nombre-error" message={getFieldError(updateM.error, "nombre")} />
+            </div>
+            <div>
+              <input
+                className="input"
+                placeholder="Precio"
+                aria-label="Precio"
+                aria-describedby="editar-producto-precio-error"
+                inputMode="numeric"
+                value={formatCurrencyInput(editForm.precio)}
+                onChange={(e) => handlePriceChange(e.target.value, (precio) => setEditForm({ ...editForm, precio }))}
+                required
+              />
+              <FieldError id="editar-producto-precio-error" message={getFieldError(updateM.error, "precio")} />
+            </div>
+            <div>
+              <CustomSelect
+                value={editForm.categoriaId}
+                onChange={(v) => setEditForm({ ...editForm, categoriaId: v })}
+                options={[{ value: "", label: "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
+                required
+                className="h-11"
+              />
+              <FieldError id="editar-producto-categoria-error" message={getFieldError(updateM.error, "categoriaId")} />
+            </div>
+            <div>
+              <CustomSelect
+                value={editForm.tipoVenta}
+                onChange={(v) => setEditForm({ ...editForm, tipoVenta: v })}
+                options={[
+                  { value: "MENU_DIARIO", label: "Menú diario" },
+                  { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
+                ]}
+                className="h-11"
+              />
+              <FieldError id="editar-producto-tipo-error" message={getFieldError(updateM.error, "tipoVenta")} />
+            </div>
             <label className="inline-flex items-center gap-2 text-sm">
               <input
                 type="checkbox"
@@ -367,12 +425,13 @@ export function ProductosPage() {
               />
               Producto activo
             </label>
+            {updateM.isError && <ErrorState message={getErrorMessageExcept(updateM.error, CAMPOS_PRODUCTO)} />}
             <div className="mt-1 flex gap-2">
               <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
                 Cancelar
               </button>
               <button className="btn-primary flex-1" disabled={updateM.isPending}>
-                {updateM.isPending ? "Guardando..." : "Guardar cambios"}
+                {updateM.isPending ? "Guardando…" : "Guardar cambios"}
               </button>
             </div>
           </form>

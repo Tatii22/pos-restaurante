@@ -3,7 +3,8 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { posApi } from "../shared/api/posApi";
 import { useAuthStore } from "../shared/store/authStore";
-import { getErrorMessages, normalizeRole } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, normalizeRole } from "../shared/utils";
+import { ErrorState, FieldError } from "../shared/EstadosVista";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
@@ -24,7 +25,6 @@ export function LoginPage() {
       navigate(role === "ADMIN" ? "/dashboard" : "/ventas", { replace: true });
     }
   });
-  const loginErrors = mutation.isError ? getErrorMessages(mutation.error) : [];
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -45,7 +45,14 @@ export function LoginPage() {
         <form onSubmit={onSubmit} className="grid gap-3">
           <label className="label">
             Usuario
-            <input className="input mt-1" value={username} onChange={(e) => setUsername(e.target.value)} required />
+            <input
+              className="input mt-1"
+              aria-describedby="login-username-error"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              required
+            />
+            <FieldError id="login-username-error" message={getFieldError(mutation.error, "username")} />
           </label>
           <label className="label">
             Contraseña
@@ -53,20 +60,18 @@ export function LoginPage() {
               className="input mt-1"
               type="password"
               value={password}
+              aria-describedby="login-password-error"
               onChange={(e) => setPassword(e.target.value)}
               required
             />
+            <FieldError id="login-password-error" message={getFieldError(mutation.error, "password")} />
           </label>
           <button className="btn-primary mt-2" disabled={mutation.isPending}>
-            {mutation.isPending ? "Ingresando..." : "Ingresar"}
+            {mutation.isPending ? "Ingresando…" : "Ingresar"}
           </button>
         </form>
-        {loginErrors.length > 0 && (
-          <ul className="mt-3 text-sm text-pos-danger">
-            {loginErrors.map((msg) => (
-              <li key={msg}>- {msg}</li>
-            ))}
-          </ul>
+        {mutation.isError && (
+          <ErrorState className="mt-3" message={getErrorMessageExcept(mutation.error, ["username", "password"])} />
         )}
       </div>
     </div>

@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { Banknote, X } from "lucide-react";
+import { Banknote, Bike, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { ClienteSearch } from "../shared/ClienteSearch";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessage, getErrorMessages, money } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import { useCurrencyInput } from "../shared/hooks";
 import type { ClienteSearch as ClienteSearchType } from "../types";
 
@@ -210,6 +211,10 @@ export function DomiciliosPage() {
     );
   }
 
+  if (role === "DOMI" && turnoActivoDomiQ.isLoading) {
+    return <LoadingState label="Cargando turno…" />;
+  }
+
   if (role === "DOMI" && !turnoActivoDomiQ.data) {
     return (
       <div className="card p-4">
@@ -219,11 +224,23 @@ export function DomiciliosPage() {
   }
 
   if (listQ.isError || turnoActivoDomiQ.isError) {
-    return <p className="text-sm text-pos-danger">{getErrorMessage(listQ.error || turnoActivoDomiQ.error)}</p>;
+    return <ErrorState error={listQ.error || turnoActivoDomiQ.error} />;
   }
+
+  const accionError = dispatchM.error || cancelM.error || anularM.error || domicilioM.error || printCocinaM.error || printFacturaM.error;
+  const pedidos = listQ.data?.content || [];
 
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      {accionError && (
+        <ErrorState className="xl:col-span-2" message={getErrorMessageExcept(accionError, ["valorDomicilio"])} />
+      )}
+      {listQ.isLoading && <LoadingState label="Cargando domicilios…" rows={4} className="xl:col-span-2" />}
+      {listQ.isSuccess && pedidos.length === 0 && (
+        <div className="card xl:col-span-2">
+          <EmptyState icon={Bike} message="Aún no hay domicilios en este turno. Los pedidos a domicilio se registran desde Ventas." />
+        </div>
+      )}
       <section className="card p-3 md:hidden">
         <div className="grid gap-2">
           {(listQ.data?.content || []).map((v) => (
@@ -325,16 +342,20 @@ export function DomiciliosPage() {
                       onChange={(e) => setNuevoDomicilio(cleanDigits(e.target.value, 9))}
                       inputMode="numeric"
                       maxLength={9}
+                      aria-describedby="domicilio-valor-error"
                     />
                     <button
                       className="btn-soft"
                       disabled={!valorDomicilioValido || domicilioM.isPending}
                       onClick={() => domicilioM.mutate({ id: selected.id, valor: nuevoDomicilioNumero })}
                     >
-                      Actualizar
+                      {domicilioM.isPending ? "Guardando…" : "Actualizar"}
                     </button>
                   </div>
-                  {!valorDomicilioValido && <p className="field-error">Ingresa un valor valido para domicilio.</p>}
+                  <FieldError
+                    id="domicilio-valor-error"
+                    message={!valorDomicilioValido ? "Ingresa un valor valido para domicilio." : getFieldError(domicilioM.error, "valorDomicilio")}
+                  />
                 </label>
 
 <div className="grid gap-2">
@@ -344,6 +365,7 @@ export function DomiciliosPage() {
                        onClick={() => {
                          fiadoEfectivo.setValue("0");
                          fiadoTransferencia.setValue("0");
+                         marcarFiadoM.reset();
                          setConfirmFiado({
                            ventaId: selected.id,
                            clienteId: selected.clienteId ?? undefined,
@@ -360,14 +382,14 @@ export function DomiciliosPage() {
                     disabled={printCocinaM.isPending || printFacturaM.isPending}
                     onClick={() => printCocinaM.mutate(selected.id)}
                   >
-                    {printCocinaM.isPending ? "Imprimiendo cocina..." : "Imprimir Cocina"}
+                    {printCocinaM.isPending ? "Imprimiendo cocina…" : "Imprimir Cocina"}
                   </button>
                   <button
                     className="btn-soft"
                     disabled={printFacturaM.isPending || printCocinaM.isPending}
                     onClick={() => printFacturaM.mutate(selected.id)}
                   >
-                    {printFacturaM.isPending ? "Imprimiendo factura..." : "Imprimir Factura"}
+                    {printFacturaM.isPending ? "Imprimiendo factura…" : "Imprimir Factura"}
                   </button>
                   {role === "CAJA" && (
                     <button
@@ -378,11 +400,12 @@ export function DomiciliosPage() {
                         setActiveCalcField("EFECTIVO");
                         setShowCobro(true);
                       }}
+                      disabled={dispatchM.isPending}
                     >
-                      Despachar
+                      {dispatchM.isPending ? "Despachando…" : "Despachar"}
                     </button>
                   )}
-                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
+                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })} disabled={cancelM.isPending || anularM.isPending}>
                     Cancelar
                   </button>
                 </div>
@@ -390,7 +413,7 @@ export function DomiciliosPage() {
             )}
 
             {selected.estado === "DESPACHADA" && role === "CAJA" && (
-              <button className="btn-danger" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
+              <button className="btn-danger" onClick={() => setConfirm({ id: selected.id, action: "anular" })} disabled={cancelM.isPending || anularM.isPending}>
                 Anular
               </button>
             )}
@@ -448,6 +471,7 @@ export function DomiciliosPage() {
               onSelect={(cliente: ClienteSearchType) => {
                 fiadoEfectivo.setValue("0");
                 fiadoTransferencia.setValue("0");
+                marcarFiadoM.reset();
                 setConfirmFiado({
                   ventaId: convertToFiado.ventaId,
                   clienteId: cliente.id,
@@ -490,8 +514,9 @@ export function DomiciliosPage() {
                   value={fiadoEfectivo.displayValue}
                   onChange={fiadoEfectivo.handleChange}
                   placeholder="0"
+                  aria-describedby="fiado-efectivo-error"
                 />
-                {fiadoEfectivo.error && <p className="field-error">{fiadoEfectivo.error}</p>}
+                <FieldError id="fiado-efectivo-error" message={fiadoEfectivo.error || getFieldError(marcarFiadoM.error, "pagoEfectivo")} />
               </div>
               <div>
                 <label className="label">Abono transferencia (opcional)</label>
@@ -502,13 +527,17 @@ export function DomiciliosPage() {
                   value={fiadoTransferencia.displayValue}
                   onChange={fiadoTransferencia.handleChange}
                   placeholder="0"
+                  aria-describedby="fiado-transferencia-error"
                 />
-                {fiadoTransferencia.error && <p className="field-error">{fiadoTransferencia.error}</p>}
+                <FieldError
+                  id="fiado-transferencia-error"
+                  message={fiadoTransferencia.error || getFieldError(marcarFiadoM.error, "pagoTransferencia")}
+                />
               </div>
             </div>
 
             <div className="mt-4 flex gap-2">
-              <button className="btn-ghost flex-1" onClick={() => setConfirmFiado(null)}>Cancelar</button>
+              <button className="btn-ghost flex-1" onClick={() => setConfirmFiado(null)} disabled={marcarFiadoM.isPending}>Cancelar</button>
               <button
                 className="btn-primary flex-1"
                 disabled={marcarFiadoM.isPending}
@@ -521,16 +550,13 @@ export function DomiciliosPage() {
                     pagoEfectivo: fiadoEfectivo.numericValue,
                     pagoTransferencia: fiadoTransferencia.numericValue
                   });
-                  setConfirmFiado(null);
                 }}
               >
-                {marcarFiadoM.isPending ? "Procesando..." : "Si, pasar a fiado"}
+                {marcarFiadoM.isPending ? "Guardando…" : "Si, pasar a fiado"}
               </button>
             </div>
             {marcarFiadoM.isError && (
-              <ul className="mt-2 text-sm text-pos-danger">
-                {getErrorMessages(marcarFiadoM.error).map((msg) => <li key={msg}>- {msg}</li>)}
-              </ul>
+              <ErrorState className="mt-2" message={getErrorMessageExcept(marcarFiadoM.error, ["pagoEfectivo", "pagoTransferencia"])} />
             )}
           </div>
         </div>
@@ -568,16 +594,20 @@ export function DomiciliosPage() {
                       onChange={(e) => setNuevoDomicilio(cleanDigits(e.target.value, 9))}
                       inputMode="numeric"
                       maxLength={9}
+                      aria-describedby="domicilio-valor-error"
                     />
                     <button
                       className="btn-soft"
                       disabled={!valorDomicilioValido || domicilioM.isPending}
                       onClick={() => domicilioM.mutate({ id: selected.id, valor: nuevoDomicilioNumero })}
                     >
-                      Actualizar
+                      {domicilioM.isPending ? "Guardando…" : "Actualizar"}
                     </button>
                   </div>
-                  {!valorDomicilioValido && <p className="field-error">Ingresa un valor valido para domicilio.</p>}
+                  <FieldError
+                    id="domicilio-valor-error"
+                    message={!valorDomicilioValido ? "Ingresa un valor valido para domicilio." : getFieldError(domicilioM.error, "valorDomicilio")}
+                  />
                 </label>
 
 {role === "DOMI" && selected.estado === "EN_PROCESO" && selected.condicionPago !== "FIADO" && (
@@ -586,6 +616,7 @@ export function DomiciliosPage() {
                       onClick={() => {
                         fiadoEfectivo.setValue("0");
                         fiadoTransferencia.setValue("0");
+                        marcarFiadoM.reset();
                         setConfirmFiado({
                           ventaId: selected.id,
                           clienteId: selected.clienteId ?? undefined,
@@ -603,14 +634,14 @@ export function DomiciliosPage() {
                      disabled={printCocinaM.isPending || printFacturaM.isPending}
                      onClick={() => printCocinaM.mutate(selected.id)}
                    >
-                     {printCocinaM.isPending ? "Imprimiendo cocina..." : "Imprimir Cocina"}
+                     {printCocinaM.isPending ? "Imprimiendo cocina…" : "Imprimir Cocina"}
                    </button>
                   <button
                     className="btn-soft"
                     disabled={printFacturaM.isPending || printCocinaM.isPending}
                     onClick={() => printFacturaM.mutate(selected.id)}
                   >
-                    {printFacturaM.isPending ? "Imprimiendo factura..." : "Imprimir Factura"}
+                    {printFacturaM.isPending ? "Imprimiendo factura…" : "Imprimir Factura"}
                   </button>
                   {role === "CAJA" && (
                     <button
@@ -621,11 +652,12 @@ export function DomiciliosPage() {
                         setActiveCalcField("EFECTIVO");
                         setShowCobro(true);
                       }}
+                      disabled={dispatchM.isPending}
                     >
-                      Despachar
+                      {dispatchM.isPending ? "Despachando…" : "Despachar"}
                     </button>
                   )}
-                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })}>
+                  <button className="btn-ghost bg-pos-warningSoft text-pos-warning hover:opacity-80" onClick={() => setConfirm({ id: selected.id, action: "cancelar" })} disabled={cancelM.isPending || anularM.isPending}>
                     Cancelar
                   </button>
                 </div>
@@ -634,7 +666,7 @@ export function DomiciliosPage() {
 
             {selected.estado === "DESPACHADA" && role === "CAJA" && (
               <div className="mt-4">
-                <button className="btn-danger w-full" onClick={() => setConfirm({ id: selected.id, action: "anular" })}>
+                <button className="btn-danger w-full" onClick={() => setConfirm({ id: selected.id, action: "anular" })} disabled={cancelM.isPending || anularM.isPending}>
                   Anular
                 </button>
               </div>
@@ -724,7 +756,7 @@ export function DomiciliosPage() {
                   setShowCobro(false);
                 }}
               >
-                Confirmar despacho
+                {dispatchM.isPending ? "Despachando…" : "Confirmar despacho"}
               </button>
             </div>
             {faltante > 0 && (
@@ -734,11 +766,6 @@ export function DomiciliosPage() {
         </div>
       )}
 
-      {(dispatchM.isError || cancelM.isError || anularM.isError || domicilioM.isError || printCocinaM.isError || printFacturaM.isError) && (
-        <p className="text-sm text-pos-danger">
-          {getErrorMessage(dispatchM.error || cancelM.error || anularM.error || domicilioM.error || printCocinaM.error || printFacturaM.error)}
-        </p>
-      )}
     </div>
   );
 }
