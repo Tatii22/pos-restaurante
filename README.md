@@ -15,6 +15,12 @@ Backend y frontend para un sistema POS de restaurante con control de ventas, tur
 - `frontend`: aplicacion web React
 - `.github/workflows/ci.yml`: pipeline CI (backend + frontend en paralelo)
 
+## Roles
+- `ADMIN`: catálogo, usuarios, reportes, configuración.
+- `CAJA`: ventas en caja, turnos, gastos, fiados, despacho de domicilios y confirmación de las ventas de meseros.
+- `DOMI`: registra domicilios desde el celular.
+- `MESERO`: registra ventas en salón o para llevar desde el celular, de contado (efectivo, transferencia o mixto), sin fiado ni descuento. Cada venta queda **por confirmar** hasta que la caja confirma que recibió el efectivo y/o verificó la transferencia (página *Meseros*). El turno no se puede cerrar con ventas de mesero sin confirmar; si una transferencia no llegó, la caja anula la venta.
+
 ## API y seguridad
 - Prefijo global API: `/api/v1` (ver `WebApiConfig`)
 - Login publico: `POST /api/v1/auth/login`
@@ -132,6 +138,8 @@ Pruebas actuales (`src/test/java/com/pos/integration`):
 - `VentaLocalPaymentIntegrationTest`
 - `VentaFiadoIntegrationTest`
 - `VentaAnulacionIntegrationTest`
+- `VentaMeseroIntegrationTest`
+- `VentaImpresionDespuesDelCommitIntegrationTest`
 - `TurnoCatalogoInventarioIntegrationTest`
 - `GastoSerializationIntegrationTest`
 - `PosBackendApplicationTests`
