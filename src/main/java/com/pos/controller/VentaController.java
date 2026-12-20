@@ -15,8 +15,6 @@ import com.pos.service.VentaService;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,7 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.extern.slf4j.Slf4j;
 import com.pos.entity.Venta;
 import lombok.RequiredArgsConstructor;
-import com.pos.repository.UsuarioRepository;
+import com.pos.service.ActorResolver;
+import com.pos.exception.BadRequestException;
 import jakarta.validation.Valid;
 import com.pos.entity.EstadoVenta;
 import com.pos.entity.TipoVenta;
@@ -42,22 +41,20 @@ import java.time.LocalDate;
 public class VentaController {
 
     private final VentaService ventaService;
-    private final UsuarioRepository usuarioRepository;
+    private final ActorResolver actorResolver;
 
     /* ===================== REGISTRAR ===================== */
 
-    @PreAuthorize("hasAnyRole('CAJA','DOMI')")
+    @PreAuthorize("hasAnyRole('CAJA','DOMI','MESERO')")
     @PostMapping
     @Operation(summary = "Registrar venta")
     public ResponseEntity<VentaResponseDTO> registrar(
-            @Valid @RequestBody VentaCreateDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @Valid @RequestBody VentaCreateDTO dto
     ) {
         log.info("Registrando venta: tipoVenta={}, formaPago={}, fiado={}, clienteId={}, formaPago={}",
                 dto.tipoVenta(), dto.formaPago(), dto.fiado(), dto.clienteId(), dto.formaPago());
 
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.registrarVenta(dto, usuario);
 
@@ -70,12 +67,10 @@ public class VentaController {
     @PostMapping("/{id}/cancelar")
     @Operation(summary = "Cancelar venta en proceso")
     public ResponseEntity<VentaResponseDTO> cancelar(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails
+            @PathVariable Long id
     ) {
 
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.cancelarVenta(id, usuario);
 
@@ -89,12 +84,10 @@ public class VentaController {
     @Operation(summary = "Anular venta despachada")
     public ResponseEntity<VentaResponseDTO> anular(
             @PathVariable Long id,
-            @RequestBody(required = false) AnularVentaDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @RequestBody(required = false) AnularVentaDTO dto
     ) {
 
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.anularVenta(id, dto != null ? dto.motivo() : null, usuario);
 
@@ -141,11 +134,9 @@ public class VentaController {
     @PostMapping("/{id}/imprimir-factura")
     @Operation(summary = "Imprimir factura de venta en proceso (domicilio)")
     public ResponseEntity<VentaResponseDTO> imprimirFacturaEnProceso(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails
+            @PathVariable Long id
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.imprimirFacturaEnProceso(id, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
@@ -155,25 +146,21 @@ public class VentaController {
     @PostMapping("/{id}/imprimir-cocina")
     @Operation(summary = "Imprimir ticket de cocina de venta en proceso (domicilio)")
     public ResponseEntity<VentaResponseDTO> imprimirCocinaEnProceso(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails
+            @PathVariable Long id
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.imprimirTicketCocinaEnProceso(id, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
     }
 
-    @PreAuthorize("hasRole('CAJA')")
+    @PreAuthorize("hasAnyRole('CAJA','MESERO')")
     @PostMapping("/imprimir-cocina-preview")
     @Operation(summary = "Imprimir ticket de cocina previo al pago (sin registrar venta)")
     public ResponseEntity<Void> imprimirCocinaPreview(
-            @Valid @RequestBody VentaCocinaPreviewDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @Valid @RequestBody VentaCocinaPreviewDTO dto
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         ventaService.imprimirTicketCocinaPreview(dto, usuario);
         return ResponseEntity.ok().build();
@@ -184,11 +171,9 @@ public class VentaController {
     @Operation(summary = "Despachar venta domicilio en proceso")
     public ResponseEntity<VentaResponseDTO> despachar(
             @PathVariable Long id,
-            @Valid @RequestBody VentaDespachoDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @Valid @RequestBody VentaDespachoDTO dto
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.despacharVenta(id, dto, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
@@ -199,11 +184,9 @@ public class VentaController {
     @Operation(summary = "Actualizar valor de domicilio en venta en proceso")
     public ResponseEntity<VentaResponseDTO> actualizarValorDomicilio(
             @PathVariable Long id,
-            @Valid @RequestBody VentaValorDomicilioDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @Valid @RequestBody VentaValorDomicilioDTO dto
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.actualizarValorDomicilio(id, dto.valorDomicilio(), usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
@@ -213,11 +196,9 @@ public class VentaController {
     @PostMapping("/{id}/reimprimir-factura")
     @Operation(summary = "Reimprimir factura de cualquier venta registrada")
     public ResponseEntity<VentaResponseDTO> reimprimirFactura(
-            @PathVariable Long id,
-            @AuthenticationPrincipal UserDetails userDetails
+            @PathVariable Long id
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.reimprimirFactura(id, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
@@ -228,13 +209,19 @@ public class VentaController {
     @Operation(summary = "Marcar domicilio en proceso como fiado")
     public ResponseEntity<VentaResponseDTO> marcarFiado(
             @PathVariable Long id,
-            @Valid @RequestBody VentaFiadoDTO dto,
-            @AuthenticationPrincipal UserDetails userDetails
+            @Valid @RequestBody VentaFiadoDTO dto
     ) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+        Usuario usuario = actorActual();
 
         Venta venta = ventaService.marcarVentaDomicilioComoFiado(id, dto, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
+    }
+
+    private Usuario actorActual() {
+        Usuario usuario = actorResolver.currentActorOrNull();
+        if (usuario == null) {
+            throw new BadRequestException("Usuario no encontrado");
+        }
+        return usuario;
     }
 }

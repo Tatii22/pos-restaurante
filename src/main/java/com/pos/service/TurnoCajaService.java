@@ -10,6 +10,7 @@ import com.pos.exception.BadRequestException;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
 import com.pos.repository.VentaRepository;
+import com.pos.service.venta.VentaMeseroService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,6 +39,7 @@ public class TurnoCajaService {
     private final AuditService auditService;
     private final MenuDiarioService menuDiarioService;
     private final ImpresoraTtermicaService impresoraTtermicaService;
+    private final VentaMeseroService meseros;
 
     // ─────────────────────────────────────────────────────────────────
     // APERTURA
@@ -157,6 +159,11 @@ public class TurnoCajaService {
             throw new BadRequestException(
                     "No puedes cerrar turno: hay domicilios del turno pendientes por despachar");
         }
+
+        // Bloqueo: no cerrar si la caja no ha confirmado ventas de meseros
+        meseros.mensajeBloqueoCierre(turno).ifPresent(mensaje -> {
+            throw new BadRequestException(mensaje);
+        });
 
         // Validaciones de entrada
         if (efectivoContado == null || efectivoContado.compareTo(BigDecimal.ZERO) < 0) {

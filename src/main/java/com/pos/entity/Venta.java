@@ -93,4 +93,21 @@ public class Venta {
     @Column(nullable = false)
     private Boolean paraLlevar;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private CanalVenta canalVenta = CanalVenta.CAJA;
+
+    /** Solo ventas de mesero: PENDIENTE hasta que la caja confirma el dinero. Null en ventas de caja. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private EstadoEntregaCaja estadoEntregaCaja;
+
+    @PrePersist
+    void asignarCanalPorDefecto() {
+        if (canalVenta == null) {
+            canalVenta = CanalVenta.CAJA;
+        }
+    }
+
 }

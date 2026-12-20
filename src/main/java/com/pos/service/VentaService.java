@@ -10,6 +10,7 @@ import com.pos.dto.venta.VentaItemResponseDTO;
 import com.pos.dto.venta.VentaPagoDetalleDTO;
 import com.pos.entity.*;
 import com.pos.exception.BadRequestException;
+import com.pos.mapper.VentaMapper;
 import com.pos.repository.ProductoRepository;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.VentaRepository;
@@ -20,6 +21,7 @@ import com.pos.service.venta.VentaFacturaPendienteEvent;
 import com.pos.service.venta.VentaFiadoService;
 import com.pos.service.venta.VentaImpresionService;
 import com.pos.service.venta.VentaInventarioService;
+import com.pos.service.venta.VentaMeseroService;
 import com.pos.service.venta.VentaPagoCalculoService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -58,6 +60,7 @@ public class VentaService {
     private final VentaDomicilioService domicilios;
     private final VentaFiadoService fiados;
     private final VentaAnulacionService anulaciones;
+    private final VentaMeseroService meseros;
     private final ApplicationEventPublisher eventPublisher;
 
     public Venta obtenerPorId(Long ventaId) {
@@ -104,7 +107,10 @@ public class VentaService {
                                         d.getPrecioUnitario(),
                                         d.getSubtotal(),
                                         d.getObservacion()))
-                                .toList());
+                                .toList(),
+                venta.getCanalVenta(),
+                venta.getEstadoEntregaCaja(),
+                VentaMapper.username(venta));
     }
 
     public com.pos.dto.venta.VentaResponseDTO construirRespuesta(Venta venta) {
@@ -134,7 +140,10 @@ public class VentaService {
                 pago != null ? pago.pagoTransferencia() : BigDecimal.ZERO,
                 venta.getCondicionPago(),
                 venta.getSaldoPendiente(),
-                venta.getCliente() != null ? venta.getCliente().getId() : null);
+                venta.getCliente() != null ? venta.getCliente().getId() : null,
+                venta.getCanalVenta(),
+                venta.getEstadoEntregaCaja(),
+                VentaMapper.username(venta));
     }
 
     public Page<Venta> listarOperativas(
@@ -195,8 +204,12 @@ public class VentaService {
                 .findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO))
                 .orElseThrow(() -> new BadRequestException("No hay turno activo"));
 
-        if (dto.tipoVenta() == TipoVenta.LOCAL && !"CAJA".equals(usuario.getRol().getNombre())) {
-            throw new BadRequestException("Solo CAJA puede registrar ventas locales");
+        meseros.validarVentaMesero(dto, usuario);
+
+        if (dto.tipoVenta() == TipoVenta.LOCAL
+                && !"CAJA".equals(usuario.getRol().getNombre())
+                && !meseros.esMesero(usuario)) {
+            throw new BadRequestException("Solo CAJA o MESERO pueden registrar ventas locales");
         }
 
         if (dto.tipoVenta() == TipoVenta.DOMICILIO && !"DOMI".equals(usuario.getRol().getNombre())) {
@@ -261,6 +274,7 @@ public class VentaService {
         venta.setDireccion(dto.direccion());
         venta.setValorDomicilio(dto.valorDomicilio());
         venta.setParaLlevar(dto.tipoVenta() == TipoVenta.LOCAL && Boolean.TRUE.equals(dto.paraLlevar()));
+        meseros.asignarCanal(venta, usuario);
 
         BigDecimal total = BigDecimal.ZERO;
         List<VentaDetalle> detalles = new ArrayList<>();

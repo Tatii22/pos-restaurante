@@ -7,6 +7,13 @@ import com.pos.entity.TipoVenta;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
 import jakarta.persistence.LockModeType;
+import com.pos.entity.CanalVenta;
+import com.pos.entity.EstadoEntregaCaja;
+import com.pos.entity.Usuario;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,6 +29,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     @Query("""
         select distinct v
         from Venta v
+        join fetch v.usuario
         left join fetch v.detalles d
         left join fetch d.producto
         where v.id = :id
@@ -32,6 +40,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     @Query("""
         select distinct v
         from Venta v
+        join fetch v.usuario
         left join fetch v.detalles d
         left join fetch d.producto
         where v.id = :id
@@ -49,12 +58,18 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             @Param("estado") EstadoVenta estado
     );
 
+    @Override
+    @EntityGraph(attributePaths = "usuario")
+    Page<Venta> findAll(Specification<Venta> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByFechaBetweenAndEstadoIn(
             LocalDateTime inicio,
             LocalDateTime fin,
             List<EstadoVenta> estados
     );
 
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByTurnoAndEstadoAndFechaBetween(
             TurnoCaja turno,
             EstadoVenta estado,
@@ -68,6 +83,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             EstadoVenta estado
     );
 
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByClienteAndEstadoAndSaldoPendienteGreaterThanOrderByFechaAsc(
             Cliente cliente,
             EstadoVenta estado,
@@ -133,4 +149,48 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
           AND v.saldoPendiente > 0
     """)
     BigDecimal sumarCarteraPendienteTotal();
+
+    // ─── Ventas de mesero ───────────────────────────────────────────
+
+    @EntityGraph(attributePaths = "usuario")
+    List<Venta> findByTurnoAndCanalVentaAndEstadoAndEstadoEntregaCajaOrderByFechaAsc(
+            TurnoCaja turno,
+            CanalVenta canalVenta,
+            EstadoVenta estado,
+            EstadoEntregaCaja estadoEntregaCaja
+    );
+
+    @EntityGraph(attributePaths = "usuario")
+    List<Venta> findByTurnoAndCanalVentaAndUsuarioOrderByFechaDesc(
+            TurnoCaja turno,
+            CanalVenta canalVenta,
+            Usuario usuario
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v
+        from Venta v
+        join fetch v.usuario
+        where v.id in :ids
+        order by v.fecha asc
+    """)
+    List<Venta> findByIdInForUpdate(@Param("ids") List<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v
+        from Venta v
+        join fetch v.usuario u
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and lower(u.username) = lower(:username)
+        order by v.fecha asc
+    """)
+    List<Venta> findPendientesMeseroForUpdate(
+            @Param("turno") TurnoCaja turno,
+            @Param("username") String username
+    );
 }

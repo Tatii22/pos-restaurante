@@ -37,8 +37,9 @@ public class VentaImpresionService {
     private final AuditService auditService;
 
     public void imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
-        if (usuario == null || usuario.getRol() == null || !"CAJA".equals(usuario.getRol().getNombre())) {
-            throw new BadRequestException("Solo CAJA puede imprimir ticket de cocina previo");
+        String rol = usuario != null && usuario.getRol() != null ? usuario.getRol().getNombre() : null;
+        if (!"CAJA".equals(rol) && !"MESERO".equals(rol)) {
+            throw new BadRequestException("Solo CAJA o MESERO pueden imprimir el ticket de cocina previo");
         }
 
         if (!isCocinaAutoEnabled()) {

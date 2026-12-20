@@ -45,10 +45,12 @@ public class SecurityConfig {
                                 "/swagger-ui.html"
                         ).permitAll();
                     }
-                    auth.requestMatchers("/api/v1/turnos/activo").hasAnyRole("CAJA","DOMI");
+                    auth.requestMatchers("/api/v1/turnos/activo").hasAnyRole("CAJA","DOMI","MESERO");
                     auth.requestMatchers("/api/v1/turnos/rango").hasRole("ADMIN");
                     auth.requestMatchers("/api/v1/turnos/**").hasRole("CAJA");
                     auth.requestMatchers("/api/v1/fiados/**").hasAnyRole("CAJA","DOMI","ADMIN");
+                    auth.requestMatchers("/api/v1/ventas/meseros/**").hasRole("CAJA");
+                    auth.requestMatchers("/api/v1/ventas/mis-pedidos").hasRole("MESERO");
                     auth.anyRequest().authenticated();
                 })
                 .sessionManagement(session ->
