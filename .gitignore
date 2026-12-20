@@ -43,3 +43,24 @@ spring-run*.log
 **/application*.yaml
 **/application*.properties
 .kilo
+
+# Logs y artefactos generados
+firebase-debug.log
+*.log
+frontend/*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+frontend/frontend/
+
+# Scripts sueltos de prueba
+/test_*.js
+
+# Herramientas de otros asistentes / IDE
+.qodo/
+.github/java-upgrade/
+.github/modernize/
+
+# Claude Code (no se versiona)
+.claude/
+CLAUDE.md
+CLAUDE.local.md
