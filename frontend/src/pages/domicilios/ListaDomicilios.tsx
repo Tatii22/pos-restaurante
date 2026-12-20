@@ -1,15 +1,14 @@
-import { money } from "../../shared/utils";
+import { money, numeroPedido } from "../../shared/utils";
 import type { Venta } from "../../types";
 import { estadoClass } from "./estadoDomicilio";
 
 type Props = {
   pedidos: Venta[];
-  numeracionTurno: Map<number, number>;
   onVer: (venta: Venta) => void;
 };
 
 /** Pedidos del turno: tarjetas en móvil y tabla en pantallas medianas. */
-export function ListaDomicilios({ pedidos, numeracionTurno, onVer }: Props) {
+export function ListaDomicilios({ pedidos, onVer }: Props) {
   return (
     <>
       <section className="card p-3 md:hidden">
@@ -20,7 +19,7 @@ export function ListaDomicilios({ pedidos, numeracionTurno, onVer }: Props) {
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="rounded-full bg-pos-text px-2 py-1 text-[11px] font-semibold text-white">
-                      #{numeracionTurno.get(v.id) || "-"}
+                      #{numeroPedido(v)}
                     </span>
                     <p className="truncate font-semibold">{v.clienteNombre || "Cliente sin nombre"}</p>
                   </div>
@@ -64,7 +63,7 @@ export function ListaDomicilios({ pedidos, numeracionTurno, onVer }: Props) {
           <tbody>
             {pedidos.map((v) => (
               <tr key={v.id} className="border-b border-pos-border/70">
-                <td className="p-3 font-semibold">{numeracionTurno.get(v.id) || "-"}</td>
+                <td className="p-3 font-semibold">{numeroPedido(v)}</td>
                 <td className="truncate p-3" title={v.clienteNombre || "-"}>{v.clienteNombre || "-"}</td>
                 <td className="truncate p-3" title={v.direccion || "-"}>{v.direccion || "-"}</td>
                 <td className="truncate p-3" title={v.telefono || "-"}>{v.telefono || "-"}</td>

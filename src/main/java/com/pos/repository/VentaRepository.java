@@ -149,6 +149,12 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     """)
     BigDecimal sumarCarteraPendienteTotal();
 
+    /** Último número de pedido del turno (0 si no hay ventas); llamar con el turno bloqueado. */
+    @Query("select coalesce(max(v.numeroEnTurno), 0) from Venta v where v.turno = :turno")
+    int maxNumeroEnTurno(@Param("turno") TurnoCaja turno);
+
+    long countByTurno(TurnoCaja turno);
+
     // ─── Ventas de mesero ───────────────────────────────────────────
 
     @EntityGraph(attributePaths = "usuario")

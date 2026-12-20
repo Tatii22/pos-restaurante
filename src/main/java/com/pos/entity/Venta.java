@@ -7,7 +7,8 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "ventas")
+@Table(name = "ventas", uniqueConstraints = @UniqueConstraint(
+        name = "uk_ventas_turno_numero", columnNames = {"turno_id", "numero_en_turno"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -102,6 +103,13 @@ public class Venta {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private EstadoEntregaCaja estadoEntregaCaja;
+
+    /**
+     * Número del pedido dentro del turno (1, 2, 3…), el mismo que ven la caja, el
+     * historial, el mesero y la comanda. Lo asigna registrarVenta con el turno bloqueado.
+     */
+    @Column(name = "numero_en_turno")
+    private Integer numeroEnTurno;
 
     @PrePersist
     void asignarCanalPorDefecto() {

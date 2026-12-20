@@ -2,6 +2,8 @@ import { X } from "lucide-react";
 
 type Props = {
   showSuccessToast: boolean;
+  /** Número del pedido recién registrado (el mismo del historial). */
+  numeroPedido: string | null;
   setShowSuccessToast: (value: boolean) => void;
   stockWarn: string | null;
   setStockWarn: (value: string | null) => void;
@@ -12,6 +14,7 @@ type Props = {
 /** Avisos flotantes de la pantalla de ventas: venta exitosa, sin stock y validaciones. */
 export function AvisosVenta({
   showSuccessToast,
+  numeroPedido,
   setShowSuccessToast,
   stockWarn,
   setStockWarn,
@@ -22,7 +25,7 @@ export function AvisosVenta({
     <>
       {showSuccessToast && (
         <div className="fixed right-4 top-20 z-50 flex items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest shadow-pos">
-          <span>Venta exitosa</span>
+          <span>{numeroPedido ? `Pedido #${numeroPedido} registrado` : "Venta exitosa"}</span>
           <button aria-label="Cerrar aviso" className="ml-auto btn-ghost p-0.5" onClick={() => setShowSuccessToast(false)}>
             <X size={18} />
           </button>

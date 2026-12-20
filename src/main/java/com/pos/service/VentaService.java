@@ -112,7 +112,8 @@ public class VentaService {
                 venta.getEstadoEntregaCaja(),
                 VentaMapper.username(venta),
                 VentaMapper.nombreUsuario(venta),
-                VentaMapper.usuarioTemporal(venta));
+                VentaMapper.usuarioTemporal(venta),
+                venta.getNumeroEnTurno());
     }
 
     public com.pos.dto.venta.VentaResponseDTO construirRespuesta(Venta venta) {
@@ -147,7 +148,8 @@ public class VentaService {
                 venta.getEstadoEntregaCaja(),
                 VentaMapper.username(venta),
                 VentaMapper.nombreUsuario(venta),
-                VentaMapper.usuarioTemporal(venta));
+                VentaMapper.usuarioTemporal(venta),
+                venta.getNumeroEnTurno());
     }
 
     public Page<Venta> listarOperativas(
@@ -265,6 +267,10 @@ public class VentaService {
         venta.setCondicionPago(esFiado ? CondicionPago.FIADO : CondicionPago.CONTADO);
         venta.setUsuario(usuario);
         venta.setTurno(turno);
+        // El turno está bloqueado (FOR UPDATE): el consecutivo no se repite entre ventas simultáneas.
+        // max(...) con el conteo cubre ventas anteriores a la migración que aún no tengan número.
+        venta.setNumeroEnTurno((int) Math.max(ventaRepository.maxNumeroEnTurno(turno),
+                ventaRepository.countByTurno(turno)) + 1);
         venta.setEstado(dto.tipoVenta() == TipoVenta.LOCAL ? EstadoVenta.DESPACHADA : EstadoVenta.EN_PROCESO);
         venta.setCliente(cliente);
         venta.setClienteNombre(

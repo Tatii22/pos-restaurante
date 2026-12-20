@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, getErrorMessageExcept, money, parseCurrencyInput } from "../shared/utils";
+import { getErrorMessage, getErrorMessageExcept, money, numeroPedido, parseCurrencyInput } from "../shared/utils";
 import { ErrorState } from "../shared/EstadosVista";
 import { aplicarTeclaMonto } from "../shared/TecladoMonto";
 import { useAuthStore } from "../shared/store/authStore";
@@ -42,7 +42,8 @@ export function VentasPage() {
   const [descuento, setDescuento] = useState(0);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
   const [descuentoInput, setDescuentoInput] = useState("0");
-  const [orderCode, setOrderCode] = useState(() => String(Math.floor(Math.random() * 9000) + 1000));
+  // Número real del último pedido registrado (el del historial), para el aviso de venta exitosa
+  const [ultimoPedido, setUltimoPedido] = useState<string | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
   const [transferAmount, setTransferAmount] = useState("0");
   const [cashAmount, setCashAmount] = useState("0");
@@ -83,13 +84,13 @@ export function VentasPage() {
     // Nota sobre fechas en BD: Las columnas DATETIME(6) almacenan microsegundos (hasta 6 decimales).
     // Esto explica valores como "2026-05-25 18:06:01.000000". No es un bug, es comportamiento normal de MySQL/MariaDB con precisión alta.
     mutationFn: (payload: unknown) => posApi.crearVenta(payload),
-    onSuccess: () => {
+    onSuccess: (venta) => {
       const wasFiado = modoFiado;
+      setUltimoPedido(numeroPedido(venta));
       setCart([]);
       setDescuento(0);
       setDescuentoInput("0");
       datos.resetTrasVenta();
-      setOrderCode(String(Math.floor(Math.random() * 9000) + 1000));
       setShowPayModal(false);
       setTransferAmount("0");
       setCashAmount("0");
@@ -348,7 +349,6 @@ export function VentasPage() {
       <section className="card p-4">
         <div className="mb-2 flex items-center justify-between">
           <h3 className="text-lg font-semibold">Resumen del Pedido</h3>
-          <span className="rounded-lg bg-pos-bg px-2 py-1 text-xs">#{orderCode}</span>
         </div>
 
         <DatosClienteVenta datos={datos} esDomi={esDomi} valorDomicilioValido={valorDomicilioValido} error={createSale.error} />
@@ -457,6 +457,7 @@ export function VentasPage() {
 
       <AvisosVenta
         showSuccessToast={successToast.valor}
+        numeroPedido={ultimoPedido}
         setShowSuccessToast={successToast.setValor}
         stockWarn={stockWarn.valor}
         setStockWarn={stockWarn.setValor}

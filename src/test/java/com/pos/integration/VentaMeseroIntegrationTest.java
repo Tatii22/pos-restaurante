@@ -198,6 +198,33 @@ class VentaMeseroIntegrationTest {
     }
 
     @Test
+    void numeroDePedidoEsConsecutivoEnElTurnoYEsElMismoParaCajaMeseroEHistorial() throws Exception {
+        registrar(usernameCaja, "CAJA", cuerpoVenta(15000, 0, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.numeroEnTurno").value(1));
+        Long ventaJuan = idDe(registrar(usernameJuan, "MESERO", cuerpoVenta(0, 15000, ""))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.numeroEnTurno").value(2))
+                .andReturn());
+        registrar(usernamePedro, "MESERO", cuerpoVenta(15000, 0, ""))
+                .andExpect(jsonPath("$.numeroEnTurno").value(3));
+
+        assertThat(ventaRepository.findById(ventaJuan).orElseThrow().getNumeroEnTurno()).isEqualTo(2);
+
+        mockMvc.perform(get("/api/v1/ventas/mis-pedidos").with(user(usernameJuan).roles("MESERO")))
+                .andExpect(jsonPath("$.ventas[0].numeroEnTurno").value(2));
+        detalle(juanId, "TODAS", 0, 20)
+                .andExpect(jsonPath("$.ventas[0].numeroEnTurno").value(2));
+        mockMvc.perform(get("/api/v1/ventas/{id}", ventaJuan).with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.numeroEnTurno").value(2));
+        mockMvc.perform(get("/api/v1/ventas").param("turnoId", String.valueOf(turno.getId()))
+                        .with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[?(@.id == %d)].numeroEnTurno".formatted(ventaJuan)).value(2));
+    }
+
+    @Test
     void ventaDeCajaSigueConCanalCajaYSinEstadoDeEntrega() throws Exception {
         MvcResult result = registrar(usernameCaja, "CAJA", cuerpoVenta(15000, 0, ""))
                 .andExpect(status().isOk())

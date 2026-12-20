@@ -120,3 +120,7 @@ export function handleCurrencyInput(
 
   return { cleanValue: next, error: "" };
 }
+/** Número del pedido en el turno, el mismo en historial, domicilios, meseros y comanda. */
+export function numeroPedido(venta: { numeroEnTurno?: number | null }): string {
+  return venta.numeroEnTurno != null ? String(venta.numeroEnTurno) : "-";
+}

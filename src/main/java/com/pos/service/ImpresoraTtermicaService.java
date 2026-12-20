@@ -94,6 +94,7 @@ public class ImpresoraTtermicaService {
         sb.append(DOUBLE_LINE).append("\n");
 
         // Datos de la venta
+        appendKv(sb, "Pedido",  numeroPedido(venta));
         appendKv(sb, "No",      String.valueOf(venta.getId()));
         appendKv(sb, "Fecha",   formatFecha(venta.getFecha()));
         appendKv(sb, "Tipo",    valueOrDash(venta.getTipoVenta()  == null ? null : venta.getTipoVenta().name()));
@@ -168,7 +169,7 @@ public class ImpresoraTtermicaService {
         if (Boolean.TRUE.equals(venta.getParaLlevar()))  appendCentered(sb, "PARA LLEVAR");
 
         sb.append(DOUBLE_LINE).append("\n");
-        appendKv(sb, "Pedido", String.valueOf(venta.getId()));
+        appendKv(sb, "Pedido", numeroPedido(venta));
         appendKv(sb, "Fecha",  formatFecha(venta.getFecha()));
         appendKvLabel(sb, "Cliente", valueOrDash(venta.getClienteNombre()));
         appendMesero(sb, venta);
@@ -471,5 +472,10 @@ public class ImpresoraTtermicaService {
         } catch (Exception e) {
             throw new RuntimeException("Error imprimiendo ticket: " + e.getMessage(), e);
         }
+    }
+
+    /** Número del pedido en el turno; la comanda previa (aún sin guardar) no lo tiene. */
+    private static String numeroPedido(Venta venta) {
+        return venta.getNumeroEnTurno() != null ? String.valueOf(venta.getNumeroEnTurno()) : "Sin registrar";
     }
 }

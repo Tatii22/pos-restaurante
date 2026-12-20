@@ -17,6 +17,8 @@ public record VentaMeseroItemDTO(
         BigDecimal pagoTransferencia,
         EstadoVenta estado,
         EstadoEntregaCaja estadoEntregaCaja,
-        Boolean paraLlevar
+        Boolean paraLlevar,
+        /** Número del pedido en el turno, el mismo del historial. */
+        Integer numeroEnTurno
 ) {
 }

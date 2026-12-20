@@ -5,7 +5,7 @@ import { posApi } from "../shared/api/posApi";
 import { EtiquetaMesero } from "./meseros/EtiquetaMesero";
 import type { Venta, VentaDetalle } from "../shared/types";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money, numeroPedido } from "../shared/utils";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 
 type FiltroTipo = "ALL" | "LOCAL" | "DOMICILIO" | "PARA_LLEVAR";
@@ -62,6 +62,7 @@ function hasPositiveNumber(value?: number | null): boolean {
 function coincideBusqueda(venta: Venta, term: string): boolean {
   if (!term) return true;
   const text = [
+    venta.numeroEnTurno ?? "",
     venta.id,
     venta.clienteNombre || "",
     venta.telefono || "",
@@ -124,18 +125,6 @@ export function HistorialVentasPage() {
     }
   });
 
-  const numeracionTurno = useMemo(() => {
-    const ventasDelTurno = [...(listQ.data?.content || [])]
-      .filter((venta) => venta.estado !== "EN_PROCESO")
-      .sort((a, b) => {
-        const fechaA = new Date(a.fecha).getTime();
-        const fechaB = new Date(b.fecha).getTime();
-        if (fechaA !== fechaB) return fechaA - fechaB;
-        return a.id - b.id;
-      });
-
-    return new Map(ventasDelTurno.map((venta, index) => [venta.id, index + 1]));
-  }, [listQ.data?.content]);
 
   const ventas = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -252,7 +241,7 @@ export function HistorialVentasPage() {
             <div key={venta.id} className="rounded-xl border border-pos-border p-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <p className="font-semibold">Venta {numeracionTurno.get(venta.id) || "-"} {venta.clienteNombre || "-"}</p>
+                  <p className="font-semibold">Venta {numeroPedido(venta)} {venta.clienteNombre || "-"}</p>
                   <p className="text-xs text-pos-muted">{fechaHora(venta.fecha)}</p>
                   <EtiquetaMesero venta={venta} />
                 </div>
@@ -306,7 +295,7 @@ export function HistorialVentasPage() {
           <tbody>
             {ventas.map((venta) => (
               <tr key={venta.id} className="border-b border-pos-border/70">
-                <td className="p-3 font-semibold">{numeracionTurno.get(venta.id) || "-"}</td>
+                <td className="p-3 font-semibold">{numeroPedido(venta)}</td>
                 <td className="p-3">{fechaHora(venta.fecha)}</td>
                 <td className="truncate p-3" title={venta.clienteNombre || "-"}>
                   {venta.clienteNombre || "-"}
@@ -364,7 +353,7 @@ export function HistorialVentasPage() {
           <div className="card max-h-[92vh] w-full max-w-3xl overflow-y-auto p-5">
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold">Detalle de la venta {selectedVenta ? numeracionTurno.get(selectedVenta.id) || "-" : "-"}</h2>
+                <h2 className="text-xl font-semibold">Detalle de la venta {selectedVenta ? numeroPedido(selectedVenta) : "-"}</h2>
                 {selectedVenta && <p className="text-sm text-pos-muted">{fechaHora(selectedVenta.fecha)}</p>}
               </div>
               <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setSelectedVentaId(null)}>
@@ -383,7 +372,7 @@ export function HistorialVentasPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
           <div className="card w-full max-w-md p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Anular venta {confirmAnularId !== null ? numeracionTurno.get(confirmAnularId) || "-" : "-"}</h3>
+              <h3 className="text-lg font-semibold">Anular venta {numeroPedido((listQ.data?.content || []).find((v) => v.id === confirmAnularId) ?? {})}</h3>
               <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => { setConfirmAnularId(null); setMotivoAnulacion(""); }}>
                 <X size={18} />
               </button>

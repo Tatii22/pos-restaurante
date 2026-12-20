@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { posApi } from "../../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/EstadosVista";
-import { money } from "../../shared/utils";
+import { money, numeroPedido } from "../../shared/utils";
 import type { FiltroPagoMesero, MeseroPendientes, VentaMesero } from "../../shared/types";
 import type { ConfirmacionPendiente } from "./ModalConfirmarEntrega";
 import { horaVenta, sumarVentas } from "./pagoMesero";
@@ -180,9 +180,9 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
                     checked={seleccion.has(venta.id)}
                     onChange={() => toggle(venta.id)}
                     disabled={deshabilitado}
-                    aria-label={`Venta #${venta.id} de ${money.format(venta.total)}`}
+                    aria-label={`Pedido #${numeroPedido(venta)} de ${money.format(venta.total)}`}
                   />
-                  <span className="w-14 shrink-0 font-semibold tabular-nums">#{venta.id}</span>
+                  <span className="w-14 shrink-0 font-semibold tabular-nums">#{numeroPedido(venta)}</span>
                   <span className="w-[4.5rem] shrink-0 whitespace-nowrap text-xs text-pos-muted">{horaVenta(venta.fecha)}</span>
                   <span className="flex min-w-0 flex-1">
                     <Desglose venta={venta} />

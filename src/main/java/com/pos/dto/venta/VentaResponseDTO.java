@@ -33,5 +33,7 @@ public record VentaResponseDTO(
         String usuario,
         /** Nombre para mostrar de quien registró la venta (mesero temporal: el que puso la caja). */
         String usuarioNombre,
-        Boolean usuarioTemporal
+        Boolean usuarioTemporal,
+        /** Número del pedido en el turno (el que se muestra; el id es interno). */
+        Integer numeroEnTurno
 ) {}

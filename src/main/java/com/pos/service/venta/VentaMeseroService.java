@@ -336,7 +336,8 @@ public class VentaMeseroService {
                 pago != null ? valor(pago.getPagoTransferencia()) : BigDecimal.ZERO,
                 venta.getEstado(),
                 venta.getEstadoEntregaCaja(),
-                venta.getParaLlevar());
+                venta.getParaLlevar(),
+                venta.getNumeroEnTurno());
     }
 
     private static boolean esPendiente(VentaMeseroItemDTO item) {

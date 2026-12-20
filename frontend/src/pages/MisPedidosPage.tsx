@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ClipboardList } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
-import { money } from "../shared/utils";
+import { money, numeroPedido } from "../shared/utils";
 import type { VentaMesero } from "../shared/types";
 import { DesglosePago } from "./meseros/DesglosePago";
 import { horaVenta, tipoPago } from "./meseros/pagoMesero";
@@ -66,7 +66,7 @@ export function MisPedidosPage() {
                 <li key={venta.id} className="flex flex-col gap-2 p-4">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="text-sm">
-                      <span className="font-semibold">#{venta.id}</span>{" "}
+                      <span className="font-semibold">#{numeroPedido(venta)}</span>{" "}
                       <span className="text-pos-muted">{horaVenta(venta.fecha)}</span>
                       {venta.paraLlevar && <span className="badge-neutral ml-2">Para llevar</span>}
                     </span>

@@ -152,7 +152,8 @@ public class FiadoService {
                             v.getCanalVenta(), v.getEstadoEntregaCaja(),
                             com.pos.mapper.VentaMapper.username(v),
                             com.pos.mapper.VentaMapper.nombreUsuario(v),
-                            com.pos.mapper.VentaMapper.usuarioTemporal(v));
+                            com.pos.mapper.VentaMapper.usuarioTemporal(v),
+                            v.getNumeroEnTurno());
                 })
                 .toList();
 

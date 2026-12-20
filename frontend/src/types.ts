@@ -49,6 +49,8 @@ export type Venta = {
   /** Nombre para mostrar de quien registró la venta. */
   usuarioNombre?: string | null;
   usuarioTemporal?: boolean | null;
+  /** Número del pedido en el turno (1, 2, 3…): el que se muestra en toda la app. */
+  numeroEnTurno?: number | null;
 };
 
 export type CanalVenta = "CAJA" | "MESERO";
@@ -65,6 +67,7 @@ export type VentaMesero = {
   estado: Venta["estado"];
   estadoEntregaCaja: EstadoEntregaCaja | null;
   paraLlevar: boolean | null;
+  numeroEnTurno: number | null;
 };
 
 /** Resumen de un mesero en el turno (sin ventas; el detalle va paginado). */
