@@ -1,0 +1,81 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { posApi } from "../../shared/api/posApi";
+import { useTurnoStore } from "../../shared/store/turnoStore";
+import type { Role } from "../../types";
+
+/** Mutaciones de la pantalla de domicilios, con las invalidaciones de cada una. */
+export function useDomicilioMutations({ role, onFiadoGuardado }: { role: Role | null; onFiadoGuardado: () => void }) {
+  const qc = useQueryClient();
+  const { setTurno } = useTurnoStore();
+
+  const dispatchM = useMutation({
+    mutationFn: (payload: { id: number; pagoEfectivo: number; pagoTransferencia: number; formaPago: "EFECTIVO" | "TRANSFERENCIA" }) =>
+      posApi.despachar(payload.id, {
+        formaPago: payload.formaPago,
+        pagoEfectivo: payload.pagoEfectivo,
+        pagoTransferencia: payload.pagoTransferencia
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
+      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
+      if (role === "CAJA") {
+        posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
+      }
+    }
+  });
+  const cancelM = useMutation({
+    mutationFn: (id: number) => posApi.cancelar(id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
+      await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
+    }
+  });
+  const anularM = useMutation({
+    mutationFn: (id: number) => posApi.anular(id),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
+      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
+      await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
+      await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
+      if (role === "CAJA") {
+        posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
+      }
+    }
+  });
+  const domicilioM = useMutation({
+    mutationFn: ({ id, valor }: { id: number; valor: number }) => posApi.actualizarValorDomicilio(id, valor),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["domicilios-list"] })
+  });
+  const printCocinaM = useMutation({
+    mutationFn: (id: number) => posApi.imprimirCocina(id)
+  });
+  const printFacturaM = useMutation({
+    mutationFn: (id: number) => posApi.imprimirFactura(id)
+  });
+  const marcarFiadoM = useMutation({
+    mutationFn: (payload: {
+      id: number;
+      clienteId?: number;
+      clienteNombre: string;
+      clienteTelefono: string;
+      pagoEfectivo: number;
+      pagoTransferencia: number;
+    }) =>
+      posApi.marcarVentaComoFiado(payload.id, {
+        clienteId: payload.clienteId,
+        clienteNombre: payload.clienteNombre,
+        clienteTelefono: payload.clienteTelefono,
+        pagoEfectivo: payload.pagoEfectivo,
+        pagoTransferencia: payload.pagoTransferencia
+      }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      onFiadoGuardado();
+    }
+  });
+
+  return { dispatchM, cancelM, anularM, domicilioM, printCocinaM, printFacturaM, marcarFiadoM };
+}
