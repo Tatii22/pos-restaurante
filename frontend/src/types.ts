@@ -1,7 +1,7 @@
 // src/types.ts — fuente única de verdad para todos los tipos del frontend.
 // shared/types.ts es un alias que re-exporta desde aquí para compatibilidad.
 
-export type Role = "ADMIN" | "CAJA" | "DOMI";
+export type Role = "ADMIN" | "CAJA" | "DOMI" | "MESERO";
 
 export type ApiError = {
   timestamp?: string;
@@ -37,6 +37,49 @@ export type Venta = {
   condicionPago?: "CONTADO" | "FIADO";
   saldoPendiente?: number | null;
   clienteId?: number | null;
+  /** CAJA (incluye domicilios) o MESERO. */
+  canalVenta?: CanalVenta;
+  /** Solo ventas de mesero: PENDIENTE hasta que la caja confirma el dinero. */
+  estadoEntregaCaja?: EstadoEntregaCaja | null;
+  /** Username de quien registró la venta. */
+  usuario?: string | null;
+};
+
+export type CanalVenta = "CAJA" | "MESERO";
+export type EstadoEntregaCaja = "PENDIENTE" | "ENTREGADO";
+
+/** Venta de mesero con lo que la caja debe recibir (efectivo) o verificar (transferencia). */
+export type VentaMesero = {
+  id: number;
+  fecha: string;
+  total: number;
+  formaPago: Venta["formaPago"];
+  pagoEfectivo: number;
+  pagoTransferencia: number;
+  estado: Venta["estado"];
+  estadoEntregaCaja: EstadoEntregaCaja | null;
+  paraLlevar: boolean | null;
+};
+
+export type MeseroPendientes = {
+  usuario: string;
+  cantidadVentas: number;
+  totalEfectivo: number;
+  totalTransferencia: number;
+  ventas: VentaMesero[];
+};
+
+export type ConfirmacionEntrega = {
+  confirmadas: number;
+  totalEfectivo: number;
+  totalTransferencia: number;
+};
+
+export type MisPedidos = {
+  efectivoPorEntregar: number;
+  transferenciaPorVerificar: number;
+  ventasPorConfirmar: number;
+  ventas: VentaMesero[];
 };
 
 export type VentaDetalleItem = {
@@ -152,7 +195,7 @@ export type Categoria = {
 export type Usuario = {
   id: number;
   username: string;
-  rol: "ADMIN" | "CAJA" | "DOMI" | string;
+  rol: "ADMIN" | "CAJA" | "DOMI" | "MESERO" | string;
   activo: boolean;
 };
 

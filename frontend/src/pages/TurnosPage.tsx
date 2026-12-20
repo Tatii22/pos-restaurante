@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { Printer, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Printer, UserCheck, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
 import { ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
@@ -508,6 +508,16 @@ export function TurnosPage() {
                 message={getErrorMessageExcept(confirmarCierreM.error, ["observacionCierre"])}
               />
             )}
+            {confirmarCierreM.isError &&
+              getErrorMessageExcept(confirmarCierreM.error, ["observacionCierre"]).includes("Pendientes por confirmar") && (
+                <Link
+                  to="/meseros"
+                  className="btn-soft mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2"
+                >
+                  <UserCheck size={18} />
+                  Ir a confirmar ventas de meseros
+                </Link>
+              )}
 
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button

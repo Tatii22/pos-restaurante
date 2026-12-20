@@ -20,7 +20,10 @@ import type {
   ClienteSearch,
   AbonoFiado,
   Venta,
-  VentaDetalle
+  VentaDetalle,
+  MeseroPendientes,
+  ConfirmacionEntrega,
+  MisPedidos
 } from "../types";
 
 export const posApi = {
@@ -90,6 +93,19 @@ export const posApi = {
     pagoTransferencia?: number;
   }) => {
     const { data } = await http.put<Venta>(`/api/v1/ventas/${id}/fiado`, payload);
+    return data;
+  },
+  // Meseros: la caja confirma efectivo entregado y transferencias verificadas
+  getMeserosPendientes: async () => {
+    const { data } = await http.get<MeseroPendientes[]>("/api/v1/ventas/meseros/pendientes");
+    return data;
+  },
+  confirmarVentasMesero: async (payload: { ventaIds: number[] } | { usuario: string }) => {
+    const { data } = await http.post<ConfirmacionEntrega>("/api/v1/ventas/meseros/confirmar", payload);
+    return data;
+  },
+  getMisPedidos: async () => {
+    const { data } = await http.get<MisPedidos>("/api/v1/ventas/mis-pedidos");
     return data;
   },
   // NUEVOS (preferidos)

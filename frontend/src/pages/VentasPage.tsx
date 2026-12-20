@@ -26,11 +26,13 @@ export function VentasPage() {
   const { role } = useAuthStore();
   const { isActivo, setTurno } = useTurnoStore();
   const esDomi = role === "DOMI";
+  // El mesero vende como la caja (salón o para llevar), sin fiado ni descuento
+  const esMesero = role === "MESERO";
   const qc = useQueryClient();
   const turnoActivoDomiQ = useQuery({
     queryKey: ["turno-activo-domi-ventas", role],
     queryFn: () => posApi.getTurnoActivo(),
-    enabled: esDomi,
+    enabled: esDomi || esMesero,
     retry: false
   });
   const bloqueado = role === "CAJA" ? !isActivo() : !turnoActivoDomiQ.data;
@@ -73,7 +75,9 @@ export function VentasPage() {
     retry: false
   });
 
-  const { modoFiado, selectedCliente, salirModoFiado, setSelectedCliente } = useFiadoStore();
+  const fiadoStore = useFiadoStore();
+  const { selectedCliente, salirModoFiado, setSelectedCliente } = fiadoStore;
+  const modoFiado = fiadoStore.modoFiado && !esMesero;
 
   const createSale = useMutation({
     // Nota sobre fechas en BD: Las columnas DATETIME(6) almacenan microsegundos (hasta 6 decimales).
@@ -97,6 +101,7 @@ export function VentasPage() {
       qc.invalidateQueries({ queryKey: ["catalogo-alertas-caja"] });
       qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
       qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
+      qc.invalidateQueries({ queryKey: ["mis-pedidos"] });
       qc.refetchQueries({ queryKey: ["catalogo-hoy"], type: "active" });
       qc.refetchQueries({ queryKey: ["inventario-ventas"], type: "active" });
       if (wasFiado) {
@@ -351,9 +356,11 @@ export function VentasPage() {
         <CarritoLista cart={cart} onRemove={removeItem} onObservacionChange={cambiarObservacion} />
 
         <div className="mt-3 border-t border-pos-border pt-3">
-          <button className="btn-ghost w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado || esDomi}>
-            Descuento: {descuento}%
-          </button>
+          {!esMesero && (
+            <button className="btn-ghost w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado || esDomi}>
+              Descuento: {descuento}%
+            </button>
+          )}
           <div className="mt-2 text-sm text-pos-muted">
             <p>Items: {totalItems}</p>
             <p>Piezas: {totalPieces}</p>
@@ -426,6 +433,11 @@ export function VentasPage() {
           {esDomi && (
             <p className="text-xs text-pos-muted">
               Para domicilio debes completar telefono, direccion y valor de domicilio.
+            </p>
+          )}
+          {esMesero && (
+            <p className="text-xs text-pos-muted">
+              La caja debe confirmar el efectivo que entregues y las transferencias recibidas.
             </p>
           )}
         </div>

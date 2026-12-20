@@ -109,6 +109,7 @@ export function HistorialVentasPage() {
       await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
       await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
       await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
+      await qc.invalidateQueries({ queryKey: ["meseros-pendientes"] });
       posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
       setConfirmAnularId(null);
       setMotivoAnulacion("");

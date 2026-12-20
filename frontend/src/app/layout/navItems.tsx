@@ -1,4 +1,4 @@
-import { Boxes, HandCoins, History, LayoutDashboard, Settings, ShoppingCart, Truck, Users, Wallet } from "lucide-react";
+import { Boxes, ClipboardList, HandCoins, History, LayoutDashboard, Settings, ShoppingCart, Truck, UserCheck, Users, Wallet } from "lucide-react";
 import type { Role } from "../../shared/types";
 
 export type MenuItem = {
@@ -11,7 +11,9 @@ export type MenuItem = {
 /** Opciones de navegación y los roles que las ven (deben coincidir con router.tsx). */
 export const items: MenuItem[] = [
   { to: "/dashboard", label: "Dashboard", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },
-  { to: "/ventas", label: "Ventas", roles: ["CAJA", "DOMI"], icon: <ShoppingCart size={16} /> },
+  { to: "/ventas", label: "Ventas", roles: ["CAJA", "DOMI", "MESERO"], icon: <ShoppingCart size={16} /> },
+  { to: "/mis-pedidos", label: "Mis pedidos", roles: ["MESERO"], icon: <ClipboardList size={16} /> },
+  { to: "/meseros", label: "Meseros", roles: ["CAJA"], icon: <UserCheck size={16} /> },
   { to: "/historial", label: "Historial", roles: ["CAJA"], icon: <History size={16} /> },
   { to: "/domicilios", label: "Domicilios", roles: ["CAJA", "DOMI"], icon: <Truck size={16} /> },
   { to: "/gastos", label: "Gastos", roles: ["CAJA", "ADMIN"], icon: <Wallet size={16} /> },
