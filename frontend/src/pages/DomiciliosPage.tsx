@@ -200,6 +200,7 @@ export function DomiciliosPage() {
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
       setConvertToFiado(null);
+      setConfirmFiado(null);
     }
   });
 
