@@ -1,24 +1,59 @@
-import type { AccionCobro } from "./useCobro";
+import { Plus } from "lucide-react";
+import type { BotonAgregar, BotonFinalizar } from "./useCobro";
 
-type Props = {
-  accion: AccionCobro;
+type PropsFinalizar = {
+  boton: BotonFinalizar;
   onClick: () => void;
   guardando: boolean;
-  /** Bloqueo externo (p. ej. datos de domicilio inválidos o fiado sin cliente). */
+  /** Bloqueo externo (p. ej. datos de domicilio inválidos). */
   bloqueado?: boolean;
   className?: string;
 };
 
-/** Botón principal del cobro: su texto y efecto dependen del estado (ver useCobro). */
-export function BotonCobro({ accion, onClick, guardando, bloqueado = false, className = "" }: Props) {
+/** "Finalizar venta" / "Confirmar fiado": el único .btn-primary del cobro. */
+export function BotonCobro({ boton, onClick, guardando, bloqueado = false, className = "" }: PropsFinalizar) {
+  const ayudaId = "cobro-ayuda-finalizar";
+  return (
+    <div className={className}>
+      <button
+        type="button"
+        className="btn-primary min-h-12 w-full whitespace-nowrap px-4 text-base font-semibold"
+        onClick={onClick}
+        disabled={guardando || bloqueado || !boton.habilitado}
+        aria-describedby={boton.ayuda ? ayudaId : undefined}
+      >
+        {guardando ? "Guardando…" : boton.etiqueta}
+      </button>
+      {boton.ayuda && (
+        <p id={ayudaId} className="mt-1 text-center text-xs font-semibold tabular-nums text-pos-warning">
+          {boton.ayuda}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "Agregar efectivo · $X" / "Pago completo": siempre visible, estilo suave. */
+export function BotonAgregarPago({
+  boton,
+  onClick,
+  guardando,
+  className = ""
+}: {
+  boton: BotonAgregar;
+  onClick: () => void;
+  guardando: boolean;
+  className?: string;
+}) {
   return (
     <button
       type="button"
-      className={`btn-primary min-h-12 whitespace-nowrap px-4 text-base font-semibold tabular-nums ${className}`}
+      className={`btn-soft inline-flex min-h-11 w-full items-center justify-center gap-2 whitespace-nowrap px-3 font-semibold tabular-nums text-pos-forest ${className}`}
       onClick={onClick}
-      disabled={guardando || bloqueado || accion.tipo === "FALTA"}
+      disabled={guardando || !boton.habilitado}
     >
-      {guardando ? "Guardando…" : accion.etiqueta}
+      <Plus size={18} aria-hidden="true" />
+      {boton.etiqueta}
     </button>
   );
 }

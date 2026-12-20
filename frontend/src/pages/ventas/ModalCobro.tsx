@@ -3,7 +3,7 @@ import { ChevronLeft, X } from "lucide-react";
 import { ErrorState } from "../../shared/EstadosVista";
 import { getErrorMessageExcept, money } from "../../shared/utils";
 import type { Cliente } from "../../types";
-import { BotonCobro } from "./BotonCobro";
+import { BotonAgregarPago, BotonCobro } from "./BotonCobro";
 import { PanelPago } from "./PanelPago";
 import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos } from "./ResumenCobro";
 import type { CartItem } from "./tipos";
@@ -132,7 +132,10 @@ export function ModalCobro({
         </div>
 
         <div className="border-t border-pos-border bg-pos-card px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <BotonCobro accion={cobro.accion} onClick={cobro.ejecutar} guardando={guardando} bloqueado={bloqueado} className="w-full" />
+          <div className="space-y-2">
+            <BotonAgregarPago boton={cobro.agregar} onClick={cobro.agregarPago} guardando={guardando} />
+            <BotonCobro boton={cobro.finalizar} onClick={cobro.finalizarVenta} guardando={guardando} bloqueado={bloqueado} />
+          </div>
         </div>
       </div>
     );
@@ -180,13 +183,13 @@ export function ModalCobro({
             </dl>
             <FranjaVueltos vueltos={cobro.vueltos} />
             {avisos}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 items-start gap-2">
               <button type="button" className="btn-ghost min-h-12" onClick={onClose} disabled={guardando}>
                 Cancelar
               </button>
               <BotonCobro
-                accion={cobro.accion}
-                onClick={cobro.ejecutar}
+                boton={cobro.finalizar}
+                onClick={cobro.finalizarVenta}
                 guardando={guardando}
                 bloqueado={bloqueado}
                 className="col-span-2"

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { TecladoMonto } from "../../shared/TecladoMonto";
 import { formatCurrencyInput, money } from "../../shared/utils";
+import { BotonAgregarPago } from "./BotonCobro";
 import { ETIQUETA_METODO, IconoMetodo } from "./ResumenCobro";
 import type { EstadoCobro, MetodoPago } from "./useCobro";
 
@@ -70,7 +71,7 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              cobro.ejecutar();
+              cobro.enter();
             }
           }}
           disabled={disabled}
@@ -113,6 +114,9 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
           <TecladoMonto onTecla={cobro.tecla} mostrarLimpiar={false} disabled={disabled} className="" />
         </div>
       )}
+
+      {/* Escritorio: debajo del teclado. En móvil va en la barra fija. */}
+      {conTeclado && <BotonAgregarPago boton={cobro.agregar} onClick={cobro.agregarPago} guardando={disabled} />}
     </div>
   );
 }

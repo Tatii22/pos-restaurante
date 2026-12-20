@@ -5,17 +5,14 @@ import { money, montosRapidos } from "../../shared/utils";
 export type MetodoPago = "EFECTIVO" | "TRANSFERENCIA";
 export type PagoRegistrado = { metodo: MetodoPago; monto: number };
 
-export type AccionCobro =
-  /** Agrega el monto escrito y registra la venta en un solo toque. */
-  | { tipo: "COBRAR"; etiqueta: string }
-  /** Agrega el monto escrito (no alcanza) y precarga lo que falta. */
-  | { tipo: "AGREGAR"; etiqueta: string }
-  /** Ya no falta nada y no hay monto escrito: registra la venta. */
-  | { tipo: "FINALIZAR"; etiqueta: string }
-  /** Venta fiada (solo CAJA): registra con lo abonado, aunque quede saldo. */
-  | { tipo: "FIADO"; etiqueta: string }
-  /** Falta dinero y no hay monto escrito. */
-  | { tipo: "FALTA"; etiqueta: string };
+/** Botón "Agregar …" (.btn-soft): siempre visible; habilitado solo con monto y saldo pendiente. */
+export type BotonAgregar = { etiqueta: string; habilitado: boolean };
+
+/**
+ * Botón "Finalizar venta" / "Confirmar fiado" (.btn-primary). Fuera de fiado solo se
+ * habilita si no queda saldo, contando el monto escrito (un toque: escribe y finaliza).
+ */
+export type BotonFinalizar = { etiqueta: string; habilitado: boolean; ayuda: string | null };
 
 const MAX_DIGITOS = 9;
 
@@ -124,37 +121,51 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   }
 
   const metodoTexto = metodo === "EFECTIVO" ? "efectivo" : "transferencia";
-  const accion: AccionCobro = modoFiado
-    ? { tipo: "FIADO", etiqueta: "Confirmar fiado" }
-    : monto > 0 && monto >= pendiente
-      ? {
-          tipo: "COBRAR",
-          etiqueta: vueltosConMonto > 0 ? `Cobrar · vueltos ${money.format(vueltosConMonto)}` : `Cobrar ${money.format(pendiente)}`
-        }
-      : monto > 0
-        ? { tipo: "AGREGAR", etiqueta: `Agregar ${metodoTexto} · ${money.format(monto)}` }
-        : pendiente === 0
-          ? { tipo: "FINALIZAR", etiqueta: "Finalizar venta" }
-          : { tipo: "FALTA", etiqueta: `Faltan ${money.format(pendiente)}` };
+  // Lo que faltaría si el monto escrito se agregara ahora
+  const pendienteConMonto = Math.max(0, total - recibido - monto);
 
-  // Con un monto que alcanza, los vueltos se ven antes de cobrar ("$50.000" → vueltos $15.000)
-  const vueltosVista = accion.tipo === "COBRAR" ? vueltosConMonto : vueltos;
+  const agregar: BotonAgregar =
+    pendiente === 0
+      ? { etiqueta: "Pago completo", habilitado: false }
+      : { etiqueta: `Agregar ${metodoTexto} · ${money.format(monto)}`, habilitado: monto > 0 };
 
-  /** Botón principal (y Enter en el campo de monto). */
-  function ejecutar() {
-    if (accion.tipo === "FALTA") return;
+  /** Regla de negocio: fuera de fiado no se registra una venta con saldo pendiente. */
+  const puedeFinalizar = modoFiado || pendienteConMonto === 0;
+  const finalizar: BotonFinalizar = modoFiado
+    ? { etiqueta: "Confirmar fiado", habilitado: true, ayuda: null }
+    : {
+        etiqueta: "Finalizar venta",
+        habilitado: puedeFinalizar,
+        ayuda: puedeFinalizar ? null : `Falta ${money.format(pendienteConMonto)} por pagar`
+      };
+
+  // Con un monto que alcanza, los vueltos se ven antes de finalizar ("$50.000" → vueltos $15.000)
+  const vueltosVista = Math.max(vueltos, pendiente > 0 && monto >= pendiente ? vueltosConMonto : 0);
+
+  /** Agrega el monto escrito a la lista y precarga lo que falta. */
+  function agregarPago() {
+    if (!agregar.habilitado) return;
     const lista = agregarALista(pagos, metodo, monto);
-    if (accion.tipo === "AGREGAR") {
-      setPagos(lista);
-      const recibidoLista = lista.reduce((s, p) => s + p.monto, 0);
-      precargar(Math.max(0, total - recibidoLista));
-      setAvisoRecorte(null);
-      return;
-    }
-    // COBRAR, FINALIZAR y FIADO: lo escrito cuenta como pago y se registra la venta
+    setPagos(lista);
+    const recibidoLista = lista.reduce((s, p) => s + p.monto, 0);
+    precargar(modoFiado ? 0 : Math.max(0, total - recibidoLista));
+    setAvisoRecorte(null);
+  }
+
+  /** Registra la venta; el monto escrito cuenta como pago (un toque). */
+  function finalizarVenta() {
+    if (!puedeFinalizar) return;
+    const lista = agregarALista(pagos, metodo, monto);
     setPagos(lista);
     precargar(0);
     finalizarCon(lista);
+  }
+
+  /** Enter en el campo de monto: finaliza si ya alcanza; si no, agrega el pago. */
+  function enter() {
+    if (!modoFiado && puedeFinalizar) finalizarVenta();
+    else if (agregar.habilitado) agregarPago();
+    else if (modoFiado) finalizarVenta();
   }
 
   return {
@@ -175,8 +186,11 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
     pendiente,
     vueltos: vueltosVista,
     rapidos,
-    accion,
-    ejecutar
+    agregar,
+    finalizar,
+    agregarPago,
+    finalizarVenta,
+    enter
   };
 }
 
