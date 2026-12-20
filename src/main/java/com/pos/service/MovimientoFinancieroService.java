@@ -75,10 +75,14 @@ public class MovimientoFinancieroService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarGastoAdmin(GastoAdmin gasto) {
-        LocalDateTime fecha = gasto.getFecha().atStartOfDay();
-        registrar(fecha, MovimientoFinancieroTipo.GASTO_ADMIN, MedioFinanciero.EFECTIVO, gasto.getMontoEfectivo(), -1,
+        // Usar LocalDateTime.now() en lugar de atStartOfDay() para que el movimiento
+        // quede con la hora exacta del registro. Esto permite que decorarMetricasCierre
+        // use la hora de apertura del turno como filtro sin perder gastos admin
+        // ni duplicarlos entre dos turnos del mismo día.
+        LocalDateTime fechaMovimiento = LocalDateTime.now();
+        registrar(fechaMovimiento, MovimientoFinancieroTipo.GASTO_ADMIN, MedioFinanciero.EFECTIVO, gasto.getMontoEfectivo(), -1,
                 null, null, null, null, gasto, gasto.getUsuario(), "Gasto administrativo efectivo");
-        registrar(fecha, MovimientoFinancieroTipo.GASTO_ADMIN, MedioFinanciero.TRANSFERENCIA, gasto.getMontoTransferencia(), -1,
+        registrar(fechaMovimiento, MovimientoFinancieroTipo.GASTO_ADMIN, MedioFinanciero.TRANSFERENCIA, gasto.getMontoTransferencia(), -1,
                 null, null, null, null, gasto, gasto.getUsuario(), "Gasto administrativo transferencia");
     }
 

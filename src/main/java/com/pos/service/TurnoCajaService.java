@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -43,18 +44,23 @@ public class TurnoCajaService {
     // ─────────────────────────────────────────────────────────────────
 
     @Transactional
-    public synchronized TurnoCaja abrirTurno(BigDecimal montoInicial, String username) {
+    public TurnoCaja abrirTurno(BigDecimal montoInicial, String username) {
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new BadRequestException("Usuario no existe"));
 
         if (!usuario.getRol().getNombre().equals("CAJA")) {
             throw new BadRequestException("Solo un usuario CAJA puede abrir turno");
         }
-        if (turnoCajaRepository.existsByEstado(EstadoTurno.ABIERTO)) {
-            throw new BadRequestException("Ya existe un turno activo");
-        }
         if (montoInicial == null || montoInicial.compareTo(BigDecimal.ZERO) < 0) {
             throw new BadRequestException("El monto inicial no puede ser negativo");
+        }
+
+        // Lock pesimista antes de verificar existencia — previene doble apertura
+        // incluso con múltiples instancias del backend (synchronized no alcanza).
+        Optional<TurnoCaja> activo = turnoCajaRepository
+                .findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO));
+        if (activo.isPresent()) {
+            throw new BadRequestException("Ya existe un turno activo");
         }
 
         TurnoCaja turno = TurnoCaja.builder()
@@ -326,11 +332,10 @@ public class TurnoCajaService {
         BigDecimal recaudoBruto = recaudoEfe.add(recaudoTransf);
         BigDecimal gastosCaja = gastosEfe.add(gastosTransf);
 
-        // Para gastos admin: usar inicio del día de apertura, no la hora exacta.
-        // Los movimientos GASTO_ADMIN se guardan con atStartOfDay(), entonces
-        // un gasto del mismo día pero antes de la apertura quedaría fuera si
-        // usáramos turno.getFechaApertura() directo.
-        LocalDateTime desdeDateTime = turno.getFechaApertura().toLocalDate().atStartOfDay();
+        // Usar la hora exacta de apertura como inicio del filtro.
+        // Los movimientos GASTO_ADMIN ahora se guardan con LocalDateTime.now(),
+        // así que la hora exacta evita duplicar gastos entre dos turnos del mismo día.
+        LocalDateTime desdeDateTime = turno.getFechaApertura();
         LocalDateTime hastaDateTime = turno.getFechaCierre() != null
                 ? turno.getFechaCierre()
                 : LocalDateTime.now();
