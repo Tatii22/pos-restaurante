@@ -46,6 +46,10 @@ Variables opcionales:
 - `CORS_ALLOWED_ORIGINS` (default: `http://localhost:5173`)
 
 ### `application-local.yaml`
+Los `application*.yaml` no se versionan. Para un entorno nuevo:
+```bash
+cp src/main/resources/application-local.yaml.example src/main/resources/application-local.yaml
+```
 Configuracion local de ejemplo:
 - MySQL en `localhost:3309/restaurante_db`
 - `ddl-auto: update`
@@ -121,10 +125,13 @@ Salida en `frontend/dist/`.
 ./mvnw clean test
 ```
 
-Pruebas actuales:
+Pruebas actuales (`src/test/java/com/pos/integration`):
 - `AuthFlowIntegrationTest`
 - `ProductionSecurityIntegrationTest`
 - `VentaDomicilioFlowIntegrationTest`
+- `VentaLocalPaymentIntegrationTest`
+- `TurnoCatalogoInventarioIntegrationTest`
+- `GastoSerializationIntegrationTest`
 - `PosBackendApplicationTests`
 
 ## CI (GitHub Actions)

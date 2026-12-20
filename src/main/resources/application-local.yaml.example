@@ -1,0 +1,24 @@
+# Copia este archivo como application-local.yaml (ignorado por git) y ajusta los valores.
+spring:
+  datasource:
+    url: jdbc:mysql://localhost:3306/restaurante_db?createDatabaseIfNotExist=true&serverTimezone=UTC
+    username: root
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+app:
+  jwt:
+    # Base64 de al menos 32 bytes. Genera uno con: openssl rand -base64 48
+    secret: CAMBIA_ESTE_VALOR_POR_UN_SECRETO_BASE64
+    expiration-ms: 36000000
+  cors:
+    allowed-origins: http://localhost:5173,http://localhost:3000
+    allowed-origin-patterns: http://192.168.*:*,http://10.*:*,http://172.*:*
+  bootstrap:
+    default-admin:
+      enabled: true
+      username: admin1
+      password: admin1
