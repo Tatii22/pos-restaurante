@@ -16,7 +16,7 @@ public record GastoAdminCreateDTO(
         @Size(max = 500, message = "La descripción no puede superar 500 caracteres")
         String descripcion,
 
-        @NotNull(message = "El monto total es obligatorio")
+        /** Opcional (legacy): solo se usa si efectivo y transferencia vienen en cero. */
         @PositiveOrZero(message = "El monto total no puede ser negativo")
         BigDecimal monto,
 
