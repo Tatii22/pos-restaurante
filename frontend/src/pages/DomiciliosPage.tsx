@@ -87,11 +87,6 @@ export function DomiciliosPage() {
     return Number(normalized || "0");
   }
 
-  function isValidFiadoPhone(value: string): boolean {
-    const digits = value.replace(/[^\d]/g, "");
-    return digits.length >= 7 && digits.length <= 15;
-  }
-
   function cleanDigits(value: string, maxLen = 10): string {
     return value.replace(/[^\d]/g, "").slice(0, maxLen);
   }

@@ -41,7 +41,6 @@ export const posApi = {
     return data;
   },
   crearVenta: async (payload: unknown) => {
-    console.log("[DEBUG] crearVenta payload:", JSON.stringify(payload, null, 2));
     const { data } = await http.post<Venta>("/api/v1/ventas", payload);
     return data;
   },

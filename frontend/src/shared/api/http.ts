@@ -32,11 +32,6 @@ http.interceptors.response.use(
       return Promise.reject(error);
     }
 
-    if (error.response?.status === 400) {
-      console.error("[API 400 ERROR] Status:", error.response.status);
-      console.error("[API 400 ERROR] Data:", error.response.data);
-    }
-    
     if (error.response?.data) {
       return Promise.reject(error.response.data);
     }

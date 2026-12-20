@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BsCake2, BsCupHot, BsCupStraw, BsGrid, BsTrash, BsXLg } from "react-icons/bs";
 import { posApi } from "../shared/api/posApi";
-import { ClienteSearch, useClienteAutocomplete } from "../shared/ClienteSearch";
+import { useClienteAutocomplete } from "../shared/ClienteSearch";
 import { formatCurrencyInput, getErrorMessage, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
@@ -83,10 +83,8 @@ function categoryCardIcon(name: string): JSX.Element {
 // ─────────────────────────────────────────────────────────────────────────────
 function FiadoClienteSelector({
   onSelect,
-  onWarn,
 }: {
   onSelect: (cliente: Cliente) => void;
-  onWarn: (msg: string) => void;
 }) {
   const [tab, setTab] = useState<"buscar" | "nuevo">("buscar");
 
@@ -305,7 +303,7 @@ export function VentasPage() {
     retry: false
   });
 
-  const { modoFiado, selectedCliente, activarModoFiado, salirModoFiado, setSelectedCliente } = useFiadoStore();
+  const { modoFiado, selectedCliente, salirModoFiado, setSelectedCliente } = useFiadoStore();
 
   const createSale = useMutation({
     // Nota sobre fechas en BD: Las columnas DATETIME(6) almacenan microsegundos (hasta 6 decimales).
@@ -579,10 +577,8 @@ export function VentasPage() {
   }
 
 function buildSalePayload(transferValue: number, cashValue: number) {
-    const esFiadoConPago = modoFiado && !!selectedCliente && (transferValue > 0 || cashValue > 0);
     const esFiadoSinPago = modoFiado && !!selectedCliente && transferValue === 0 && cashValue === 0;
     const formaPago = esFiadoSinPago ? "FIADO" : resolveFormaPagoFrom(transferValue, cashValue);
-    const saldoPendienteVenta = esFiadoSinPago ? total : Math.max(0, total - (cashValue + transferValue));
     
     const payload: Record<string, unknown> = {
       tipoVenta: (esDomi ? "DOMICILIO" : "LOCAL") as "LOCAL" | "DOMICILIO",
@@ -653,7 +649,6 @@ function buildSalePayload(transferValue: number, cashValue: number) {
       try {
         await createSale.mutateAsync(buildSalePayload(transfer, cash));
       } catch (err: any) {
-        console.error("Error al registrar venta fiada:", err);
         setValidationWarns([getErrorMessage(err)]);
       }
       return;
@@ -970,7 +965,6 @@ function buildSalePayload(transferValue: number, cashValue: number) {
                 // ── Selector de cliente: buscar existente O crear nuevo ─
                 <FiadoClienteSelector
                   onSelect={(c) => setSelectedCliente(c)}
-                  onWarn={(msg) => setValidationWarns([msg])}
                 />
               )}
             </div>

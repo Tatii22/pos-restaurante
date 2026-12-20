@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HandCoins, Plus, Search, X } from "lucide-react";
+import { Plus, Search, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { formatCurrencyInput, getErrorMessage, money, parseCurrencyInput } from "../shared/utils";
 import type { Cliente, ClienteDetalle, AbonoFiado } from "../types";

@@ -156,12 +156,6 @@ export type Usuario = {
   activo: boolean;
 };
 
-export type UsuarioCreado = {
-  id: number;
-  username: string;
-  rol: "ADMIN" | "CAJA" | "DOMI" | string;
-};
-
 export type TipoGasto = {
   id: number;
   nombre: string;

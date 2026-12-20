@@ -8,7 +8,6 @@ import {
   Settings,
   ShoppingCart,
   Truck,
-  UserCircle,
   Users,
   Wallet,
   X
@@ -51,7 +50,7 @@ export function MainLayout() {
   const queryClient = useQueryClient();
   const { token, role, username, setAuth, clearAuth } = useAuthStore();
   const { turno, setTurno, clearTurno } = useTurnoStore();
-  const { activarModoFiado, salirModoFiado } = useFiadoStore();
+  const { activarModoFiado } = useFiadoStore();
   const [showAlerts, setShowAlerts] = useState(false);
   const [showFiadosMenu, setShowFiadosMenu] = useState(false);
   const [showPagoDeuda, setShowPagoDeuda] = useState(false);
@@ -170,7 +169,7 @@ export function MainLayout() {
       );
       return { prevArranque, prevVentas };
     },
-    onSuccess: (updated, variables) => {
+    onSuccess: (updated) => {
       queryClient.setQueryData(["inventario-arranque-caja", role], (current: typeof inventarioQ.data) =>
         (current || []).map((item) => (item.id === updated.id ? updated : item))
       );
@@ -341,8 +340,6 @@ export function MainLayout() {
     "hidden items-center justify-center gap-1 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-100 md:inline-flex";
   const isDomiMobileNav = resolvedRole === "DOMI";
   const totalAbono = parseCurrencyInput(abonoEfectivo) + parseCurrencyInput(abonoTransferencia);
-  const deudaActual = clienteDetalleQ.data?.deudaTotal ?? 0;
-  const restanteDeuda = Math.max(0, deudaActual - totalAbono);
 
   function pushDebtCalcValue(token: string) {
     const update = (curr: string) => {
@@ -356,21 +353,6 @@ export function MainLayout() {
     } else {
       setAbonoEfectivo((prev) => update(prev));
     }
-  }
-
-  function resetPagoDeudaState() {
-    setShowPagoDeuda(false);
-    setSelectedClienteId(null);
-    setAbonoEfectivo("0");
-    setAbonoTransferencia("0");
-    setAbonoObservacion("");
-    setActiveDebtField("EFECTIVO");
-  }
-
-  function openFiadoMode() {
-    activarModoFiado();
-    setShowFiadosMenu(false);
-    navigate("/ventas");
   }
 
   return (
