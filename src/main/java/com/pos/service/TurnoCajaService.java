@@ -40,6 +40,7 @@ public class TurnoCajaService {
     private final MenuDiarioService menuDiarioService;
     private final ImpresoraTtermicaService impresoraTtermicaService;
     private final VentaMeseroService meseros;
+    private final MeseroTemporalService meserosTemporales;
 
     // ─────────────────────────────────────────────────────────────────
     // APERTURA
@@ -200,6 +201,9 @@ public class TurnoCajaService {
 
         TurnoCaja guardado = turnoCajaRepository.save(turno);
         decorarMetricasCierre(guardado);
+
+        // Los meseros del día pierden el acceso con el cierre (su JWT deja de valer)
+        meserosTemporales.desactivarTemporalesDelTurno(guardado, usuario);
 
         auditService.record(
                 "TURNO_CERRADO", "TurnoCaja", guardado.getId(), usuario, guardado, obsFinal,

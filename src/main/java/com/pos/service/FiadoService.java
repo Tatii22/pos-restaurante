@@ -150,7 +150,9 @@ public class FiadoService {
                             v.getCondicionPago(), v.getSaldoPendiente(),
                             v.getCliente() != null ? v.getCliente().getId() : null,
                             v.getCanalVenta(), v.getEstadoEntregaCaja(),
-                            com.pos.mapper.VentaMapper.username(v));
+                            com.pos.mapper.VentaMapper.username(v),
+                            com.pos.mapper.VentaMapper.nombreUsuario(v),
+                            com.pos.mapper.VentaMapper.usuarioTemporal(v));
                 })
                 .toList();
 

@@ -35,6 +35,9 @@ public record VentaDetalleResponseDTO(
         List<VentaItemResponseDTO> detalles,
         CanalVenta canalVenta,
         EstadoEntregaCaja estadoEntregaCaja,
-        String usuario
+        String usuario,
+        /** Nombre para mostrar de quien registró la venta (mesero temporal: el que puso la caja). */
+        String usuarioNombre,
+        Boolean usuarioTemporal
 ) {
 }

@@ -55,6 +55,11 @@ public class VentaImpresionService {
         ventaPreview.setFecha(LocalDateTime.now());
         ventaPreview.setClienteNombre(dto.clienteNombre());
         ventaPreview.setParaLlevar(Boolean.TRUE.equals(dto.paraLlevar()));
+        if ("MESERO".equals(rol)) {
+            // La comanda previa también indica qué mesero tomó el pedido
+            ventaPreview.setUsuario(usuario);
+            ventaPreview.setCanalVenta(com.pos.entity.CanalVenta.MESERO);
+        }
 
         List<VentaDetalle> detalles = new ArrayList<>();
         for (VentaDetalleCreateDTO d : dto.detalles()) {

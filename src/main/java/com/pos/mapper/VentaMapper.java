@@ -19,4 +19,19 @@ public final class VentaMapper {
         }
         return venta.getUsuario().getUsername();
     }
+
+    /** Nombre para mostrar de quien registró la venta (mismas reglas que {@link #username}). */
+    public static String nombreUsuario(Venta venta) {
+        if (venta == null || venta.getUsuario() == null || !Hibernate.isInitialized(venta.getUsuario())) {
+            return null;
+        }
+        return venta.getUsuario().nombreParaMostrar();
+    }
+
+    public static Boolean usuarioTemporal(Venta venta) {
+        if (venta == null || venta.getUsuario() == null || !Hibernate.isInitialized(venta.getUsuario())) {
+            return null;
+        }
+        return venta.getUsuario().esTemporal();
+    }
 }

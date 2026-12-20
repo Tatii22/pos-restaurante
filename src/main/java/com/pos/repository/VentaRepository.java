@@ -193,4 +193,16 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             @Param("turno") TurnoCaja turno,
             @Param("username") String username
     );
+
+    /** [usuarioId, cantidad] de ventas de mesero sin confirmar en el turno. */
+    @Query("""
+        select v.usuario.id, count(v)
+        from Venta v
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+        group by v.usuario.id
+    """)
+    List<Object[]> contarPendientesMeseroPorUsuario(@Param("turno") TurnoCaja turno);
 }

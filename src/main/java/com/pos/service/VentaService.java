@@ -110,7 +110,9 @@ public class VentaService {
                                 .toList(),
                 venta.getCanalVenta(),
                 venta.getEstadoEntregaCaja(),
-                VentaMapper.username(venta));
+                VentaMapper.username(venta),
+                VentaMapper.nombreUsuario(venta),
+                VentaMapper.usuarioTemporal(venta));
     }
 
     public com.pos.dto.venta.VentaResponseDTO construirRespuesta(Venta venta) {
@@ -143,7 +145,9 @@ public class VentaService {
                 venta.getCliente() != null ? venta.getCliente().getId() : null,
                 venta.getCanalVenta(),
                 venta.getEstadoEntregaCaja(),
-                VentaMapper.username(venta));
+                VentaMapper.username(venta),
+                VentaMapper.nombreUsuario(venta),
+                VentaMapper.usuarioTemporal(venta));
     }
 
     public Page<Venta> listarOperativas(

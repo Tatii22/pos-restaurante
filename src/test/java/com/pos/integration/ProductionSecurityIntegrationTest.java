@@ -32,9 +32,9 @@ class ProductionSecurityIntegrationTest {
     @Test
     void swaggerYApiDocsNoDebenEstarDisponiblesEnProd() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
 
         mockMvc.perform(get("/swagger-ui/index.html"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

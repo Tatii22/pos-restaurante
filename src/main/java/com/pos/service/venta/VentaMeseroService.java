@@ -136,7 +136,7 @@ public class VentaMeseroService {
             return Optional.empty();
         }
         String detalle = pendientes.stream()
-                .map(p -> p.usuario() + " (" + p.cantidadVentas()
+                .map(p -> p.nombre() + (p.temporal() ? " (temporal)" : "") + " (" + p.cantidadVentas()
                         + (p.cantidadVentas() == 1 ? " venta: " : " ventas: ")
                         + formatear(p.totalEfectivo()) + " efectivo, "
                         + formatear(p.totalTransferencia()) + " transferencia)")
@@ -205,13 +205,18 @@ public class VentaMeseroService {
         Map<Long, VentaPagoDetalle> pagos = pagosPorVenta(ventas);
 
         Map<String, List<VentaMeseroItemDTO>> porMesero = new LinkedHashMap<>();
+        Map<String, Usuario> meseros = new LinkedHashMap<>();
         for (Venta venta : ventas) {
-            porMesero.computeIfAbsent(venta.getUsuario().getUsername(), k -> new ArrayList<>())
+            String username = venta.getUsuario().getUsername();
+            meseros.putIfAbsent(username, venta.getUsuario());
+            porMesero.computeIfAbsent(username, k -> new ArrayList<>())
                     .add(aItem(venta, pagos.get(venta.getId())));
         }
         return porMesero.entrySet().stream()
                 .map(e -> new MeseroPendientesDTO(
                         e.getKey(),
+                        meseros.get(e.getKey()).nombreParaMostrar(),
+                        meseros.get(e.getKey()).esTemporal(),
                         e.getValue().size(),
                         sumar(e.getValue(), VentaMeseroItemDTO::pagoEfectivo),
                         sumar(e.getValue(), VentaMeseroItemDTO::pagoTransferencia),
