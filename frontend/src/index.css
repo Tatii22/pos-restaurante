@@ -14,7 +14,7 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center rounded-xl px-4 py-2 text-sm font-medium transition;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-mint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
@@ -29,7 +29,43 @@
     @apply btn border border-pos-border bg-white text-pos-text hover:bg-pos-bg;
   }
 
+  .btn-danger {
+    @apply btn bg-pos-danger text-white hover:opacity-90;
+  }
+
   .input {
-    @apply w-full rounded-xl border border-pos-border bg-white px-3 py-2 text-sm outline-none focus:border-pos-mint;
+    @apply w-full rounded-xl border border-pos-border bg-white px-3 py-2 text-sm outline-none focus:border-pos-mint focus:ring-2 focus:ring-pos-mint/20 disabled:cursor-not-allowed disabled:bg-pos-bg;
+  }
+
+  .label {
+    @apply mb-1 block text-sm font-medium text-pos-text;
+  }
+
+  .field-error {
+    @apply mt-1 text-xs text-pos-danger;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium;
+  }
+
+  .badge-success {
+    @apply badge bg-pos-accentSoft text-pos-forest;
+  }
+
+  .badge-warning {
+    @apply badge bg-pos-warningSoft text-pos-warning;
+  }
+
+  .badge-danger {
+    @apply badge bg-pos-dangerSoft text-pos-danger;
+  }
+
+  .badge-info {
+    @apply badge bg-pos-infoSoft text-pos-info;
+  }
+
+  .badge-neutral {
+    @apply badge bg-pos-bg text-pos-muted;
   }
 }

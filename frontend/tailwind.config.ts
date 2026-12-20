@@ -14,7 +14,13 @@ export default {
           accent: "#3EB489",
           accentSoft: "#D8EDE4",
           forest: "#2A7B5E",
-          mint: "#3EB489"
+          mint: "#3EB489",
+          danger: "#DC2626",
+          dangerSoft: "#FDECEC",
+          warning: "#D97706",
+          warningSoft: "#FEF3E2",
+          info: "#2563EB",
+          infoSoft: "#E8F0FE"
         }
       },
       boxShadow: {
