@@ -19,12 +19,13 @@ Backend y frontend para un sistema POS de restaurante con control de ventas, tur
 - `ADMIN`: catálogo, usuarios, reportes, configuración.
 - `CAJA`: ventas en caja, turnos, gastos, fiados, despacho de domicilios y confirmación de las ventas de meseros.
 - `DOMI`: registra domicilios desde el celular.
-- `MESERO`: registra ventas en salón o para llevar desde el celular, de contado (efectivo, transferencia o mixto), sin fiado ni descuento. Cada venta queda **por confirmar** hasta que la caja confirma que recibió el efectivo y/o verificó la transferencia (página *Meseros*). El turno no se puede cerrar con ventas de mesero sin confirmar; si una transferencia no llegó, la caja anula la venta.
+- `MESERO`: registra ventas en salón o para llevar desde el celular, de contado (efectivo, transferencia o mixto), sin fiado ni descuento. Puede ser **fijo** (usuario y contraseña creados por el ADMIN) o **temporal**: la caja lo agrega durante el turno con solo su nombre, el sistema le da un PIN de 4 dígitos y entra con «Soy mesero» en el login. Los temporales se desactivan al cerrar el turno; 5 PIN incorrectos bloquean el acceso 5 minutos (la caja puede generar un PIN nuevo). Cada venta queda **por confirmar** hasta que la caja confirma que recibió el efectivo y/o verificó la transferencia (página *Meseros*). El turno no se puede cerrar con ventas de mesero sin confirmar; si una transferencia no llegó, la caja anula la venta.
 
 ## API y seguridad
 - Prefijo global API: `/api/v1` (ver `WebApiConfig`)
 - Login publico: `POST /api/v1/auth/login`
-- Resto de endpoints: autenticados con token Bearer JWT
+- Login de meseros temporales (públicos): `GET /api/v1/auth/meseros-turno` y `POST /api/v1/auth/login-mesero`
+- Resto de endpoints: autenticados con token Bearer JWT (sin sesión válida → 401; sin permiso → 403)
 - Swagger/OpenAPI:
   - No prod: habilitado
   - Prod: bloqueado y deshabilitado
@@ -139,6 +140,7 @@ Pruebas actuales (`src/test/java/com/pos/integration`):
 - `VentaFiadoIntegrationTest`
 - `VentaAnulacionIntegrationTest`
 - `VentaMeseroIntegrationTest`
+- `MeseroTemporalIntegrationTest`
 - `VentaImpresionDespuesDelCommitIntegrationTest`
 - `TurnoCatalogoInventarioIntegrationTest`
 - `GastoSerializationIntegrationTest`
