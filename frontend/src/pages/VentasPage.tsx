@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, getErrorMessageExcept, money, numeroPedido, parseCurrencyInput } from "../shared/utils";
+import { getErrorMessage, getErrorMessageExcept, money, numeroPedido, parseCurrencyInput, resolverFormaPago } from "../shared/utils";
 import { ErrorState } from "../shared/EstadosVista";
-import { aplicarTeclaMonto } from "../shared/TecladoMonto";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useFiadoStore } from "../shared/store/fiadoStore";
@@ -15,7 +14,7 @@ import { ModalCobro } from "./ventas/ModalCobro";
 import { ModalDescuento } from "./ventas/ModalDescuento";
 import { ModoFiadoPanel } from "./ventas/ModoFiadoPanel";
 import { ProductGrid } from "./ventas/ProductGrid";
-import type { CampoPago, ViewProduct } from "./ventas/tipos";
+import type { ViewProduct } from "./ventas/tipos";
 import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 import { useCarrito } from "./ventas/useCarrito";
 import { useDatosClienteVenta } from "./ventas/useDatosClienteVenta";
@@ -23,7 +22,7 @@ import { useDatosClienteVenta } from "./ventas/useDatosClienteVenta";
 const CAMPOS_VENTA_VISIBLES = ["clienteNombre", "telefono", "direccion", "valorDomicilio"];
 
 export function VentasPage() {
-  const { role } = useAuthStore();
+  const { role, token, username } = useAuthStore();
   const { isActivo, setTurno } = useTurnoStore();
   const esDomi = role === "DOMI";
   // El mesero vende como la caja (salón o para llevar), sin fiado ni descuento
@@ -36,6 +35,9 @@ export function VentasPage() {
     retry: false
   });
   const bloqueado = role === "CAJA" ? !isActivo() : !turnoActivoDomiQ.data;
+  // Misma consulta que el layout (comparte caché): nombre para mostrar de quien cobra
+  const sesionQ = useQuery({ queryKey: ["auth-me-layout", token], queryFn: () => posApi.me(), enabled: !!token, retry: false });
+  const usuarioCobro = sesionQ.data?.nombre || username || "";
 
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
@@ -45,9 +47,6 @@ export function VentasPage() {
   // Número real del último pedido registrado (el del historial), para el aviso de venta exitosa
   const [ultimoPedido, setUltimoPedido] = useState<string | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
-  const [transferAmount, setTransferAmount] = useState("0");
-  const [cashAmount, setCashAmount] = useState("0");
-  const [activeCalcField, setActiveCalcField] = useState<CampoPago>("EFECTIVO");
   const [checkoutMode, setCheckoutMode] = useState<"SALON" | "LLEVAR">("SALON");
 
   const successToast = useAvisoTemporal(false, 2200);
@@ -92,8 +91,6 @@ export function VentasPage() {
       setDescuentoInput("0");
       datos.resetTrasVenta();
       setShowPayModal(false);
-      setTransferAmount("0");
-      setCashAmount("0");
       setCheckoutMode("SALON");
       successToast.mostrar(true);
       qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
@@ -200,21 +197,9 @@ export function VentasPage() {
     return messages;
   }
 
-  const transfer = parseCurrencyInput(transferAmount);
-  const cash = parseCurrencyInput(cashAmount);
-  const paid = transfer + cash;
-  const remaining = Math.max(0, total - paid);
-  const change = Math.max(0, paid - total);
-
-  function resolveFormaPagoFrom(transferValue: number, cashValue: number): "EFECTIVO" | "TRANSFERENCIA" | "FIADO" {
-    if (transferValue > 0 && cashValue === 0) return "TRANSFERENCIA";
-    if (cashValue > 0 && transferValue === 0) return "EFECTIVO";
-    return cashValue >= transferValue ? "EFECTIVO" : "TRANSFERENCIA";
-  }
-
   function buildSalePayload(transferValue: number, cashValue: number) {
     const esFiadoSinPago = modoFiado && !!selectedCliente && transferValue === 0 && cashValue === 0;
-    const formaPago = esFiadoSinPago ? "FIADO" : resolveFormaPagoFrom(transferValue, cashValue);
+    const formaPago = esFiadoSinPago ? "FIADO" : resolverFormaPago(cashValue, transferValue);
 
     const payload: Record<string, unknown> = {
       tipoVenta: (esDomi ? "DOMICILIO" : "LOCAL") as "LOCAL" | "DOMICILIO",
@@ -238,54 +223,22 @@ export function VentasPage() {
     return payload;
   }
 
-  function pushCalcValue(token: string) {
-    if (activeCalcField === "TRANSFERENCIA") {
-      setTransferAmount((prev) => aplicarTeclaMonto(prev, token));
-    } else {
-      setCashAmount((prev) => aplicarTeclaMonto(prev, token));
-    }
-  }
-
-  async function setExactPayment() {
-    const remainingNow = Math.max(0, total - (parseCurrencyInput(transferAmount) + parseCurrencyInput(cashAmount)));
-    const transferNow = parseCurrencyInput(transferAmount);
-    const cashNow = parseCurrencyInput(cashAmount);
+  /** Lo llama el modal de cobro con el efectivo recibido (incluye vueltos) y la transferencia. */
+  function finalizarCobro(efectivo: number, transferencia: number) {
     if (bloqueado || cart.length === 0 || createSale.isPending) return;
-
-    let transferFinal = transferNow;
-    let cashFinal = cashNow;
-
-    if (remainingNow > 0) {
-      if (activeCalcField === "TRANSFERENCIA") {
-        transferFinal = transferNow + remainingNow;
-        setTransferAmount(String(transferFinal));
-      } else {
-        cashFinal = cashNow + remainingNow;
-        setCashAmount(String(cashFinal));
-      }
-    }
-
-    await createSale.mutateAsync(buildSalePayload(transferFinal, cashFinal));
-  }
-
-  async function registerSale() {
-    if (bloqueado || cart.length === 0) return;
-
     if (modoFiado) {
       if (!selectedCliente) {
         setValidationWarns(["Debes seleccionar un cliente para registrar una venta fiada"]);
         return;
       }
-      try {
-        await createSale.mutateAsync(buildSalePayload(transfer, cash));
-      } catch (err: any) {
-        setValidationWarns([getErrorMessage(err)]);
-      }
+      createSale.mutate(buildSalePayload(transferencia, efectivo), {
+        onError: (err) => setValidationWarns([getErrorMessage(err)])
+      });
       return;
     }
-
-    if (remaining > 0) return;
-    await createSale.mutateAsync(buildSalePayload(transfer, cash));
+    // Fuera de fiado no se registra con saldo pendiente
+    if (efectivo + transferencia < total) return;
+    createSale.mutate(buildSalePayload(transferencia, efectivo));
   }
 
   async function startCajaCheckout(mode: "SALON" | "LLEVAR") {
@@ -301,8 +254,8 @@ export function VentasPage() {
       paraLlevar: mode === "LLEVAR",
       detalles: cart.map((i) => ({ productoId: i.id, cantidad: i.cantidad, observacion: i.observacion }))
     });
+    createSale.reset();
     setShowPayModal(true);
-    setActiveCalcField("EFECTIVO");
   }
 
   const showInventarioError = inventarioQ.isError && role === "CAJA";
@@ -405,8 +358,8 @@ export function VentasPage() {
                   setValidationWarns(["Agrega al menos un producto al pedido"]);
                   return;
                 }
+                createSale.reset();
                 setShowPayModal(true);
-                setActiveCalcField("EFECTIVO");
               }}
               title={!selectedCliente ? "Selecciona un cliente para continuar" : ""}
             >
@@ -467,27 +420,18 @@ export function VentasPage() {
 
       {showPayModal && (
         <ModalCobro
+          total={total}
+          cart={cart}
+          descuentoValor={subtotal - total}
+          usuario={usuarioCobro}
           modoFiado={modoFiado}
           selectedCliente={selectedCliente}
           esDomi={esDomi}
           datosDomicilioValidos={datosDomicilioValidos}
-          total={total}
-          paid={paid}
-          remaining={remaining}
-          change={change}
-          activeCalcField={activeCalcField}
-          setActiveCalcField={setActiveCalcField}
-          transferAmount={transferAmount}
-          setTransferAmount={setTransferAmount}
-          cashAmount={cashAmount}
-          setCashAmount={setCashAmount}
-          pushCalcValue={pushCalcValue}
-          setExactPayment={setExactPayment}
-          registerSale={registerSale}
-          onClose={() => setShowPayModal(false)}
           guardando={createSale.isPending}
-          huboError={createSale.isError}
-          error={createSale.error}
+          error={createSale.isError ? createSale.error : null}
+          onClose={() => setShowPayModal(false)}
+          onFinalizar={finalizarCobro}
         />
       )}
     </div>

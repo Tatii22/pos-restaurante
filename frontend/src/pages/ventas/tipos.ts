@@ -13,8 +13,6 @@ export type ViewProduct = {
   stockMinimo?: number;
 };
 
-export type CampoPago = "TRANSFERENCIA" | "EFECTIVO";
-
 export function cleanText(value: string, maxLen: number): string {
   return value.slice(0, maxLen);
 }

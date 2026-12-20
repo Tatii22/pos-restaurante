@@ -1,3 +1,4 @@
+import { Delete } from "lucide-react";
 import { money } from "./utils";
 
 const TECLAS = ["7", "8", "9", "4", "5", "6", "1", "2", "3", "000", "0", "<"];
@@ -11,28 +12,51 @@ export function aplicarTeclaMonto(actual: string, tecla: string): string {
 }
 
 type Props = {
-  /** Monto que falta por pagar; se muestra en el botón "Pagar exacto". */
-  faltante: number;
-  onPagarExacto: () => void;
-  pagarExactoDisabled?: boolean;
   onTecla: (tecla: string) => void;
+  /** Si se pasa, muestra arriba el botón "Pagar exacto (faltante)". */
+  faltante?: number;
+  onPagarExacto?: () => void;
+  pagarExactoDisabled?: boolean;
+  /** Muestra la fila "Limpiar" debajo (por defecto sí). */
+  mostrarLimpiar?: boolean;
+  disabled?: boolean;
+  className?: string;
 };
 
 /** Teclado numérico de los modales de cobro (ventas y domicilios). */
-export function TecladoMonto({ faltante, onPagarExacto, pagarExactoDisabled, onTecla }: Props) {
+export function TecladoMonto({
+  onTecla,
+  faltante,
+  onPagarExacto,
+  pagarExactoDisabled,
+  mostrarLimpiar = true,
+  disabled,
+  className = "mt-3"
+}: Props) {
   return (
-    <div className="mt-3 grid grid-cols-3 gap-2">
-      <button className="btn-soft col-span-3" onClick={onPagarExacto} disabled={pagarExactoDisabled}>
-        Pagar exacto ({money.format(faltante)})
-      </button>
+    <div className={`grid grid-cols-3 gap-2 ${className}`}>
+      {onPagarExacto && (
+        <button className="btn-soft col-span-3" onClick={onPagarExacto} disabled={pagarExactoDisabled || disabled}>
+          Pagar exacto ({money.format(faltante ?? 0)})
+        </button>
+      )}
       {TECLAS.map((k) => (
-        <button key={k} className="btn-ghost" onClick={() => onTecla(k)}>
-          {k}
+        <button
+          key={k}
+          type="button"
+          className="btn-ghost inline-flex min-h-12 items-center justify-center text-lg font-semibold tabular-nums"
+          onClick={() => onTecla(k)}
+          disabled={disabled}
+          aria-label={k === "<" ? "Borrar" : undefined}
+        >
+          {k === "<" ? <Delete size={18} /> : k}
         </button>
       ))}
-      <button className="btn-ghost col-span-3" onClick={() => onTecla("C")}>
-        Limpiar
-      </button>
+      {mostrarLimpiar && (
+        <button className="btn-ghost col-span-3" onClick={() => onTecla("C")} disabled={disabled}>
+          Limpiar
+        </button>
+      )}
     </div>
   );
 }

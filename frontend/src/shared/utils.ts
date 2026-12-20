@@ -124,3 +124,35 @@ export function handleCurrencyInput(
 export function numeroPedido(venta: { numeroEnTurno?: number | null }): string {
   return venta.numeroEnTurno != null ? String(venta.numeroEnTurno) : "-";
 }
+
+const ESCALONES_BILLETES = [5000, 10000, 20000, 50000, 100000];
+
+/**
+ * Los 3 montos redondos siguientes por encima de lo pendiente, para cobrar en efectivo
+ * con un toque (el "Exacto" va aparte). Para cada escalón (5.000, 10.000, 20.000, 50.000,
+ * 100.000) toma su siguiente múltiplo estrictamente mayor y se queda con los 3 menores.
+ *
+ * Casos:
+ *   montosRapidos(35000)  → [40000, 50000, 100000]
+ *   montosRapidos(12000)  → [15000, 20000, 50000]
+ *   montosRapidos(40000)  → [45000, 50000, 60000]
+ *   montosRapidos(48000)  → [50000, 60000, 100000]
+ *   montosRapidos(1500)   → [5000, 10000, 20000]
+ *   montosRapidos(150000) → [155000, 160000, 200000]
+ *   montosRapidos(0)      → []
+ */
+export function montosRapidos(pendiente: number): number[] {
+  if (!(pendiente > 0)) return [];
+  const candidatos = ESCALONES_BILLETES.map((paso) => (Math.floor(pendiente / paso) + 1) * paso);
+  return Array.from(new Set(candidatos)).sort((a, b) => a - b).slice(0, 3);
+}
+
+/**
+ * Forma de pago declarada al backend según los montos (el backend detecta el mixto).
+ * Solo transferencia → TRANSFERENCIA; solo efectivo → EFECTIVO; mixto → el mayor (empate: EFECTIVO).
+ */
+export function resolverFormaPago(efectivo: number, transferencia: number): "EFECTIVO" | "TRANSFERENCIA" {
+  if (transferencia > 0 && efectivo === 0) return "TRANSFERENCIA";
+  if (efectivo > 0 && transferencia === 0) return "EFECTIVO";
+  return efectivo >= transferencia ? "EFECTIVO" : "TRANSFERENCIA";
+}
