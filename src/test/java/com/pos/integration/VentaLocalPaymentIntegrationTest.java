@@ -186,4 +186,90 @@ class VentaLocalPaymentIntegrationTest {
                 .andExpect(jsonPath("$.esperado").value(100000))
                 .andExpect(jsonPath("$.faltante").value(0));
     }
+
+    @Test
+    void pagoMixtoRegistraAmbosMediosYSumaAlTurno() throws Exception {
+        var result = mockMvc.perform(post("/api/v1/ventas")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tipoVenta": "LOCAL",
+                                  "formaPago": "EFECTIVO",
+                                  "pagoEfectivo": 5000,
+                                  "pagoTransferencia": 7000,
+                                  "detalles": [ { "productoId": %d, "cantidad": 1 } ]
+                                }
+                                """.formatted(productoId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(12000))
+                .andExpect(jsonPath("$.pagoEfectivo").value(5000))
+                .andExpect(jsonPath("$.pagoTransferencia").value(7000))
+                // Con pago mixto la forma de pago es la del medio con mayor monto
+                .andExpect(jsonPath("$.formaPago").value("TRANSFERENCIA"))
+                .andReturn();
+
+        Number ventaIdRaw = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.id");
+        var pago = ventaPagoDetalleRepository.findById(ventaIdRaw.longValue()).orElseThrow();
+        assertThat(pago.getPagoEfectivo()).isEqualByComparingTo("5000");
+        assertThat(pago.getPagoTransferencia()).isEqualByComparingTo("7000");
+        assertThat(pago.getCambioEfectivo()).isEqualByComparingTo("0");
+        assertThat(turnoCajaRepository.findAll().stream()
+                .filter(t -> t.getEstado() == EstadoTurno.ABIERTO)
+                .findFirst().orElseThrow().getTotalVentas())
+                .isEqualByComparingTo("12000");
+    }
+
+    @Test
+    void cajaPuedeAplicarDescuentoPorcentual() throws Exception {
+        mockMvc.perform(post("/api/v1/ventas")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tipoVenta": "LOCAL",
+                                  "formaPago": "EFECTIVO",
+                                  "descuentoPorcentaje": 10,
+                                  "pagoEfectivo": 10800,
+                                  "pagoTransferencia": 0,
+                                  "detalles": [ { "productoId": %d, "cantidad": 1 } ]
+                                }
+                                """.formatted(productoId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.descuentoPorcentaje").value(10))
+                .andExpect(jsonPath("$.descuentoValor").value(1200))
+                .andExpect(jsonPath("$.total").value(10800))
+                .andExpect(jsonPath("$.pagoEfectivo").value(10800));
+    }
+
+    @Test
+    void soloCajaPuedeAplicarDescuentos() throws Exception {
+        Rol rolDomi = rolRepository.findByNombre("DOMI")
+                .orElseGet(() -> rolRepository.save(Rol.builder().nombre("DOMI").build()));
+        String usernameDomi = "domi_" + UUID.randomUUID().toString().substring(0, 8);
+        usuarioRepository.save(Usuario.builder()
+                .username(usernameDomi)
+                .password("123")
+                .rol(rolDomi)
+                .activo(true)
+                .build());
+
+        mockMvc.perform(post("/api/v1/ventas")
+                        .with(user(usernameDomi).roles("DOMI"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tipoVenta": "DOMICILIO",
+                                  "formaPago": "EFECTIVO",
+                                  "clienteNombre": "Juan Perez",
+                                  "telefono": "3001234567",
+                                  "direccion": "Calle 123 # 45-67",
+                                  "descuentoPorcentaje": 10,
+                                  "detalles": [ { "productoId": %d, "cantidad": 1 } ]
+                                }
+                                """.formatted(productoId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("BAD_REQUEST"))
+                .andExpect(jsonPath("$.message").value("Solo CAJA puede aplicar descuentos"));
+    }
 }
