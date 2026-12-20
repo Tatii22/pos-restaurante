@@ -97,7 +97,7 @@ class TurnoCatalogoInventarioIntegrationTest {
     }
 
     @Test
-    void abrirTurnoNoDebeBorrarInventarioInicialNiOcultarMenuEnVentas() throws Exception {
+    void abrirTurnoDebeReiniciarInventarioYPermitirCargarMenuParaVentas() throws Exception {
         mockMvc.perform(post("/api/v1/menu-diario")
                         .with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk());
@@ -105,10 +105,8 @@ class TurnoCatalogoInventarioIntegrationTest {
         mockMvc.perform(post("/api/v1/inventario-diario")
                         .with(user(usernameCaja).roles("CAJA"))
                         .param("productoId", String.valueOf(productoMenuId))
-                        .param("stockInicial", "12"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.stockInicial").value(12))
-                .andExpect(jsonPath("$.stockActual").value(12));
+                        .param("stockInicial", "5"))
+                .andExpect(status().isOk());
 
         mockMvc.perform(post("/api/v1/turnos/abrir")
                         .with(user(usernameCaja).roles("CAJA"))
@@ -119,6 +117,20 @@ class TurnoCatalogoInventarioIntegrationTest {
                                 }
                                 """))
                 .andExpect(status().isOk());
+
+        // Cada turno nuevo arranca con el menu del dia vacio para que la caja lo configure.
+        mockMvc.perform(get("/api/v1/inventario-diario")
+                        .with(user(usernameCaja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(post("/api/v1/inventario-diario")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .param("productoId", String.valueOf(productoMenuId))
+                        .param("stockInicial", "12"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stockInicial").value(12))
+                .andExpect(jsonPath("$.stockActual").value(12));
 
         mockMvc.perform(get("/api/v1/inventario-diario")
                         .with(user(usernameCaja).roles("CAJA")))
@@ -158,6 +170,7 @@ class TurnoCatalogoInventarioIntegrationTest {
                 .montoInicial(new BigDecimal("100000.00"))
                 .totalVentas(BigDecimal.ZERO)
                 .totalGastos(BigDecimal.ZERO)
+                .numeroTurno(1)
                 .estado(EstadoTurno.ABIERTO)
                 .usuario(caja)
                 .build());

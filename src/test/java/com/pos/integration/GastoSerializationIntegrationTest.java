@@ -112,6 +112,7 @@ class GastoSerializationIntegrationTest {
                 .montoInicial(BigDecimal.valueOf(100000))
                 .totalVentas(BigDecimal.ZERO)
                 .totalGastos(BigDecimal.ZERO)
+                .numeroTurno(1)
                 .estado(EstadoTurno.ABIERTO)
                 .usuario(cajaUsuario)
                 .build());

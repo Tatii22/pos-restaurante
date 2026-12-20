@@ -108,6 +108,7 @@ class VentaDomicilioFlowIntegrationTest {
                 .montoInicial(new BigDecimal("100000.00"))
                 .totalVentas(BigDecimal.ZERO)
                 .totalGastos(BigDecimal.ZERO)
+                .numeroTurno(1)
                 .estado(EstadoTurno.ABIERTO)
                 .usuario(caja)
                 .build());
