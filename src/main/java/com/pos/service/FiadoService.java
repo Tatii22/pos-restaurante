@@ -460,11 +460,12 @@ public class FiadoService {
     }
 
     private FormaPago resolverFormaPago(BigDecimal montoEfectivo, BigDecimal montoTransferencia) {
-        if (montoTransferencia.compareTo(BigDecimal.ZERO) > 0
-                && montoEfectivo.compareTo(BigDecimal.ZERO) == 0) {
-            return FormaPago.TRANSFERENCIA;
+        boolean hayTransferencia = montoTransferencia.compareTo(BigDecimal.ZERO) > 0;
+        boolean hayEfectivo = montoEfectivo.compareTo(BigDecimal.ZERO) > 0;
+        if (hayTransferencia && hayEfectivo) {
+            return FormaPago.MIXTO;
         }
-        return FormaPago.EFECTIVO;
+        return hayTransferencia ? FormaPago.TRANSFERENCIA : FormaPago.EFECTIVO;
     }
 
     // ─────────────────────────────────────────────────────────────────

@@ -29,7 +29,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 @Service
 public class ReporteRentabilidadService {
@@ -63,27 +62,19 @@ public class ReporteRentabilidadService {
         LocalDateTime inicio = fechaInicio.atStartOfDay();
         LocalDateTime fin = fechaFin.atTime(23, 59, 59);
 
-        // Filtra por fecha de APERTURA, igual que listarPorRango en TurnoCajaService.
-        // Criterio unificado: un turno pertenece al período en que inició, no en que cerró.
+        // Ventas y gastos: criterio unificado con ReporteVentaService (fecha del movimiento,
+        // turno abierto o cerrado). Los turnos cerrados solo se usan para los descuadres,
+        // que se asignan al período en que el turno inició.
         List<TurnoCaja> turnosCerrados = turnoCajaRepository
                 .findByEstadoAndFechaAperturaBetween(EstadoTurno.CERRADO, inicio, fin);
-
-        Set<Long> cerradosIds = turnosCerrados.stream()
-                .map(TurnoCaja::getId)
-                .collect(java.util.stream.Collectors.toSet());
 
         List<Venta> ventas = ventaRepository.findByFechaBetweenAndEstadoIn(
                 inicio,
                 fin,
                 List.of(EstadoVenta.DESPACHADA)
-        ).stream()
-                .filter(v -> v.getTurno() != null && cerradosIds.contains(v.getTurno().getId()))
-                .toList();
+        );
 
-        List<GastoCaja> gastosCaja = gastoCajaRepository.findByFechaBetween(inicio, fin)
-                .stream()
-                .filter(g -> g.getTurno() != null && cerradosIds.contains(g.getTurno().getId()))
-                .toList();
+        List<GastoCaja> gastosCaja = gastoCajaRepository.findByFechaBetween(inicio, fin);
 
         List<GastoAdmin> gastosAdmin = gastoAdminRepository.findByFechaBetween(fechaInicio, fechaFin);
 
@@ -103,9 +94,9 @@ public class ReporteRentabilidadService {
             }
         }
 
-        BigDecimal totalGastosEfectivo = calculosFinancierosService.sumarGastosTotal(turnosCerrados, MedioFinanciero.EFECTIVO)
+        BigDecimal totalGastosEfectivo = calculosFinancierosService.sumarGastosCajaPeriodo(inicio, fin, MedioFinanciero.EFECTIVO)
                 .add(calculosFinancierosService.sumarGastosAdminPeriodo(inicio, fin, MedioFinanciero.EFECTIVO));
-        BigDecimal totalGastosTransferencia = calculosFinancierosService.sumarGastosTotal(turnosCerrados, MedioFinanciero.TRANSFERENCIA)
+        BigDecimal totalGastosTransferencia = calculosFinancierosService.sumarGastosCajaPeriodo(inicio, fin, MedioFinanciero.TRANSFERENCIA)
                 .add(calculosFinancierosService.sumarGastosAdminPeriodo(inicio, fin, MedioFinanciero.TRANSFERENCIA));
         BigDecimal totalGastos = totalGastosEfectivo.add(totalGastosTransferencia);
 

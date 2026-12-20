@@ -34,9 +34,7 @@ public class VentaPagoCalculoService {
         if (tieneEfectivo && !tieneTransferencia)
             return FormaPago.EFECTIVO;
         if (tieneEfectivo && tieneTransferencia)
-            return transferencia.compareTo(efectivo) >= 0
-                    ? FormaPago.TRANSFERENCIA
-                    : FormaPago.EFECTIVO;
+            return FormaPago.MIXTO;
 
         return formaPagoDeclarada != null ? formaPagoDeclarada : FormaPago.EFECTIVO;
     }

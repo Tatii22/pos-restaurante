@@ -34,7 +34,7 @@ export type Venta = {
   descuentoPorcentaje: number | null;
   descuentoValor: number | null;
   total: number;
-  formaPago: "EFECTIVO" | "TRANSFERENCIA" | "FIADO";
+  formaPago: "EFECTIVO" | "TRANSFERENCIA" | "MIXTO" | "FIADO";
   pagoEfectivo?: number | null;
   pagoTransferencia?: number | null;
   condicionPago?: "CONTADO" | "FIADO";

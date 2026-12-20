@@ -94,6 +94,12 @@ public class CalculosFinancierosService {
         return total;
     }
 
+    /** Gastos de caja por fecha del movimiento, con turno abierto o cerrado. */
+    public BigDecimal sumarGastosCajaPeriodo(LocalDateTime inicio, LocalDateTime fin, MedioFinanciero medio) {
+        BigDecimal neto = repository.sumarNetoPorPeriodoMedioTipos(inicio, fin, medio, TIPOS_GASTO_CAJA);
+        return neto.negate();
+    }
+
     public BigDecimal sumarGastosAdminPeriodo(LocalDateTime inicio, LocalDateTime fin, MedioFinanciero medio) {
         BigDecimal neto = repository.sumarNetoPorPeriodoMedioTipos(inicio, fin, medio, TIPOS_GASTO_ADMIN);
         return neto.negate();

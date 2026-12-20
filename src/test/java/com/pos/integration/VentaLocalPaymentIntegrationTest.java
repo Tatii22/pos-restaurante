@@ -205,8 +205,8 @@ class VentaLocalPaymentIntegrationTest {
                 .andExpect(jsonPath("$.total").value(12000))
                 .andExpect(jsonPath("$.pagoEfectivo").value(5000))
                 .andExpect(jsonPath("$.pagoTransferencia").value(7000))
-                // Con pago mixto la forma de pago es la del medio con mayor monto
-                .andExpect(jsonPath("$.formaPago").value("TRANSFERENCIA"))
+                // Efectivo y transferencia > 0: la forma de pago es MIXTO
+                .andExpect(jsonPath("$.formaPago").value("MIXTO"))
                 .andReturn();
 
         Number ventaIdRaw = com.jayway.jsonpath.JsonPath.read(result.getResponse().getContentAsString(), "$.id");

@@ -143,10 +143,11 @@ public class VentaFiadoService {
         BigDecimal efectivoAplicado = pagoAplicado.efectivoAplicado();
         BigDecimal transferenciaAplicada = pagoAplicado.transferenciaAplicada();
 
-        FormaPago formaPagoAbono = transferenciaAplicada.compareTo(BigDecimal.ZERO) > 0
-                && efectivoAplicado.compareTo(BigDecimal.ZERO) == 0
-                        ? FormaPago.TRANSFERENCIA
-                        : FormaPago.EFECTIVO;
+        boolean hayTransferencia = transferenciaAplicada.compareTo(BigDecimal.ZERO) > 0;
+        boolean hayEfectivo = efectivoAplicado.compareTo(BigDecimal.ZERO) > 0;
+        FormaPago formaPagoAbono = hayTransferencia && hayEfectivo ? FormaPago.MIXTO
+                : hayTransferencia ? FormaPago.TRANSFERENCIA
+                : FormaPago.EFECTIVO;
 
         abonoFiadoRepository.save(
                 AbonoFiado.builder()

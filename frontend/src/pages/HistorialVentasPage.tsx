@@ -35,6 +35,7 @@ function pagoLabel(venta: Pick<Venta, "formaPago" | "pagoEfectivo" | "pagoTransf
   if (pagoEfectivo > 0 && pagoTransferencia > 0) return "MIXTO";
   if (pagoTransferencia > 0) return "TRANSFERENCIA";
   if (pagoEfectivo > 0) return "EFECTIVO";
+  if (venta.formaPago === "MIXTO") return "MIXTO";
   return venta.formaPago === "TRANSFERENCIA" ? "TRANSFERENCIA" : "EFECTIVO";
 }
 

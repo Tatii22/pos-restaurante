@@ -12,6 +12,11 @@ import com.pos.dto.venta.VentaValorDomicilioDTO;
 import com.pos.dto.venta.VentaFiadoDTO;
 import com.pos.entity.Usuario;
 import com.pos.service.VentaService;
+import com.pos.service.venta.VentaAccesoService;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import java.util.List;
+import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -42,6 +47,7 @@ public class VentaController {
 
     private final VentaService ventaService;
     private final ActorResolver actorResolver;
+    private final VentaAccesoService ventaAcceso;
 
     /* ===================== REGISTRAR ===================== */
 
@@ -98,6 +104,10 @@ public class VentaController {
     @GetMapping("/{id}")
     @Operation(summary = "Obtener venta por id")
     public ResponseEntity<VentaDetalleResponseDTO> obtenerPorId(@PathVariable Long id) {
+        Usuario usuario = actorResolver.currentActorOrNull();
+        if (ventaAcceso.esDomi(usuario)) {
+            ventaAcceso.validarLectura(ventaService.obtenerPorId(id), usuario);
+        }
         return ResponseEntity.ok(ventaService.obtenerDetallePorId(id));
     }
 
@@ -124,6 +134,15 @@ public class VentaController {
             @Parameter(description = "Tamaño de página")
             @RequestParam(defaultValue = "20") int size
     ) {
+        if (ventaAcceso.esDomi(actorResolver.currentActorOrNull())) {
+            // El DOMI solo ve los domicilios del turno abierto, ignora los filtros que mande
+            Optional<Long> turnoDomi = ventaAcceso.turnoVisibleParaDomi();
+            if (turnoDomi.isEmpty()) {
+                return ResponseEntity.ok(new PageImpl<>(List.of(), PageRequest.of(Math.max(page, 0), Math.max(size, 1)), 0));
+            }
+            tipoVenta = TipoVenta.DOMICILIO;
+            turnoId = turnoDomi.get();
+        }
         Page<VentaResponseDTO> ventas = ventaService
                 .listarOperativas(estado, tipoVenta, turnoId, fechaInicio, fechaFin, clienteNombre, telefono, page, size)
                 .map(ventaService::construirRespuesta);
@@ -199,6 +218,7 @@ public class VentaController {
             @PathVariable Long id
     ) {
         Usuario usuario = actorActual();
+        ventaAcceso.validarLectura(ventaService.obtenerPorId(id), usuario);
 
         Venta venta = ventaService.reimprimirFactura(id, usuario);
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
