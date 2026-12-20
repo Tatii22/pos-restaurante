@@ -18,6 +18,7 @@ import com.pos.service.VentaPagoDetalleService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -38,6 +39,7 @@ public class VentaDomicilioService {
     private final AuditService auditService;
     private final VentaPagoCalculoService pagoCalculo;
     private final VentaImpresionService impresion;
+    private final ApplicationEventPublisher eventPublisher;
 
     @Transactional
     public Venta despacharVenta(Long ventaId, VentaDespachoDTO dto, Usuario usuario) {
@@ -112,8 +114,9 @@ public class VentaDomicilioService {
                 auditService.change("pagoTransferencia", null, pagoAplicado.transferenciaAplicada()));
 
         if (impresion.isFacturaAutoEnabled() && !esFiado) {
-            impresion.imprimirFacturaSeguro(ventaGuardada, pagoAplicado.efectivoAplicado(),
-                    pagoAplicado.transferenciaAplicada());
+            // Se imprime tras el commit (VentaImpresionListener) para no bloquear el turno con la impresora
+            eventPublisher.publishEvent(new VentaFacturaPendienteEvent(
+                    ventaGuardada.getId(), pagoAplicado.efectivoAplicado(), pagoAplicado.transferenciaAplicada()));
         }
 
         return ventaGuardada;

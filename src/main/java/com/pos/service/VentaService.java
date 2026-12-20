@@ -16,6 +16,7 @@ import com.pos.repository.VentaRepository;
 import com.pos.service.venta.PagoAplicado;
 import com.pos.service.venta.VentaAnulacionService;
 import com.pos.service.venta.VentaDomicilioService;
+import com.pos.service.venta.VentaFacturaPendienteEvent;
 import com.pos.service.venta.VentaFiadoService;
 import com.pos.service.venta.VentaImpresionService;
 import com.pos.service.venta.VentaInventarioService;
@@ -23,6 +24,7 @@ import com.pos.service.venta.VentaPagoCalculoService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
@@ -56,6 +58,7 @@ public class VentaService {
     private final VentaDomicilioService domicilios;
     private final VentaFiadoService fiados;
     private final VentaAnulacionService anulaciones;
+    private final ApplicationEventPublisher eventPublisher;
 
     public Venta obtenerPorId(Long ventaId) {
         return ventaRepository.findByIdWithDetalles(ventaId)
@@ -389,7 +392,9 @@ public class VentaService {
                 auditService.change("condicionPago", null, ventaGuardada.getCondicionPago()));
 
         if (ventaGuardada.getEstado() == EstadoVenta.DESPACHADA && impresion.isFacturaAutoEnabled()) {
-            impresion.imprimirFacturaSeguro(ventaGuardada, pagoAplicado.efectivoAplicado(), pagoAplicado.transferenciaAplicada());
+            // Se imprime tras el commit (VentaImpresionListener) para no bloquear el turno con la impresora
+            eventPublisher.publishEvent(new VentaFacturaPendienteEvent(
+                    ventaGuardada.getId(), pagoAplicado.efectivoAplicado(), pagoAplicado.transferenciaAplicada()));
         }
 
         return ventaGuardada;
