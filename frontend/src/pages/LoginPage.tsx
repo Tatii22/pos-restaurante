@@ -5,24 +5,29 @@ import { posApi } from "../shared/api/posApi";
 import { useAuthStore } from "../shared/store/authStore";
 import { getErrorMessageExcept, getFieldError, normalizeRole } from "../shared/utils";
 import { ErrorState, FieldError } from "../shared/EstadosVista";
+import { UserRound } from "lucide-react";
+import { LoginMesero } from "./login/LoginMesero";
 
 export function LoginPage() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [modoMesero, setModoMesero] = useState(false);
   const navigate = useNavigate();
   const { setAuth } = useAuthStore();
+
+  /** Con el token ya emitido: carga el perfil, guarda la sesión y entra. */
+  async function completarLogin(token: string) {
+    localStorage.setItem("pos_token", token);
+    const me = await posApi.me();
+    const role = normalizeRole(me.roles);
+    setAuth({ token, username: me.username, role });
+    navigate(role === "ADMIN" ? "/dashboard" : "/ventas", { replace: true });
+  }
 
   const mutation = useMutation({
     mutationFn: async () => {
       const login = await posApi.login(username, password);
-      localStorage.setItem("pos_token", login.token);
-      const me = await posApi.me();
-      return { token: login.token, me };
-    },
-    onSuccess: ({ token, me }) => {
-      const role = normalizeRole(me.roles);
-      setAuth({ token, username: me.username, role });
-      navigate(role === "ADMIN" ? "/dashboard" : "/ventas", { replace: true });
+      await completarLogin(login.token);
     }
   });
 
@@ -41,6 +46,12 @@ export function LoginPage() {
             <span className="text-pos-forest">POS</span>
           </h1>
         </div>
+        {modoMesero ? (
+          <div className="mt-4">
+            <LoginMesero onToken={completarLogin} onVolver={() => setModoMesero(false)} />
+          </div>
+        ) : (
+        <>
         <p className="mb-4 text-sm text-pos-muted">Inicia sesión con tu usuario</p>
         <form onSubmit={onSubmit} className="grid gap-3">
           <label className="label">
@@ -72,6 +83,17 @@ export function LoginPage() {
         </form>
         {mutation.isError && (
           <ErrorState className="mt-3" message={getErrorMessageExcept(mutation.error, ["username", "password"])} />
+        )}
+        <div className="mt-4 border-t border-pos-border pt-4">
+          <button
+            className="btn-soft inline-flex min-h-[48px] w-full items-center justify-center gap-2"
+            onClick={() => setModoMesero(true)}
+          >
+            <UserRound size={18} />
+            Soy mesero
+          </button>
+        </div>
+        </>
         )}
       </div>
     </div>

@@ -37,8 +37,9 @@ public class VentaImpresionService {
     private final AuditService auditService;
 
     public void imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
-        if (usuario == null || usuario.getRol() == null || !"CAJA".equals(usuario.getRol().getNombre())) {
-            throw new BadRequestException("Solo CAJA puede imprimir ticket de cocina previo");
+        String rol = usuario != null && usuario.getRol() != null ? usuario.getRol().getNombre() : null;
+        if (!"CAJA".equals(rol) && !"MESERO".equals(rol)) {
+            throw new BadRequestException("Solo CAJA o MESERO pueden imprimir el ticket de cocina previo");
         }
 
         if (!isCocinaAutoEnabled()) {
@@ -54,6 +55,11 @@ public class VentaImpresionService {
         ventaPreview.setFecha(LocalDateTime.now());
         ventaPreview.setClienteNombre(dto.clienteNombre());
         ventaPreview.setParaLlevar(Boolean.TRUE.equals(dto.paraLlevar()));
+        if ("MESERO".equals(rol)) {
+            // La comanda previa también indica qué mesero tomó el pedido
+            ventaPreview.setUsuario(usuario);
+            ventaPreview.setCanalVenta(com.pos.entity.CanalVenta.MESERO);
+        }
 
         List<VentaDetalle> detalles = new ArrayList<>();
         for (VentaDetalleCreateDTO d : dto.detalles()) {

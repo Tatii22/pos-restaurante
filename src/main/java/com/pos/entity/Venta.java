@@ -7,7 +7,8 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "ventas")
+@Table(name = "ventas", uniqueConstraints = @UniqueConstraint(
+        name = "uk_ventas_turno_numero", columnNames = {"turno_id", "numero_en_turno"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -92,5 +93,29 @@ public class Venta {
 
     @Column(nullable = false)
     private Boolean paraLlevar;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private CanalVenta canalVenta = CanalVenta.CAJA;
+
+    /** Solo ventas de mesero: PENDIENTE hasta que la caja confirma el dinero. Null en ventas de caja. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private EstadoEntregaCaja estadoEntregaCaja;
+
+    /**
+     * Número del pedido dentro del turno (1, 2, 3…), el mismo que ven la caja, el
+     * historial, el mesero y la comanda. Lo asigna registrarVenta con el turno bloqueado.
+     */
+    @Column(name = "numero_en_turno")
+    private Integer numeroEnTurno;
+
+    @PrePersist
+    void asignarCanalPorDefecto() {
+        if (canalVenta == null) {
+            canalVenta = CanalVenta.CAJA;
+        }
+    }
 
 }

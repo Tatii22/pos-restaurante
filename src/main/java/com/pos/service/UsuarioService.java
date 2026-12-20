@@ -10,6 +10,7 @@ import com.pos.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -25,6 +26,7 @@ public class UsuarioService {
 
     public UsuarioResponseDTO crearUsuario(UsuarioCreateDTO dto) {
         String username = dto.getUsername().trim();
+        validarUsernameNoReservado(username);
 
         if (usuarioRepository.findByUsername(username).isPresent()) {
             throw new BadRequestException("El usuario ya existe");
@@ -56,35 +58,28 @@ public class UsuarioService {
                 auditService.change("rol", null, rol.getNombre())
         );
 
-        return new UsuarioResponseDTO(
-                usuario.getId(),
-                usuario.getUsername(),
-                rol.getNombre(),
-                usuario.getActivo()
-        );
+        return UsuarioResponseDTO.de(usuario);
     }
     public Usuario obtenerPorUsername(String username) {
         return usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
     }
 
+    @Transactional(readOnly = true)
     public List<UsuarioResponseDTO> listarUsuarios() {
         return usuarioRepository.findAll()
                 .stream()
-                .map(u -> new UsuarioResponseDTO(
-                        u.getId(),
-                        u.getUsername(),
-                        u.getRol() != null && u.getRol().getNombre() != null ? u.getRol().getNombre() : "SIN_ROL",
-                        Boolean.TRUE.equals(u.getActivo())
-                ))
+                .map(UsuarioResponseDTO::de)
                 .toList();
     }
 
     public UsuarioResponseDTO actualizarUsuario(Long id, UsuarioUpdateDTO dto) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
+        validarNoTemporal(usuario);
 
         String nuevoUsername = dto.getUsername().trim();
+        validarUsernameNoReservado(nuevoUsername);
         usuarioRepository.findByUsername(nuevoUsername)
                 .filter(existente -> !existente.getId().equals(id))
                 .ifPresent(existente -> {
@@ -130,17 +125,13 @@ public class UsuarioService {
                 auditService.change("password", null, dto.getPassword() != null && !dto.getPassword().isBlank() ? "UPDATED" : "UNCHANGED")
         );
 
-        return new UsuarioResponseDTO(
-                usuario.getId(),
-                usuario.getUsername(),
-                usuario.getRol().getNombre(),
-                Boolean.TRUE.equals(usuario.getActivo())
-        );
+        return UsuarioResponseDTO.de(usuario);
     }
 
     public void eliminarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
+        validarNoTemporal(usuario);
         if (usuario.getRol() != null && "ADMIN".equals(usuario.getRol().getNombre())) {
             throw new BadRequestException("No se puede eliminar un usuario ADMIN");
         }
@@ -155,5 +146,19 @@ public class UsuarioService {
                 auditService.change("rol", usuario.getRol() != null ? usuario.getRol().getNombre() : null, null)
         );
         usuarioRepository.delete(usuario);
+    }
+
+    /** Los meseros temporales los crea y gestiona la caja (MeseroTemporalService). */
+    private void validarNoTemporal(Usuario usuario) {
+        if (usuario.esTemporal()) {
+            throw new BadRequestException("Los meseros temporales los gestiona la caja");
+        }
+    }
+
+    private void validarUsernameNoReservado(String username) {
+        if (username.toLowerCase().startsWith(MeseroTemporalService.PREFIJO_USERNAME)) {
+            throw new BadRequestException("El prefijo \"" + MeseroTemporalService.PREFIJO_USERNAME
+                    + "\" está reservado para los meseros temporales");
+        }
     }
 }

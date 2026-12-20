@@ -1,7 +1,7 @@
 // src/types.ts — fuente única de verdad para todos los tipos del frontend.
 // shared/types.ts es un alias que re-exporta desde aquí para compatibilidad.
 
-export type Role = "ADMIN" | "CAJA" | "DOMI";
+export type Role = "ADMIN" | "CAJA" | "DOMI" | "MESERO";
 
 export type ApiError = {
   timestamp?: string;
@@ -16,6 +16,9 @@ export type ApiError = {
 export type AuthMe = {
   username: string;
   roles: string[];
+  /** Nombre para mostrar (en meseros temporales, el que puso la caja). */
+  nombre?: string;
+  temporal?: boolean;
 };
 
 export type Venta = {
@@ -37,6 +40,87 @@ export type Venta = {
   condicionPago?: "CONTADO" | "FIADO";
   saldoPendiente?: number | null;
   clienteId?: number | null;
+  /** CAJA (incluye domicilios) o MESERO. */
+  canalVenta?: CanalVenta;
+  /** Solo ventas de mesero: PENDIENTE hasta que la caja confirma el dinero. */
+  estadoEntregaCaja?: EstadoEntregaCaja | null;
+  /** Username de quien registró la venta. */
+  usuario?: string | null;
+  /** Nombre para mostrar de quien registró la venta. */
+  usuarioNombre?: string | null;
+  usuarioTemporal?: boolean | null;
+  /** Número del pedido en el turno (1, 2, 3…): el que se muestra en toda la app. */
+  numeroEnTurno?: number | null;
+};
+
+export type CanalVenta = "CAJA" | "MESERO";
+export type EstadoEntregaCaja = "PENDIENTE" | "ENTREGADO";
+
+/** Venta de mesero con lo que la caja debe recibir (efectivo) o verificar (transferencia). */
+export type VentaMesero = {
+  id: number;
+  fecha: string;
+  total: number;
+  formaPago: Venta["formaPago"];
+  pagoEfectivo: number;
+  pagoTransferencia: number;
+  estado: Venta["estado"];
+  estadoEntregaCaja: EstadoEntregaCaja | null;
+  paraLlevar: boolean | null;
+  numeroEnTurno: number | null;
+};
+
+/** Resumen de un mesero en el turno (sin ventas; el detalle va paginado). */
+export type MeseroPendientes = {
+  usuarioId: number;
+  usuario: string;
+  nombre: string;
+  temporal: boolean;
+  activo: boolean;
+  /** 0 = mesero al día. */
+  cantidadVentas: number;
+  totalEfectivo: number;
+  totalTransferencia: number;
+};
+
+/** TRANSFERENCIA incluye las ventas mixtas. */
+export type FiltroPagoMesero = "TODAS" | "EFECTIVO" | "TRANSFERENCIA";
+
+export type PendientesMeseroPagina = {
+  ventas: VentaMesero[];
+  page: number;
+  size: number;
+  totalElements: number;
+  hasNext: boolean;
+  cantidadTodas: number;
+  cantidadEfectivo: number;
+  cantidadTransferencia: number;
+};
+
+export type ConfirmacionEntrega = {
+  confirmadas: number;
+  totalEfectivo: number;
+  totalTransferencia: number;
+};
+
+/** Mesero temporal del turno abierto (vista de la caja). */
+export type MeseroTemporal = {
+  id: number;
+  nombre: string;
+  activo: boolean;
+  bloqueado: boolean;
+  bloqueadoHasta: string | null;
+  ventasPendientes: number;
+};
+
+export type MeseroTemporalCreado = { id: number; nombre: string; pin: string };
+export type MeseroLoginOpcion = { id: number; nombre: string };
+
+export type MisPedidos = {
+  efectivoPorEntregar: number;
+  transferenciaPorVerificar: number;
+  ventasPorConfirmar: number;
+  ventas: VentaMesero[];
 };
 
 export type VentaDetalleItem = {
@@ -152,8 +236,13 @@ export type Categoria = {
 export type Usuario = {
   id: number;
   username: string;
-  rol: "ADMIN" | "CAJA" | "DOMI" | string;
+  rol: "ADMIN" | "CAJA" | "DOMI" | "MESERO" | string;
   activo: boolean;
+  /** Mesero temporal creado por la caja: solo lectura para el ADMIN. */
+  temporal?: boolean;
+  nombreVisible?: string | null;
+  turnoId?: number | null;
+  turnoFechaApertura?: string | null;
 };
 
 export type TipoGasto = {

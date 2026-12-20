@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
-import { Printer, X } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Printer, UserCheck, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
 import { ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
@@ -9,6 +9,8 @@ import { useCurrencyInput } from "../shared/hooks";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useAuthStore } from "../shared/store/authStore";
 import type { ReporteCierreTurno, Turno } from "../shared/types";
+import { AvisoMeserosPendientes } from "./meseros/AvisoMeserosPendientes";
+import { useMeserosPendientes } from "./meseros/useMeserosPendientes";
 
 function summaryNumber(value: number | null | undefined) {
   return money.format(value || 0);
@@ -30,6 +32,7 @@ export function TurnosPage() {
   const obsInputRef = useRef<HTMLTextAreaElement>(null);
   const [cierreExitosoId, setCierreExitosoId] = useState<number | null>(null);
 
+  const meserosPendientes = useMeserosPendientes();
   const turnoActivoQ = useQuery({
     queryKey: ["turno-activo-layout"],
     queryFn: () => posApi.getTurnoActivo(),
@@ -288,6 +291,8 @@ export function TurnosPage() {
         </div>
       </div>
 
+      <AvisoMeserosPendientes cantidad={meserosPendientes.totalVentas} />
+
       {/* === CONCILIACIÓN DUAL === */}
       <div className="grid gap-3 lg:grid-cols-3">
         {/* CAJA FÍSICA */}
@@ -392,7 +397,7 @@ export function TurnosPage() {
             <button
               className="btn-primary"
               onClick={() => simM.mutate()}
-              disabled={simM.isPending || !efectivoContado.isValid}
+              disabled={simM.isPending || !efectivoContado.isValid || meserosPendientes.totalVentas > 0}
             >
               {simM.isPending ? "Simulando…" : "Simular y Confirmar Cierre"}
             </button>
@@ -508,6 +513,16 @@ export function TurnosPage() {
                 message={getErrorMessageExcept(confirmarCierreM.error, ["observacionCierre"])}
               />
             )}
+            {confirmarCierreM.isError &&
+              getErrorMessageExcept(confirmarCierreM.error, ["observacionCierre"]).includes("Pendientes por confirmar") && (
+                <Link
+                  to="/meseros"
+                  className="btn-soft mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2"
+                >
+                  <UserCheck size={18} />
+                  Ir a confirmar ventas de meseros
+                </Link>
+              )}
 
             <div className="mt-4 grid grid-cols-2 gap-2">
               <button

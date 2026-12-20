@@ -20,12 +20,29 @@ import type {
   ClienteSearch,
   AbonoFiado,
   Venta,
-  VentaDetalle
+  VentaDetalle,
+  MeseroPendientes,
+  FiltroPagoMesero,
+  PendientesMeseroPagina,
+  ConfirmacionEntrega,
+  MisPedidos,
+  MeseroTemporal,
+  MeseroTemporalCreado,
+  MeseroLoginOpcion
 } from "../types";
 
 export const posApi = {
   login: async (username: string, password: string) => {
     const { data } = await http.post<{ token: string }>("/api/v1/auth/login", { username, password });
+    return data;
+  },
+  // Login de meseros temporales (público): nombres del turno y PIN
+  getMeserosTurno: async () => {
+    const { data } = await http.get<MeseroLoginOpcion[]>("/api/v1/auth/meseros-turno");
+    return data;
+  },
+  loginMesero: async (usuarioId: number, pin: string) => {
+    const { data } = await http.post<{ token: string }>("/api/v1/auth/login-mesero", { usuarioId, pin });
     return data;
   },
   me: async () => {
@@ -90,6 +107,41 @@ export const posApi = {
     pagoTransferencia?: number;
   }) => {
     const { data } = await http.put<Venta>(`/api/v1/ventas/${id}/fiado`, payload);
+    return data;
+  },
+  // Meseros: la caja confirma efectivo entregado y transferencias verificadas
+  getMeserosPendientes: async () => {
+    const { data } = await http.get<MeseroPendientes[]>("/api/v1/ventas/meseros/pendientes");
+    return data;
+  },
+  getPendientesMesero: async (usuarioId: number, tipo: FiltroPagoMesero, page: number, size = 20) => {
+    const { data } = await http.get<PendientesMeseroPagina>(`/api/v1/ventas/meseros/${usuarioId}/pendientes`, {
+      params: { tipo, page, size }
+    });
+    return data;
+  },
+  confirmarVentasMesero: async (payload: { ventaIds: number[] } | { usuario: string }) => {
+    const { data } = await http.post<ConfirmacionEntrega>("/api/v1/ventas/meseros/confirmar", payload);
+    return data;
+  },
+  // Meseros temporales del turno (caja)
+  getMeserosTemporales: async () => {
+    const { data } = await http.get<MeseroTemporal[]>("/api/v1/meseros-temporales");
+    return data;
+  },
+  crearMeseroTemporal: async (nombre: string) => {
+    const { data } = await http.post<MeseroTemporalCreado>("/api/v1/meseros-temporales", { nombre });
+    return data;
+  },
+  regenerarPinMesero: async (id: number) => {
+    const { data } = await http.post<{ pin: string }>(`/api/v1/meseros-temporales/${id}/regenerar-pin`);
+    return data;
+  },
+  desactivarMeseroTemporal: async (id: number) => {
+    await http.post(`/api/v1/meseros-temporales/${id}/desactivar`);
+  },
+  getMisPedidos: async () => {
+    const { data } = await http.get<MisPedidos>("/api/v1/ventas/mis-pedidos");
     return data;
   },
   // NUEVOS (preferidos)

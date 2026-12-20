@@ -94,9 +94,9 @@ class AuthFlowIntegrationTest {
     }
 
     @Test
-    void meSinTokenDebeRetornarForbidden() throws Exception {
+    void meSinTokenDebeRetornarUnauthorized() throws Exception {
         mockMvc.perform(get("/api/v1/auth/me"))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

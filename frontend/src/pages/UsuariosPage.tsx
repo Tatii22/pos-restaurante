@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/Esta
 
 const CAMPOS_USUARIO = ["username", "password", "rol"];
 import { CustomSelect } from "../shared/CustomSelect";
+import { MeserosTemporalesLista } from "./usuarios/MeserosTemporalesLista";
 
 type EditState = {
   id: number;
@@ -20,6 +21,7 @@ export function UsuariosPage() {
   const qc = useQueryClient();
   const [form, setForm] = useState({ username: "", password: "", rol: "CAJA" });
   const [buscar, setBuscar] = useState("");
+  const [tipoLista, setTipoLista] = useState<"FIJOS" | "TEMPORALES">("FIJOS");
   const [editOpen, setEditOpen] = useState(false);
   const [edit, setEdit] = useState<EditState | null>(null);
 
@@ -66,12 +68,18 @@ export function UsuariosPage() {
 
   const usuariosFiltrados = useMemo(() => {
     const term = buscar.trim().toLowerCase();
-    const base = (usuariosQ.data || []).filter((u) => u.rol !== "ADMIN");
+    const base = (usuariosQ.data || []).filter(
+      (u) => u.rol !== "ADMIN" && !!u.temporal === (tipoLista === "TEMPORALES")
+    );
     if (!term) return base;
     return base.filter(
-      (u) => u.username.toLowerCase().includes(term) || String(u.id).includes(term) || u.rol.toLowerCase().includes(term)
+      (u) =>
+        u.username.toLowerCase().includes(term) ||
+        (u.nombreVisible ?? "").toLowerCase().includes(term) ||
+        String(u.id).includes(term) ||
+        u.rol.toLowerCase().includes(term)
     );
-  }, [usuariosQ.data, buscar]);
+  }, [usuariosQ.data, buscar, tipoLista]);
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -147,7 +155,8 @@ export function UsuariosPage() {
             onChange={(v) => setForm({ ...form, rol: v })}
             options={[
               { value: "CAJA", label: "CAJA" },
-              { value: "DOMI", label: "DOMI" }
+              { value: "DOMI", label: "DOMI" },
+              { value: "MESERO", label: "MESERO" }
             ]}
             className="mt-1"
           />
@@ -164,7 +173,22 @@ export function UsuariosPage() {
         )}
       </form>
 
-      <div className="card p-4">
+      <div className="card flex flex-wrap items-center gap-3 p-4">
+        <div className="inline-flex rounded-xl border border-pos-border p-1" role="group" aria-label="Tipo de usuarios">
+          {(["FIJOS", "TEMPORALES"] as const).map((tipo) => (
+            <button
+              key={tipo}
+              type="button"
+              aria-pressed={tipoLista === tipo}
+              className={`min-h-[40px] rounded-lg px-3 text-sm font-semibold ${
+                tipoLista === tipo ? "bg-pos-accentSoft text-pos-forest" : "text-pos-muted hover:bg-pos-bg"
+              }`}
+              onClick={() => setTipoLista(tipo)}
+            >
+              {tipo === "FIJOS" ? "Fijos" : "Temporales"}
+            </button>
+          ))}
+        </div>
         <input
           className="input max-w-md"
           placeholder="Buscar usuario por id, nombre o rol..."
@@ -174,6 +198,10 @@ export function UsuariosPage() {
         />
       </div>
 
+      {tipoLista === "TEMPORALES" ? (
+        usuariosQ.isSuccess && <MeserosTemporalesLista usuarios={usuariosFiltrados} buscando={!!buscar.trim()} />
+      ) : (
+      <>
       <div className="card p-3 md:hidden">
         <div className="grid gap-2">
           {usuariosFiltrados.map((u) => (
@@ -287,9 +315,12 @@ export function UsuariosPage() {
         </table>
       </div>
 
+      </>
+      )}
+
       {usuariosQ.isLoading && <LoadingState label="Cargando usuarios…" />}
       {usuariosQ.isError && <ErrorState error={usuariosQ.error} />}
-      {usuariosQ.isSuccess && usuariosFiltrados.length === 0 && (
+      {usuariosQ.isSuccess && tipoLista === "FIJOS" && usuariosFiltrados.length === 0 && (
         <div className="card">
           {buscar.trim() ? (
             <EmptyState icon={Search} message={`No hay usuarios que coincidan con "${buscar.trim()}".`} />
@@ -325,7 +356,8 @@ export function UsuariosPage() {
                 onChange={(v) => setEdit({ ...edit, rol: v })}
                 options={[
                   { value: "CAJA", label: "CAJA" },
-                  { value: "DOMI", label: "DOMI" }
+                  { value: "DOMI", label: "DOMI" },
+                  { value: "MESERO", label: "MESERO" }
                 ]}
                 className="mt-1"
               />

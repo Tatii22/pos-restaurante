@@ -24,6 +24,7 @@ public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final Environment environment;
+    private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -32,6 +33,8 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/v1/auth/login").permitAll();
+                    // Login de meseros temporales: lista de nombres del turno y PIN
+                    auth.requestMatchers("/api/v1/auth/meseros-turno", "/api/v1/auth/login-mesero").permitAll();
                     if (isProdProfileActive()) {
                         auth.requestMatchers(
                                 "/v3/api-docs/**",
@@ -45,12 +48,16 @@ public class SecurityConfig {
                                 "/swagger-ui.html"
                         ).permitAll();
                     }
-                    auth.requestMatchers("/api/v1/turnos/activo").hasAnyRole("CAJA","DOMI");
+                    auth.requestMatchers("/api/v1/turnos/activo").hasAnyRole("CAJA","DOMI","MESERO");
                     auth.requestMatchers("/api/v1/turnos/rango").hasRole("ADMIN");
                     auth.requestMatchers("/api/v1/turnos/**").hasRole("CAJA");
                     auth.requestMatchers("/api/v1/fiados/**").hasAnyRole("CAJA","DOMI","ADMIN");
+                    auth.requestMatchers("/api/v1/ventas/meseros/**").hasRole("CAJA");
+                    auth.requestMatchers("/api/v1/ventas/mis-pedidos").hasRole("MESERO");
+                    auth.requestMatchers("/api/v1/meseros-temporales/**").hasRole("CAJA");
                     auth.anyRequest().authenticated();
                 })
+                .exceptionHandling(ex -> ex.authenticationEntryPoint(restAuthenticationEntryPoint))
                 .sessionManagement(session ->
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )

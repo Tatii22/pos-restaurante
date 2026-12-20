@@ -7,6 +7,12 @@ import com.pos.entity.TipoVenta;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
 import jakarta.persistence.LockModeType;
+import com.pos.entity.CanalVenta;
+import com.pos.entity.Usuario;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,6 +28,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     @Query("""
         select distinct v
         from Venta v
+        join fetch v.usuario
         left join fetch v.detalles d
         left join fetch d.producto
         where v.id = :id
@@ -32,6 +39,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     @Query("""
         select distinct v
         from Venta v
+        join fetch v.usuario
         left join fetch v.detalles d
         left join fetch d.producto
         where v.id = :id
@@ -49,12 +57,18 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             @Param("estado") EstadoVenta estado
     );
 
+    @Override
+    @EntityGraph(attributePaths = "usuario")
+    Page<Venta> findAll(Specification<Venta> spec, Pageable pageable);
+
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByFechaBetweenAndEstadoIn(
             LocalDateTime inicio,
             LocalDateTime fin,
             List<EstadoVenta> estados
     );
 
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByTurnoAndEstadoAndFechaBetween(
             TurnoCaja turno,
             EstadoVenta estado,
@@ -68,6 +82,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             EstadoVenta estado
     );
 
+    @EntityGraph(attributePaths = "usuario")
     List<Venta> findByClienteAndEstadoAndSaldoPendienteGreaterThanOrderByFechaAsc(
             Cliente cliente,
             EstadoVenta estado,
@@ -133,4 +148,135 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
           AND v.saldoPendiente > 0
     """)
     BigDecimal sumarCarteraPendienteTotal();
+
+    /** Último número de pedido del turno (0 si no hay ventas); llamar con el turno bloqueado. */
+    @Query("select coalesce(max(v.numeroEnTurno), 0) from Venta v where v.turno = :turno")
+    int maxNumeroEnTurno(@Param("turno") TurnoCaja turno);
+
+    long countByTurno(TurnoCaja turno);
+
+    // ─── Ventas de mesero ───────────────────────────────────────────
+
+    @EntityGraph(attributePaths = "usuario")
+    List<Venta> findByTurnoAndCanalVentaAndUsuarioOrderByFechaDesc(
+            TurnoCaja turno,
+            CanalVenta canalVenta,
+            Usuario usuario
+    );
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v
+        from Venta v
+        join fetch v.usuario
+        where v.id in :ids
+        order by v.fecha asc
+    """)
+    List<Venta> findByIdInForUpdate(@Param("ids") List<Long> ids);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v
+        from Venta v
+        join fetch v.usuario u
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and lower(u.username) = lower(:username)
+        order by v.fecha asc
+    """)
+    List<Venta> findPendientesMeseroForUpdate(
+            @Param("turno") TurnoCaja turno,
+            @Param("username") String username
+    );
+
+    /** [usuarioId, cantidad] de ventas de mesero sin confirmar en el turno. */
+    @Query("""
+        select v.usuario.id, count(v)
+        from Venta v
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+        group by v.usuario.id
+    """)
+    List<Object[]> contarPendientesMeseroPorUsuario(@Param("turno") TurnoCaja turno);
+
+    /**
+     * Pendientes del turno por mesero: [usuarioId, cantidad, efectivo, transferencia].
+     * LEFT JOIN para no perder ninguna venta pendiente (de esto depende el bloqueo del cierre).
+     */
+    @Query("""
+        select v.usuario.id, count(v), coalesce(sum(p.pagoEfectivo), 0), coalesce(sum(p.pagoTransferencia), 0)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+        group by v.usuario.id
+    """)
+    List<Object[]> resumirPendientesMesero(@Param("turno") TurnoCaja turno);
+
+    /** Meseros que registraron alguna venta en el turno (para mostrar a los que están al día). */
+    @Query("""
+        select distinct v.usuario
+        from Venta v
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+    """)
+    List<Usuario> findMeserosConVentasEnTurno(@Param("turno") TurnoCaja turno);
+
+    /** Detalle paginado de pendientes de un mesero; tipo = TODAS | EFECTIVO | TRANSFERENCIA (incluye mixtas). */
+    @Query(value = """
+        select v
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+          and (:tipo = 'TODAS'
+               or (:tipo = 'EFECTIVO' and coalesce(p.pagoTransferencia, 0) = 0)
+               or (:tipo = 'TRANSFERENCIA' and coalesce(p.pagoTransferencia, 0) > 0))
+        order by v.fecha asc, v.id asc
+    """, countQuery = """
+        select count(v)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+          and (:tipo = 'TODAS'
+               or (:tipo = 'EFECTIVO' and coalesce(p.pagoTransferencia, 0) = 0)
+               or (:tipo = 'TRANSFERENCIA' and coalesce(p.pagoTransferencia, 0) > 0))
+    """)
+    Page<Venta> findPendientesMesero(
+            @Param("turno") TurnoCaja turno,
+            @Param("usuarioId") Long usuarioId,
+            @Param("tipo") String tipo,
+            Pageable pageable
+    );
+
+    /** Conteos para los chips: [todas, solo efectivo, con transferencia]. */
+    @Query("""
+        select count(v),
+               coalesce(sum(case when coalesce(p.pagoTransferencia, 0) = 0 then 1 else 0 end), 0),
+               coalesce(sum(case when coalesce(p.pagoTransferencia, 0) > 0 then 1 else 0 end), 0)
+        from Venta v
+        left join VentaPagoDetalle p on p.ventaId = v.id
+        where v.turno = :turno
+          and v.canalVenta = com.pos.entity.CanalVenta.MESERO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.estadoEntregaCaja = com.pos.entity.EstadoEntregaCaja.PENDIENTE
+          and v.usuario.id = :usuarioId
+    """)
+    List<Object[]> contarPendientesMeseroPorTipo(
+            @Param("turno") TurnoCaja turno,
+            @Param("usuarioId") Long usuarioId
+    );
 }

@@ -94,11 +94,13 @@ public class ImpresoraTtermicaService {
         sb.append(DOUBLE_LINE).append("\n");
 
         // Datos de la venta
+        appendKv(sb, "Pedido",  numeroPedido(venta));
         appendKv(sb, "No",      String.valueOf(venta.getId()));
         appendKv(sb, "Fecha",   formatFecha(venta.getFecha()));
         appendKv(sb, "Tipo",    valueOrDash(venta.getTipoVenta()  == null ? null : venta.getTipoVenta().name()));
         appendKv(sb, "Estado",  valueOrDash(venta.getEstado()     == null ? null : venta.getEstado().name()));
         appendKvLabel(sb, "Cliente", valueOrDash(venta.getClienteNombre()));
+        appendMesero(sb, venta);
 
         if (venta.getTipoVenta() == TipoVenta.DOMICILIO) {
             appendKvLabel(sb, "Telefono",  valueOrDash(venta.getTelefono()));
@@ -167,9 +169,10 @@ public class ImpresoraTtermicaService {
         if (Boolean.TRUE.equals(venta.getParaLlevar()))  appendCentered(sb, "PARA LLEVAR");
 
         sb.append(DOUBLE_LINE).append("\n");
-        appendKv(sb, "Pedido", String.valueOf(venta.getId()));
+        appendKv(sb, "Pedido", numeroPedido(venta));
         appendKv(sb, "Fecha",  formatFecha(venta.getFecha()));
         appendKvLabel(sb, "Cliente", valueOrDash(venta.getClienteNombre()));
+        appendMesero(sb, venta);
         sb.append(LINE).append("\n");
 
         if (venta.getDetalles() != null && !venta.getDetalles().isEmpty()) {
@@ -201,6 +204,19 @@ public class ImpresoraTtermicaService {
      * Formatea un BigDecimal como moneda colombiana: sin decimales, punto como separador de miles.
      * Ejemplos: 8500 → "8.500"  |  1200000 → "1.200.000"  |  null → "0"
      */
+    /** "Mesero: Juan (temporal)" en ventas de mesero; nada en ventas de caja. */
+    private void appendMesero(StringBuilder sb, Venta venta) {
+        if (venta.getCanalVenta() != com.pos.entity.CanalVenta.MESERO) {
+            return;
+        }
+        String nombre = com.pos.mapper.VentaMapper.nombreUsuario(venta);
+        if (nombre == null) {
+            return;
+        }
+        boolean temporal = Boolean.TRUE.equals(com.pos.mapper.VentaMapper.usuarioTemporal(venta));
+        appendKvLabel(sb, "Mesero", nombre + (temporal ? " (temporal)" : ""));
+    }
+
     private String formatMoneda(BigDecimal valor) {
         if (valor == null) return "0";
         // Redondear a entero (COP no usa centavos en operación diaria)
@@ -456,5 +472,10 @@ public class ImpresoraTtermicaService {
         } catch (Exception e) {
             throw new RuntimeException("Error imprimiendo ticket: " + e.getMessage(), e);
         }
+    }
+
+    /** Número del pedido en el turno; la comanda previa (aún sin guardar) no lo tiene. */
+    private static String numeroPedido(Venta venta) {
+        return venta.getNumeroEnTurno() != null ? String.valueOf(venta.getNumeroEnTurno()) : "Sin registrar";
     }
 }

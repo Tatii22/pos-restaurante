@@ -1,5 +1,11 @@
 package com.pos.controller;
 
+import com.pos.dto.mesero.LoginMeseroDTO;
+import com.pos.dto.mesero.MeseroLoginOpcionDTO;
+import com.pos.entity.Usuario;
+import com.pos.repository.UsuarioRepository;
+import com.pos.service.MeseroTemporalService;
+
 import com.pos.dto.auth.LoginRequestDTO;
 import com.pos.exception.BadRequestException;
 import com.pos.security.JwtUtil;
@@ -23,6 +29,21 @@ public class AuthController {
 
     private final AuthenticationManager authenticationManager;
     private final JwtUtil jwtUtil;
+    private final MeseroTemporalService meseroTemporalService;
+    private final UsuarioRepository usuarioRepository;
+
+    /** Público: nombres de los meseros temporales activos del turno abierto. */
+    @GetMapping("/meseros-turno")
+    public ResponseEntity<List<MeseroLoginOpcionDTO>> meserosTurno() {
+        return ResponseEntity.ok(meseroTemporalService.opcionesLogin());
+    }
+
+    /** Público: login de mesero temporal con PIN; devuelve el mismo JWT que /login. */
+    @PostMapping("/login-mesero")
+    public ResponseEntity<?> loginMesero(@Valid @RequestBody LoginMeseroDTO request) {
+        String username = meseroTemporalService.autenticar(request.usuarioId(), request.pin());
+        return ResponseEntity.ok(Map.of("token", jwtUtil.generateToken(username)));
+    }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO request) {
@@ -54,9 +75,12 @@ public class AuthController {
                 .map(GrantedAuthority::getAuthority)
                 .toList();
 
+        Usuario usuario = usuarioRepository.findByUsername(authentication.getName()).orElse(null);
         return ResponseEntity.ok(Map.of(
                 "username", authentication.getName(),
-                "roles", roles
+                "roles", roles,
+                "nombre", usuario != null ? usuario.nombreParaMostrar() : authentication.getName(),
+                "temporal", usuario != null && usuario.esTemporal()
         ));
     }
 }

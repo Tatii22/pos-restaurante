@@ -12,6 +12,7 @@ import { AppHeader } from "./AppHeader";
 import { FiadosMenu } from "./FiadosMenu";
 import { MenuDelDiaSetup } from "./MenuDelDiaSetup";
 import { ModalPagarDeuda } from "./ModalPagarDeuda";
+import { useMeserosPendientes } from "../../pages/meseros/useMeserosPendientes";
 import { items } from "./navItems";
 import { useAlertasStock } from "./useAlertasStock";
 import { useArranqueCaja } from "./useArranqueCaja";
@@ -84,6 +85,8 @@ export function MainLayout() {
     clearTurno();
   }, [resolvedRole, turnoActivoQ.isSuccess, turnoActivoQ.data, setTurno, clearTurno]);
 
+  const meserosPendientes = useMeserosPendientes(isCajaSessionReady);
+
   const arranque = useArranqueCaja({ resolvedRole, inventarioQ, productosQ });
   const alertas = useAlertasStock({ inventario: inventarioQ.data, role, resolvedRole, turno });
   const pago = usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole });
@@ -102,12 +105,13 @@ export function MainLayout() {
   return (
     <div className="min-h-screen overflow-x-hidden">
       <AppHeader
-        username={username}
+        username={sessionQ.data?.nombre ?? username}
         resolvedRole={resolvedRole}
         turno={turno}
         menu={menu}
         fiadosEnabled={fiadosEnabled}
         alertasCount={alertas.lowStockAlerts.length}
+        menuBadges={{ "/meseros": meserosPendientes.totalVentas }}
         onToggleAlerts={() => alertas.setShowAlerts((v) => !v)}
         onToggleFiados={() => setShowFiadosMenu((v) => !v)}
         turnosDisabled={needsTurno || verifyingTurno || verifyingMenu}

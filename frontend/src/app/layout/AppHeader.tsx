@@ -11,6 +11,8 @@ type Props = {
   menu: MenuItem[];
   fiadosEnabled: boolean;
   alertasCount: number;
+  /** Contador junto a una opción del menú (ruta → cantidad), p. ej. ventas de meseros por confirmar. */
+  menuBadges?: Record<string, number>;
   onToggleAlerts: () => void;
   onToggleFiados: () => void;
   /** Deshabilita "Abrir/Cerrar turno" mientras se verifica o configura la jornada. */
@@ -27,6 +29,7 @@ export function AppHeader({
   menu,
   fiadosEnabled,
   alertasCount,
+  menuBadges = {},
   onToggleAlerts,
   onToggleFiados,
   turnosDisabled,
@@ -38,13 +41,15 @@ export function AppHeader({
     turno?.estado === "ABIERTO"
       ? "bg-pos-accentSoft text-pos-forest"
       : "bg-pos-dangerSoft text-pos-danger";
+  // DOMI y MESERO trabajan desde el celular: navegación grande y "Salir" a la vista
+  const esRolMovil = resolvedRole === "DOMI" || resolvedRole === "MESERO";
   const logoutButtonClass =
-    resolvedRole === "DOMI"
+    esRolMovil
       ? "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-2 py-2 text-xs font-semibold text-pos-danger hover:opacity-80 md:hidden"
       : "btn-ghost w-full whitespace-nowrap px-2 py-2 text-xs sm:w-auto sm:px-3 sm:text-sm";
   const logoutButtonDesktopDomiClass =
     "hidden items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-3 py-2 text-sm font-semibold text-pos-danger hover:opacity-80 md:inline-flex";
-  const isDomiMobileNav = resolvedRole === "DOMI";
+  const isDomiMobileNav = esRolMovil;
 
   return (
     <header className="sticky top-0 z-20 overflow-x-hidden border-b border-pos-border bg-pos-card">
@@ -58,7 +63,7 @@ export function AppHeader({
             </span>
           </div>
           <span className="min-w-0 truncate text-right font-semibold sm:max-w-[220px] sm:text-left">{username}</span>
-          {resolvedRole === "DOMI" && (
+          {esRolMovil && (
             <button className={logoutButtonClass} onClick={clearAuth}>
               <LogOut size={16} className="mr-1" />
               Salir
@@ -101,13 +106,13 @@ export function AppHeader({
               </button>
             </>
           )}
-          {resolvedRole === "DOMI" && (
+          {esRolMovil && (
             <button className={logoutButtonDesktopDomiClass} onClick={clearAuth}>
               <LogOut size={16} className="mr-1" />
               Salir
             </button>
           )}
-          {resolvedRole !== "DOMI" && (
+          {!esRolMovil && (
             <button className={logoutButtonClass} onClick={clearAuth}>
               <LogOut size={16} className="mr-1" />
               Salir
@@ -139,6 +144,14 @@ export function AppHeader({
               >
                 {item.icon}
                 {item.label}
+                {(menuBadges[item.to] ?? 0) > 0 && (
+                  <span
+                    className="rounded-full bg-pos-warning px-1.5 text-[10px] font-bold leading-4 text-white"
+                    aria-label={`${menuBadges[item.to]} pendientes`}
+                  >
+                    {menuBadges[item.to]}
+                  </span>
+                )}
               </NavLink>
             ))}
           </nav>

@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessageExcept } from "../shared/utils";
+import { getErrorMessageExcept, numeroPedido } from "../shared/utils";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import { useCurrencyInput } from "../shared/hooks";
 import { aplicarTeclaMonto } from "../shared/TecladoMonto";
@@ -52,15 +52,6 @@ export function DomiciliosPage() {
       })
   });
 
-  const numeracionTurno = useMemo(() => {
-    const ventasOrdenadas = [...(listQ.data?.content || [])].sort((a, b) => {
-      const fechaA = new Date(a.fecha).getTime();
-      const fechaB = new Date(b.fecha).getTime();
-      if (fechaA !== fechaB) return fechaA - fechaB;
-      return a.id - b.id;
-    });
-    return new Map(ventasOrdenadas.map((venta, index) => [venta.id, index + 1]));
-  }, [listQ.data?.content]);
 
   const selected = useMemo(
     () => (listQ.data?.content || []).find((v) => v.id === selectedId) ?? null,
@@ -200,10 +191,10 @@ export function DomiciliosPage() {
         </div>
       )}
 
-      <ListaDomicilios pedidos={pedidos} numeracionTurno={numeracionTurno} onVer={verPedido} />
+      <ListaDomicilios pedidos={pedidos} onVer={verPedido} />
 
       <section className="card hidden p-4 xl:block">
-        <h2 className="mb-2 text-xl font-semibold">Domicilio {selected ? `#${numeracionTurno.get(selected.id) || "-"}` : ""}</h2>
+        <h2 className="mb-2 text-xl font-semibold">Domicilio {selected ? `#${numeroPedido(selected)}` : ""}</h2>
         {!selected && <p className="text-sm text-pos-muted">Selecciona un pedido para gestionar.</p>}
         {gestionProps && (
           <div className="grid gap-3">
@@ -251,7 +242,7 @@ export function DomiciliosPage() {
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-xl font-semibold">Domicilio #{numeracionTurno.get(selected.id) || "-"}</h2>
+                <h2 className="text-xl font-semibold">Domicilio #{numeroPedido(selected)}</h2>
                 <p className="text-sm text-pos-muted">Gestiona el pedido seleccionado.</p>
               </div>
               <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setSelectedId(null)}>
@@ -266,7 +257,7 @@ export function DomiciliosPage() {
 
       {showCobro && selected && role === "CAJA" && (
         <ModalCobroDomicilio
-          numero={numeracionTurno.get(selected.id) || "-"}
+          numero={numeroPedido(selected)}
           montoTotal={montoTotal}
           totalPagado={totalPagado}
           faltante={faltante}

@@ -23,7 +23,9 @@ http.interceptors.request.use((config) => {
 http.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    // Un PIN incorrecto de mesero también es 401, pero no es una sesión vencida
+    const esLoginMesero = String(error.config?.url ?? "").includes("/auth/login-mesero");
+    if (error.response?.status === 401 && !esLoginMesero) {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem("pos_username");
       localStorage.removeItem("pos_role");
