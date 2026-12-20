@@ -96,6 +96,33 @@ export function AvisoFiado({ cliente, total, pagado, pendiente }: { cliente: Cli
   );
 }
 
+/**
+ * Líneas del pedido en escritorio (siempre visibles). Ocupa el espacio libre de la
+ * columna y hace scroll propio si el pedido es largo.
+ */
+export function ListaPedido({ cart, descuentoValor }: { cart: CartItem[]; descuentoValor: number }) {
+  return (
+    <section aria-label="Pedido" className="flex min-h-[4.5rem] flex-1 flex-col rounded-xl border border-pos-border bg-pos-card">
+      <ul className="min-h-0 flex-1 divide-y divide-pos-border overflow-y-auto px-3 text-sm">
+        {cart.map((i) => (
+          <li key={i.id} className="flex justify-between gap-3 py-1.5">
+            <span className="min-w-0 truncate">
+              {i.cantidad} × {i.nombre}
+            </span>
+            <span className="shrink-0 tabular-nums">{money.format(i.precio * i.cantidad)}</span>
+          </li>
+        ))}
+      </ul>
+      {descuentoValor > 0 && (
+        <p className="flex shrink-0 justify-between border-t border-pos-border px-3 py-1.5 text-sm text-pos-danger">
+          <span>Descuento</span>
+          <span className="tabular-nums">−{money.format(descuentoValor)}</span>
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** "Ver pedido (N ítems)": líneas, descuento (solo si hay) y quién cobra. Plegado si hay más de 4 ítems. */
 export function DetallePedido({
   cart,

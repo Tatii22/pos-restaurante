@@ -1,11 +1,13 @@
 import { useEffect, useRef } from "react";
 import { TecladoMonto } from "../../shared/TecladoMonto";
 import { formatCurrencyInput, money } from "../../shared/utils";
-import { BotonAgregarPago } from "./BotonCobro";
 import { ETIQUETA_METODO, IconoMetodo } from "./ResumenCobro";
 import type { EstadoCobro, MetodoPago } from "./useCobro";
 
 const METODOS: MetodoPago[] = ["EFECTIVO", "TRANSFERENCIA"];
+
+/** En pantallas bajas (< 700 px de alto) las teclas bajan a 44 px. */
+const ALTO_TECLA = "h-12 [@media(max-height:700px)]:h-11";
 
 type Props = {
   cobro: EstadoCobro;
@@ -14,23 +16,23 @@ type Props = {
   conTeclado: boolean;
 };
 
-/** Método, monto (teclado físico, del celular o en pantalla), montos rápidos y teclado. */
+/**
+ * Método, monto (teclado físico, del celular o en pantalla), montos rápidos y teclado.
+ * El botón de agregar pago lo pone ModalCobro, fijo abajo.
+ */
 export function PanelPago({ cobro, disabled, conTeclado }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Foco inicial en el monto con el texto seleccionado, y de nuevo en cada precarga
+  // Foco en el monto al abrir, al cambiar de método y tras agregar un pago (sin seleccionar texto)
   useEffect(() => {
-    const input = inputRef.current;
-    if (!input || disabled) return;
-    input.focus();
-    input.select();
-  }, [cobro.seleccion, disabled]);
+    if (!disabled) inputRef.current?.focus();
+  }, [cobro.foco, disabled]);
 
   const etiqueta = cobro.metodo === "EFECTIVO" ? "Recibido en efectivo" : "Monto de la transferencia";
   const exacto = cobro.pendiente;
 
   return (
-    <div className="space-y-3">
+    <div className="flex flex-col gap-3">
       <div className="grid grid-cols-2 gap-2" role="group" aria-label="Método de pago">
         {METODOS.map((m) => {
           const activo = cobro.metodo === m;
@@ -39,7 +41,7 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
               key={m}
               type="button"
               aria-pressed={activo}
-              className={`inline-flex min-h-14 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
+              className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
                 activo
                   ? "border-2 border-pos-forest bg-pos-accentSoft text-pos-forest"
                   : "border border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
@@ -61,13 +63,12 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
         <input
           id="cobro-monto"
           ref={inputRef}
-          className="input mt-1 h-16 text-right text-3xl font-semibold tabular-nums"
+          className="input mt-1 h-14 text-right text-3xl font-semibold tabular-nums placeholder:text-pos-muted"
           inputMode="numeric"
           autoComplete="off"
           placeholder="$ 0"
           value={formatCurrencyInput(cobro.montoTexto)}
           onChange={(e) => cobro.escribir(e.target.value)}
-          onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
@@ -84,12 +85,12 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
         )}
       </div>
 
-      {/* Montos rápidos y teclado no le quitan el foco al campo: Enter sigue cobrando */}
+      {/* Montos rápidos y teclado no le quitan el foco al campo: Enter sigue funcionando */}
       {exacto > 0 && (
         <div className="grid grid-cols-4 gap-2" onMouseDown={(e) => e.preventDefault()}>
           <button
             type="button"
-            className="btn-soft min-h-11 whitespace-nowrap px-1 text-sm font-semibold"
+            className="btn-soft h-10 whitespace-nowrap px-1 py-0 text-sm font-semibold"
             onClick={() => cobro.usarMonto(exacto)}
             disabled={disabled}
           >
@@ -99,7 +100,7 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
             <button
               key={m}
               type="button"
-              className="btn-ghost min-h-11 whitespace-nowrap px-1 text-sm font-semibold tabular-nums"
+              className="btn-ghost h-10 whitespace-nowrap px-1 py-0 text-sm font-semibold tabular-nums"
               onClick={() => cobro.usarMonto(m)}
               disabled={disabled}
             >
@@ -111,12 +112,15 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
 
       {conTeclado && (
         <div onMouseDown={(e) => e.preventDefault()}>
-          <TecladoMonto onTecla={cobro.tecla} mostrarLimpiar={false} disabled={disabled} className="" />
+          <TecladoMonto
+            onTecla={cobro.tecla}
+            mostrarLimpiar={false}
+            disabled={disabled}
+            className=""
+            claseTecla={ALTO_TECLA}
+          />
         </div>
       )}
-
-      {/* Escritorio: debajo del teclado. En móvil va en la barra fija. */}
-      {conTeclado && <BotonAgregarPago boton={cobro.agregar} onClick={cobro.agregarPago} guardando={disabled} />}
     </div>
   );
 }

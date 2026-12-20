@@ -18,7 +18,7 @@ const MAX_DIGITOS = 9;
 
 function soloDigitos(valor: string): string {
   const limpio = valor.replace(/[^\d]/g, "").replace(/^0+(?=\d)/, "").slice(0, MAX_DIGITOS);
-  return limpio || "0";
+  return limpio;
 }
 
 type Opciones = {
@@ -39,13 +39,11 @@ type Opciones = {
 export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   const [pagos, setPagos] = useState<PagoRegistrado[]>([]);
   const [metodo, setMetodoState] = useState<MetodoPago>("EFECTIVO");
-  // En fiado se abre sin monto: lo normal es no abonar nada
-  const [montoTexto, setMontoTexto] = useState(() => (modoFiado ? "0" : String(Math.max(0, Math.ceil(total)))));
-  // Recién precargado: la primera tecla del teclado en pantalla reemplaza en vez de sumar dígitos
-  const [precargado, setPrecargado] = useState(true);
+  // El monto arranca vacío (placeholder "$ 0"): se escribe, o se toca "Exacto" / un billete
+  const [montoTexto, setMontoTexto] = useState("");
   const [avisoRecorte, setAvisoRecorte] = useState<string | null>(null);
-  // Cambia cada vez que se precarga un monto, para que la vista re-seleccione el campo
-  const [seleccion, setSeleccion] = useState(0);
+  // Cambia cuando la vista debe devolver el foco al campo de monto (sin seleccionar texto)
+  const [foco, setFoco] = useState(0);
 
   const efectivo = pagos.filter((p) => p.metodo === "EFECTIVO").reduce((s, p) => s + p.monto, 0);
   const transferencia = pagos.filter((p) => p.metodo === "TRANSFERENCIA").reduce((s, p) => s + p.monto, 0);
@@ -58,17 +56,17 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   const vueltosConMonto = Math.max(0, recibido + monto - total);
   const rapidos = metodo === "EFECTIVO" ? montosRapidos(pendiente) : [];
 
-  function precargar(valor: number) {
-    setMontoTexto(String(Math.max(0, Math.ceil(valor))));
-    setPrecargado(true);
-    setSeleccion((n) => n + 1);
+  /** Deja el campo vacío y con el foco, listo para el siguiente pago. */
+  function vaciar() {
+    setMontoTexto("");
+    setFoco((n) => n + 1);
   }
 
   /** La transferencia no puede superar lo pendiente. */
   function limitar(texto: string, metodoActual: MetodoPago): string {
-    if (metodoActual === "TRANSFERENCIA" && Number(texto) > pendiente) {
+    if (metodoActual === "TRANSFERENCIA" && texto !== "" && Number(texto) > pendiente) {
       setAvisoRecorte(`La transferencia no puede superar lo pendiente (${money.format(pendiente)}).`);
-      return String(pendiente);
+      return String(Math.floor(pendiente));
     }
     setAvisoRecorte(null);
     return texto;
@@ -77,25 +75,28 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   function setMetodo(nuevo: MetodoPago) {
     setMetodoState(nuevo);
     setMontoTexto((actual) => limitar(actual, nuevo));
-    setSeleccion((n) => n + 1);
+    setFoco((n) => n + 1);
   }
 
   /** Teclado físico o del celular: el campo de texto completo. */
   function escribir(valor: string) {
-    setPrecargado(false);
     setMontoTexto(limitar(soloDigitos(valor), metodo));
   }
 
-  /** Teclado en pantalla. */
+  /** Teclado en pantalla: escribe desde vacío; ⌫ borra hasta dejarlo vacío. */
   function tecla(t: string) {
-    const base = precargado ? "0" : montoTexto;
-    setPrecargado(false);
-    setMontoTexto(limitar(soloDigitos(aplicarTeclaMonto(base, t)), metodo));
+    if (t === "<") {
+      setMontoTexto((actual) => actual.slice(0, -1));
+      setAvisoRecorte(null);
+      return;
+    }
+    if (montoTexto === "" && /^0+$/.test(t)) return;
+    setMontoTexto(limitar(soloDigitos(aplicarTeclaMonto(montoTexto || "0", t)), metodo));
   }
 
+  /** "Exacto" (lo pendiente) o un billete rápido. */
   function usarMonto(valor: number) {
-    setPrecargado(false);
-    setMontoTexto(limitar(String(valor), metodo));
+    setMontoTexto(limitar(String(Math.ceil(valor)), metodo));
   }
 
   function agregarALista(lista: PagoRegistrado[], metodoPago: MetodoPago, valor: number): PagoRegistrado[] {
@@ -107,10 +108,8 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   }
 
   function quitarPago(metodoPago: MetodoPago) {
-    const lista = pagos.filter((p) => p.metodo !== metodoPago);
-    setPagos(lista);
-    const recibidoLista = lista.reduce((s, p) => s + p.monto, 0);
-    precargar(modoFiado ? 0 : Math.max(0, total - recibidoLista));
+    setPagos(pagos.filter((p) => p.metodo !== metodoPago));
+    vaciar();
     setAvisoRecorte(null);
   }
 
@@ -142,13 +141,11 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   // Con un monto que alcanza, los vueltos se ven antes de finalizar ("$50.000" → vueltos $15.000)
   const vueltosVista = Math.max(vueltos, pendiente > 0 && monto >= pendiente ? vueltosConMonto : 0);
 
-  /** Agrega el monto escrito a la lista y precarga lo que falta. */
+  /** Agrega el monto escrito a la lista y deja el campo vacío. */
   function agregarPago() {
     if (!agregar.habilitado) return;
-    const lista = agregarALista(pagos, metodo, monto);
-    setPagos(lista);
-    const recibidoLista = lista.reduce((s, p) => s + p.monto, 0);
-    precargar(modoFiado ? 0 : Math.max(0, total - recibidoLista));
+    setPagos(agregarALista(pagos, metodo, monto));
+    vaciar();
     setAvisoRecorte(null);
   }
 
@@ -157,7 +154,7 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
     if (!puedeFinalizar) return;
     const lista = agregarALista(pagos, metodo, monto);
     setPagos(lista);
-    precargar(0);
+    setMontoTexto("");
     finalizarCon(lista);
   }
 
@@ -178,7 +175,7 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
     tecla,
     usarMonto,
     quitarPago,
-    seleccion,
+    foco,
     avisoRecorte,
     efectivo,
     transferencia,

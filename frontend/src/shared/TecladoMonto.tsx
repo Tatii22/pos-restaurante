@@ -21,6 +21,8 @@ type Props = {
   mostrarLimpiar?: boolean;
   disabled?: boolean;
   className?: string;
+  /** Alto de las teclas (por defecto min-h-12, 48 px). */
+  claseTecla?: string;
 };
 
 /** Teclado numérico de los modales de cobro (ventas y domicilios). */
@@ -31,7 +33,8 @@ export function TecladoMonto({
   pagarExactoDisabled,
   mostrarLimpiar = true,
   disabled,
-  className = "mt-3"
+  className = "mt-3",
+  claseTecla = "min-h-12"
 }: Props) {
   return (
     <div className={`grid grid-cols-3 gap-2 ${className}`}>
@@ -44,7 +47,7 @@ export function TecladoMonto({
         <button
           key={k}
           type="button"
-          className="btn-ghost inline-flex min-h-12 items-center justify-center text-lg font-semibold tabular-nums"
+          className={`btn-ghost inline-flex items-center justify-center py-0 text-lg font-semibold tabular-nums ${claseTecla}`}
           onClick={() => onTecla(k)}
           disabled={disabled}
           aria-label={k === "<" ? "Borrar" : undefined}

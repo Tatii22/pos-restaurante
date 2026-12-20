@@ -5,7 +5,7 @@ import { getErrorMessageExcept, money } from "../../shared/utils";
 import type { Cliente } from "../../types";
 import { BotonAgregarPago, BotonCobro } from "./BotonCobro";
 import { PanelPago } from "./PanelPago";
-import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos } from "./ResumenCobro";
+import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos, ListaPedido } from "./ResumenCobro";
 import type { CartItem } from "./tipos";
 import { useCobro } from "./useCobro";
 
@@ -141,6 +141,8 @@ export function ModalCobro({
     );
   }
 
+  // Escritorio/tablet: el modal nunca supera el viewport. Cada columna es flex-col con
+  // min-h-0: el centro hace scroll si hace falta y las acciones quedan siempre visibles.
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -148,33 +150,39 @@ export function ModalCobro({
       aria-modal="true"
       aria-labelledby="titulo-cobro"
     >
-      <div className="card grid max-h-[92vh] w-full max-w-4xl overflow-hidden p-0 md:grid-cols-2">
-        <div className="flex min-h-0 flex-col gap-4 overflow-y-auto bg-pos-bg p-6">
-          <header>
-            <h2 id="titulo-cobro" className="text-xl font-semibold text-pos-forest">
-              Cobrar pedido
-            </h2>
-            <p className="text-sm text-pos-muted">
-              {items} {items === 1 ? "ítem" : "ítems"}
-              {usuario ? ` · ${usuario}` : ""}
-            </p>
-          </header>
+      <div className="card flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-hidden p-0">
+        {/* Izquierda: resumen */}
+        <div className="flex min-h-0 w-1/2 flex-col bg-pos-bg">
+          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5 pb-3">
+            <header className="shrink-0">
+              <h2 id="titulo-cobro" className="text-xl font-semibold text-pos-forest">
+                Cobrar pedido
+              </h2>
+              <p className="text-sm text-pos-muted">
+                {items} {items === 1 ? "ítem" : "ítems"}
+                {usuario ? ` · ${usuario}` : ""}
+              </p>
+            </header>
 
-          <div>
-            <p className="text-sm text-pos-muted">Total</p>
-            <p className="text-3xl font-bold tabular-nums text-pos-forest">{money.format(total)}</p>
+            <div className="shrink-0">
+              <p className="text-sm text-pos-muted">Total</p>
+              <p className="text-3xl font-bold tabular-nums text-pos-forest">{money.format(total)}</p>
+            </div>
+
+            <ListaPedido cart={cart} descuentoValor={descuentoValor} />
+            {fiado && <div className="shrink-0">{fiado}</div>}
+            <div className="shrink-0">
+              <ListaPagos pagos={cobro.pagos} onQuitar={cobro.quitarPago} disabled={guardando} compacta />
+            </div>
           </div>
 
-          {fiado}
-          <ListaPagos pagos={cobro.pagos} onQuitar={cobro.quitarPago} disabled={guardando} />
-
-          <div className="mt-auto space-y-3">
+          <div className="shrink-0 space-y-3 border-t border-pos-border p-5 pt-3">
             <dl className="space-y-1 text-sm">
               <div className="flex justify-between">
                 <dt className="text-pos-muted">Pagado</dt>
                 <dd className="font-semibold tabular-nums">{money.format(cobro.pagado)}</dd>
               </div>
-              <div className="flex justify-between">
+              <div className="flex items-baseline justify-between">
                 <dt className="text-pos-muted">Pendiente</dt>
                 <dd>
                   <CifraPendiente pendiente={cobro.pendiente} className="text-lg" />
@@ -198,20 +206,26 @@ export function ModalCobro({
           </div>
         </div>
 
-        <div className="min-h-0 overflow-y-auto p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <h3 className="text-lg font-semibold">Agregar un pago</h3>
-            <button
-              type="button"
-              className="btn-ghost inline-flex min-h-11 min-w-11 items-center justify-center p-1"
-              aria-label="Cerrar"
-              onClick={onClose}
-              disabled={guardando}
-            >
-              <X size={18} />
-            </button>
+        {/* Derecha: agregar un pago */}
+        <div className="flex min-h-0 w-1/2 flex-col">
+          <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-3">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-lg font-semibold [@media(max-height:700px)]:sr-only">Agregar un pago</h3>
+              <button
+                type="button"
+                className="btn-ghost ml-auto inline-flex h-10 w-10 items-center justify-center p-0"
+                aria-label="Cerrar"
+                onClick={onClose}
+                disabled={guardando}
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <PanelPago cobro={cobro} disabled={guardando} conTeclado />
           </div>
-          <PanelPago cobro={cobro} disabled={guardando} conTeclado />
+          <div className="shrink-0 border-t border-pos-border p-5 pt-3">
+            <BotonAgregarPago boton={cobro.agregar} onClick={cobro.agregarPago} guardando={guardando} />
+          </div>
         </div>
       </div>
     </div>
