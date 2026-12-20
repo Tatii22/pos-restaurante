@@ -11,21 +11,21 @@ type Props = {
 
 export function CarritoLista({ cart, onRemove, onObservacionChange }: Props) {
   return (
-    <div className="max-h-72 space-y-2 overflow-auto pr-1">
+    <div className="space-y-2">
       {cart.length === 0 && (
         <EmptyState icon={ShoppingCart} message="El pedido está vacío. Toca un producto para agregarlo." className="py-4" />
       )}
       {cart.map((item) => (
         <div key={item.id} className="rounded-xl border border-pos-border p-2">
-          <div className="flex items-center justify-between">
-            <p className="font-medium">{item.nombre}</p>
-            <div className="flex items-center gap-1">
-              <p className="text-sm">{money.format(item.precio * item.cantidad)}</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="min-w-0 font-medium">{item.nombre}</p>
+            <div className="flex shrink-0 items-center gap-1">
+              <p className="whitespace-nowrap text-sm tabular-nums">{money.format(item.precio * item.cantidad)}</p>
               <button
                 className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
                 onClick={() => onRemove(item.id)}
                 title="Quitar producto"
-                aria-label="Quitar producto"
+                aria-label={`Quitar ${item.nombre}`}
               >
                 <Trash2 size={18} />
               </button>
@@ -36,7 +36,8 @@ export function CarritoLista({ cart, onRemove, onObservacionChange }: Props) {
           </p>
           <input
             className="input mt-2"
-            placeholder="Observacion"
+            placeholder="Observación"
+            aria-label={`Observación de ${item.nombre}`}
             value={item.observacion}
             onChange={(e) => onObservacionChange(item.id, cleanText(e.target.value, 120))}
             maxLength={120}

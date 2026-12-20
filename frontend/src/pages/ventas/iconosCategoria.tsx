@@ -20,7 +20,7 @@ function PatchPlusIcon({ size = 16, className = "" }: { size?: number; className
   );
 }
 
-/** Ícono pequeño de la categoría para la barra lateral. */
+/** Ícono pequeño de la categoría para los chips. */
 export function categoryIcon(name: string) {
   const key = name.toLowerCase();
   if (key.includes("coffee") || key.includes("cafe")) return <Coffee size={18} />;
@@ -30,25 +30,4 @@ export function categoryIcon(name: string) {
   if (key.includes("appetizer") || key.includes("entrada")) return <PatchPlusIcon />;
   if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <CakeSlice size={18} />;
   return <LayoutGrid size={18} />;
-}
-
-/** Degradado de fondo de la tarjeta según el nombre del producto. */
-export function productAccent(name: string): string {
-  const n = name.toLowerCase();
-  if (n.includes("cafe") || n.includes("coffee")) return "from-pos-warningSoft to-pos-card";
-  if (n.includes("pizza") || n.includes("burger") || n.includes("hamb")) return "from-pos-dangerSoft to-pos-warningSoft";
-  if (n.includes("jugo") || n.includes("soda") || n.includes("gaseosa")) return "from-pos-infoSoft to-pos-card";
-  return "from-pos-bg to-pos-card";
-}
-
-/** Ícono grande de la categoría para la tarjeta de producto. */
-export function categoryCardIcon(name: string): JSX.Element {
-  const key = name.toLowerCase();
-  if (key.includes("coffee") || key.includes("cafe")) return <Coffee size={34} />;
-  if (key.includes("beverage") || key.includes("bebida")) return <CupSoda size={34} />;
-  if (key.includes("food") || key.includes("plato") || key.includes("almuerzo") || key.includes("comida")) return <ForkKnifeIcon size={34} className="leading-none" />;
-  if (key.includes("adicional") || key.includes("extra")) return <PatchPlusIcon size={34} className="leading-none" />;
-  if (key.includes("appetizer") || key.includes("entrada")) return <PatchPlusIcon size={34} className="leading-none" />;
-  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <CakeSlice size={34} />;
-  return <ForkKnifeIcon size={34} className="leading-none" />;
 }

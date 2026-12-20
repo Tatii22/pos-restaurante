@@ -1,8 +1,10 @@
 import { Search, UtensilsCrossed } from "lucide-react";
 import { EmptyState, LoadingState } from "../../shared/EstadosVista";
 import { money } from "../../shared/utils";
-import { categoryCardIcon, productAccent } from "./iconosCategoria";
 import { cleanText, type CartItem, type ViewProduct } from "./tipos";
+
+/** Si el inventario no trae mínimo, se avisa desde este stock. */
+const STOCK_MINIMO_POR_DEFECTO = 5;
 
 type Props = {
   search: string;
@@ -28,71 +30,93 @@ export function ProductGrid({
   onAdd,
 }: Props) {
   return (
-    <section className="card p-4">
-      <h2 className="mb-3 text-xl font-semibold">Seleccion de Productos</h2>
-      <div className="mb-3">
+    <section className="card flex min-h-0 flex-col p-3 md:p-4 lg:flex-1" aria-label="Productos">
+      <div className="relative mb-3">
+        <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-pos-muted" />
         <input
-          className="input max-w-sm"
-          placeholder="Buscar producto..."
+          className="input pl-10"
+          placeholder="Buscar producto…"
+          aria-label="Buscar producto"
           value={search}
           onChange={(e) => onSearchChange(cleanText(e.target.value, 80))}
           maxLength={80}
         />
       </div>
 
-      {catalogoCargando && <LoadingState label="Cargando productos…" rows={4} />}
-      {!catalogoCargando && !catalogoError && filteredProducts.length === 0 && (
-        search.trim() || selectedCategory !== "ALL" ? (
-          <EmptyState icon={Search} message="No hay productos que coincidan con la búsqueda o la categoría." />
-        ) : (
-          <EmptyState icon={UtensilsCrossed} message="Aún no hay productos disponibles hoy. Revisa el menú del día o el catálogo." />
-        )
-      )}
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 2xl:grid-cols-4">
-        {filteredProducts.map((p) => {
-          const qty = cart.find((x) => x.id === p.id)?.cantidad || 0;
-          const canAddMore = !bloqueado && !p.agotado && (typeof p.stockActual !== "number" || qty < p.stockActual);
-          return (
-            <button
+      <div className="min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+        {catalogoCargando && <LoadingState label="Cargando productos…" rows={4} />}
+        {!catalogoCargando && !catalogoError && filteredProducts.length === 0 && (
+          search.trim() || selectedCategory !== "ALL" ? (
+            <EmptyState icon={Search} message="No hay productos que coincidan con la búsqueda o la categoría." />
+          ) : (
+            <EmptyState icon={UtensilsCrossed} message="Aún no hay productos disponibles hoy. Revisa el menú del día o el catálogo." />
+          )
+        )}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:gap-3 xl:grid-cols-4">
+          {filteredProducts.map((p) => (
+            <TarjetaProducto
               key={p.id}
-              className={`rounded-2xl border bg-pos-card p-2 text-left shadow-sm transition ${
-                qty > 0 ? "border-pos-warning/30 ring-1 ring-pos-warning/30" : "border-pos-border"
-              } ${p.agotado || bloqueado ? "opacity-60" : "hover:-translate-y-0.5"}`}
-              onClick={() => onAdd(p)}
-              disabled={!canAddMore}
-            >
-              <div className={`relative h-28 rounded-xl bg-gradient-to-br ${productAccent(p.nombre)} p-3`}>
-                <div className="text-xs font-semibold text-pos-muted">{p.categoria}</div>
-                <div className="mt-4 text-pos-text">{categoryCardIcon(p.categoria)}</div>
-                {qty > 0 && (
-                  <span className="absolute right-2 top-2 rounded-full bg-pos-warning px-2 py-0.5 text-xs font-semibold text-white">
-                    {qty}
-                  </span>
-                )}
-              </div>
-              <div className="px-1 pb-1 pt-2">
-                <p className="truncate font-semibold">{p.nombre}</p>
-                <p className="text-sm text-pos-muted">{money.format(p.precio)}</p>
-                {typeof p.stockActual === "number" && (
-                  <p className="mt-1 text-xs font-semibold text-pos-muted">
-                    Stock: {p.stockActual}
-                  </p>
-                )}
-                {typeof p.stockActual === "number" && p.stockActual <= 5 && (
-                  <p className="mt-1 text-xs font-semibold text-pos-warning">
-                    Alerta: la comida se esta acabando
-                  </p>
-                )}
-                {typeof p.stockActual === "number" && qty >= p.stockActual && (
-                  <p className="mt-1 text-xs font-semibold text-pos-danger">
-                    Limite por inventario alcanzado
-                  </p>
-                )}
-              </div>
-            </button>
-          );
-        })}
+              producto={p}
+              cantidad={cart.find((x) => x.id === p.id)?.cantidad || 0}
+              bloqueado={bloqueado}
+              onAdd={onAdd}
+            />
+          ))}
+        </div>
       </div>
     </section>
+  );
+}
+
+function TarjetaProducto({
+  producto: p,
+  cantidad,
+  bloqueado,
+  onAdd,
+}: {
+  producto: ViewProduct;
+  cantidad: number;
+  bloqueado: boolean;
+  onAdd: (product: ViewProduct) => void;
+}) {
+  // Solo los productos del menú del día traen stock
+  const esMenu = typeof p.stockActual === "number";
+  const stock = p.stockActual ?? 0;
+  const limiteAlcanzado = esMenu && cantidad >= stock;
+  const seAcaba = esMenu && stock > 0 && stock <= (p.stockMinimo ?? STOCK_MINIMO_POR_DEFECTO);
+  const canAddMore = !bloqueado && !p.agotado && !limiteAlcanzado;
+
+  return (
+    <button
+      type="button"
+      className={`relative flex min-h-[96px] flex-col rounded-2xl border bg-pos-card p-3 text-left shadow-sm transition ${
+        cantidad > 0 ? "border-pos-accent ring-1 ring-pos-accent/40" : "border-pos-border"
+      } ${canAddMore ? "hover:border-pos-accent active:scale-[0.98]" : "opacity-60"}`}
+      onClick={() => onAdd(p)}
+      disabled={!canAddMore}
+      aria-label={`${p.nombre}, ${money.format(p.precio)}${cantidad > 0 ? `, ${cantidad} en el pedido` : ""}`}
+    >
+      {cantidad > 0 && (
+        <span className="absolute right-2 top-2 grid h-6 min-w-6 place-items-center rounded-full bg-pos-accent px-1.5 text-xs font-bold text-white tabular-nums">
+          {cantidad}
+        </span>
+      )}
+      <p className={`line-clamp-2 font-semibold leading-snug text-pos-text ${cantidad > 0 ? "pr-7" : ""}`}>{p.nombre}</p>
+      <div className="mt-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1 pt-2">
+        <span className="font-semibold tabular-nums text-pos-forest">{money.format(p.precio)}</span>
+        {esMenu && <span className="text-xs tabular-nums text-pos-muted">Stock: {stock}</span>}
+      </div>
+      {(p.agotado || limiteAlcanzado || seAcaba) && (
+        <div className="mt-1">
+          {p.agotado || stock <= 0 ? (
+            <span className="badge-danger">Agotado</span>
+          ) : limiteAlcanzado ? (
+            <span className="badge-danger">Sin más stock</span>
+          ) : (
+            <span className="badge-warning">Se acaba</span>
+          )}
+        </div>
+      )}
+    </button>
   );
 }

@@ -8,12 +8,16 @@ import { useTurnoStore } from "../shared/store/turnoStore";
 import { useFiadoStore } from "../shared/store/fiadoStore";
 import { AvisosVenta } from "./ventas/AvisosVenta";
 import { CarritoLista } from "./ventas/CarritoLista";
-import { CategoriasSidebar } from "./ventas/CategoriasSidebar";
+import { AccionesCobro } from "./ventas/AccionesCobro";
+import { BarraPedidoMovil } from "./ventas/BarraPedidoMovil";
+import { CategoriasChips } from "./ventas/CategoriasChips";
 import { DatosClienteVenta } from "./ventas/DatosClienteVenta";
 import { ModalCobro } from "./ventas/ModalCobro";
 import { ModalDescuento } from "./ventas/ModalDescuento";
 import { ModoFiadoPanel } from "./ventas/ModoFiadoPanel";
 import { ProductGrid } from "./ventas/ProductGrid";
+import { ResumenPedido } from "./ventas/ResumenPedido";
+import { MEDIA_ESCRITORIO, useMediaQuery } from "../shared/hooks/useMediaQuery";
 import type { ViewProduct } from "./ventas/tipos";
 import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 import { useCarrito } from "./ventas/useCarrito";
@@ -48,13 +52,16 @@ export function VentasPage() {
   const [ultimoPedido, setUltimoPedido] = useState<string | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
   const [checkoutMode, setCheckoutMode] = useState<"SALON" | "LLEVAR">("SALON");
+  // ≥ lg: resumen como panel lateral fijo; debajo, barra inferior + hoja con el resumen
+  const esEscritorio = useMediaQuery(MEDIA_ESCRITORIO);
+  const [verPedido, setVerPedido] = useState(false);
 
   const successToast = useAvisoTemporal(false, 2200);
   const stockWarn = useAvisoTemporal<string | null>(null, 2000);
   const validationWarns = useAvisoTemporal<string[]>([], 3200);
   const setValidationWarns = validationWarns.setValor;
 
-  const { cart, setCart, addProduct, removeItem, cambiarObservacion, subtotal, totalItems, totalPieces } = useCarrito({
+  const { cart, setCart, addProduct, removeItem, cambiarObservacion, subtotal, totalItems } = useCarrito({
     bloqueado,
     onSinStock: stockWarn.mostrar
   });
@@ -91,6 +98,7 @@ export function VentasPage() {
       setDescuentoInput("0");
       datos.resetTrasVenta();
       setShowPayModal(false);
+      setVerPedido(false);
       setCheckoutMode("SALON");
       successToast.mostrar(true);
       qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
@@ -277,126 +285,107 @@ export function VentasPage() {
   const hasUsableData = products.length > 0 || !!catalogQ.data;
   const showInlineError = hasError && !(pageErrorMessage === "Acceso denegado" && hasUsableData);
 
-  return (
-    <div className="grid gap-4 xl:grid-cols-[130px_1fr_390px]">
-      {bloqueado && (
-        <div className="xl:col-span-3 rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
-          Ventas bloqueadas: no hay turno ACTIVO de caja para operar.
-        </div>
-      )}
+  async function enviarDomicilio() {
+    const validationMessages = getCheckoutValidationMessages(true);
+    if (validationMessages.length) {
+      showValidationWarns(validationMessages);
+      return;
+    }
+    await createSale.mutateAsync(buildSalePayload(0, total));
+  }
 
-      <CategoriasSidebar categories={categories} selectedCategory={selectedCategory} onSelect={setSelectedCategory} />
+  function abrirCobroFiado() {
+    if (!selectedCliente) {
+      setValidationWarns(["Debes seleccionar un cliente para registrar una venta fiada"]);
+      return;
+    }
+    if (cart.length === 0) {
+      setValidationWarns(["Agrega al menos un producto al pedido"]);
+      return;
+    }
+    createSale.reset();
+    setShowPayModal(true);
+  }
 
-      <ProductGrid
-        search={search}
-        onSearchChange={setSearch}
-        selectedCategory={selectedCategory}
-        catalogoCargando={catalogoCargando}
-        catalogoError={catalogQ.isError}
-        filteredProducts={filteredProducts}
-        cart={cart}
-        bloqueado={bloqueado}
-        onAdd={addProduct}
-      />
-
-      <section className="card p-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-lg font-semibold">Resumen del Pedido</h3>
-        </div>
-
-        <DatosClienteVenta datos={datos} esDomi={esDomi} valorDomicilioValido={valorDomicilioValido} error={createSale.error} />
-
-        <CarritoLista cart={cart} onRemove={removeItem} onObservacionChange={cambiarObservacion} />
-
-        <div className="mt-3 border-t border-pos-border pt-3">
-          {!esMesero && (
-            <button className="btn-ghost w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado || esDomi}>
+  const resumen = (
+    <ResumenPedido
+      totalItems={totalItems}
+      subtotal={subtotal}
+      total={total}
+      onCerrar={esEscritorio ? undefined : () => setVerPedido(false)}
+      extras={
+        <>
+          {modoFiado && (
+            <ModoFiadoPanel selectedCliente={selectedCliente} setSelectedCliente={setSelectedCliente} salirModoFiado={salirModoFiado} />
+          )}
+          {!esMesero && !esDomi && (
+            <button className="btn-ghost w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado}>
               Descuento: {descuento}%
             </button>
           )}
-          <div className="mt-2 text-sm text-pos-muted">
-            <p>Items: {totalItems}</p>
-            <p>Piezas: {totalPieces}</p>
-            <p>Subtotal: {money.format(subtotal)}</p>
+        </>
+      }
+      acciones={
+        <AccionesCobro
+          esDomi={esDomi}
+          esMesero={esMesero}
+          modoFiado={modoFiado}
+          hayCliente={!!selectedCliente}
+          guardando={createSale.isPending}
+          enviandoCocina={printKitchenPreviewM.isPending}
+          checkoutMode={checkoutMode}
+          onEnviarDomicilio={enviarDomicilio}
+          onRegistrarFiado={abrirCobroFiado}
+          onCobrar={startCajaCheckout}
+        />
+      }
+      error={showInlineError && !showPayModal ? <ErrorState message={pageErrorMessage} /> : null}
+    >
+      <DatosClienteVenta datos={datos} esDomi={esDomi} valorDomicilioValido={valorDomicilioValido} error={createSale.error} />
+      <CarritoLista cart={cart} onRemove={removeItem} onObservacionChange={cambiarObservacion} />
+    </ResumenPedido>
+  );
+
+  return (
+    // Escritorio: categorías arriba, productos con scroll propio y resumen fijo a la derecha (alto completo)
+    <div className="grid gap-3 pb-28 lg:h-[calc(100dvh-var(--header-h,8rem)-3rem)] lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-4 lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="flex min-h-0 min-w-0 flex-col gap-3">
+        {bloqueado && (
+          <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
+            Ventas bloqueadas: no hay turno abierto de caja para operar.
           </div>
-          <p className="mt-2 text-3xl font-bold">{money.format(total)}</p>
-        </div>
+        )}
+        <CategoriasChips categories={categories} selectedCategory={selectedCategory} onSelect={setSelectedCategory} />
+        <ProductGrid
+          search={search}
+          onSearchChange={setSearch}
+          selectedCategory={selectedCategory}
+          catalogoCargando={catalogoCargando}
+          catalogoError={catalogQ.isError}
+          filteredProducts={filteredProducts}
+          cart={cart}
+          bloqueado={bloqueado}
+          onAdd={addProduct}
+        />
+      </div>
 
-        <div className="mt-4 grid gap-2">
-          {modoFiado && (
-            <ModoFiadoPanel
-              selectedCliente={selectedCliente}
-              setSelectedCliente={setSelectedCliente}
-              salirModoFiado={salirModoFiado}
-            />
-          )}
-          {esDomi ? (
-            <button
-              className="btn-primary"
-              disabled={createSale.isPending || printKitchenPreviewM.isPending}
-              onClick={async () => {
-                const validationMessages = getCheckoutValidationMessages(true);
-                if (validationMessages.length) {
-                  showValidationWarns(validationMessages);
-                  return;
-                }
-                await createSale.mutateAsync(buildSalePayload(0, total));
-              }}
-            >
-              {createSale.isPending ? "Guardando…" : "Enviar pedido"}
-            </button>
-          ) : modoFiado ? (
-            <button
-              className="btn-primary"
-              disabled={createSale.isPending || !selectedCliente}
-              onClick={async () => {
-                if (!selectedCliente) {
-                  setValidationWarns(["Debes seleccionar un cliente para registrar una venta fiada"]);
-                  return;
-                }
-                if (cart.length === 0) {
-                  setValidationWarns(["Agrega al menos un producto al pedido"]);
-                  return;
-                }
-                createSale.reset();
-                setShowPayModal(true);
-              }}
-              title={!selectedCliente ? "Selecciona un cliente para continuar" : ""}
-            >
-              REGISTRAR FIADO
-            </button>
-          ) : (
-            <>
-              <button
-                className="btn-primary"
-                disabled={createSale.isPending || printKitchenPreviewM.isPending}
-                onClick={() => startCajaCheckout("SALON")}
-              >
-                {printKitchenPreviewM.isPending && checkoutMode === "SALON" ? "Enviando a cocina…" : "COBRAR"}
-              </button>
-              <button
-                className="btn-soft border border-pos-accent/50 bg-pos-accentSoft text-pos-forest hover:opacity-80"
-                disabled={createSale.isPending || printKitchenPreviewM.isPending}
-                onClick={() => startCajaCheckout("LLEVAR")}
-              >
-                {printKitchenPreviewM.isPending && checkoutMode === "LLEVAR" ? "Enviando a cocina…" : "COBRAR PARA LLEVAR"}
-              </button>
-            </>
-          )}
-          {esDomi && (
-            <p className="text-xs text-pos-muted">
-              Para domicilio debes completar telefono, direccion y valor de domicilio.
-            </p>
-          )}
-          {esMesero && (
-            <p className="text-xs text-pos-muted">
-              La caja debe confirmar el efectivo que entregues y las transferencias recibidas.
-            </p>
-          )}
-        </div>
-
-        {showInlineError && !showPayModal && <ErrorState className="mt-3" message={pageErrorMessage} />}
-      </section>
+      {esEscritorio ? (
+        <aside className="card flex min-h-0 flex-col overflow-hidden p-0" aria-labelledby="titulo-resumen-pedido">
+          {resumen}
+        </aside>
+      ) : (
+        <BarraPedidoMovil
+          totalItems={totalItems}
+          total={total}
+          abierto={verPedido}
+          onAbrir={() => setVerPedido(true)}
+          onCerrar={() => setVerPedido(false)}
+          onCobrar={!esDomi && !modoFiado && cart.length > 0 ? () => startCajaCheckout("SALON") : undefined}
+          cobrando={printKitchenPreviewM.isPending || createSale.isPending}
+        >
+          {resumen}
+        </BarraPedidoMovil>
+      )}
 
       {showDiscountModal && (
         <ModalDescuento

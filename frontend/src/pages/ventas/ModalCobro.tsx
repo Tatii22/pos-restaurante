@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { ChevronLeft, X } from "lucide-react";
 import { ErrorState } from "../../shared/EstadosVista";
+import { useMediaQuery } from "../../shared/hooks/useMediaQuery";
 import { getErrorMessageExcept, money } from "../../shared/utils";
 import type { Cliente } from "../../types";
 import { BotonAgregarPago, BotonCobro } from "./BotonCobro";
@@ -9,19 +10,8 @@ import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos, L
 import type { CartItem } from "./tipos";
 import { useCobro } from "./useCobro";
 
-const MEDIA_MOVIL = "(max-width: 767px)";
-
 /** true por debajo de md (768 px): el cobro pasa a pantalla completa. */
-function useEsMovil(): boolean {
-  const [movil, setMovil] = useState(() => window.matchMedia(MEDIA_MOVIL).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(MEDIA_MOVIL);
-    const onChange = () => setMovil(mq.matches);
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return movil;
-}
+const useEsMovil = () => useMediaQuery("(max-width: 767px)");
 
 type Props = {
   total: number;

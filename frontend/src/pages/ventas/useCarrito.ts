@@ -31,8 +31,8 @@ export function useCarrito({ bloqueado, onSinStock }: { bloqueado: boolean; onSi
   }
 
   const subtotal = useMemo(() => cart.reduce((sum, item) => sum + item.precio * item.cantidad, 0), [cart]);
-  const totalItems = cart.length;
-  const totalPieces = cart.reduce((sum, item) => sum + item.cantidad, 0);
+  // Unidades del pedido (antes había "Ítems" = líneas y "Piezas" = unidades; se deja una sola cifra)
+  const totalItems = cart.reduce((sum, item) => sum + item.cantidad, 0);
 
-  return { cart, setCart, addProduct, removeItem, cambiarObservacion, subtotal, totalItems, totalPieces };
+  return { cart, setCart, addProduct, removeItem, cambiarObservacion, subtotal, totalItems };
 }

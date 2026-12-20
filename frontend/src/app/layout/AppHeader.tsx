@@ -1,4 +1,5 @@
 import { Bell, HandCoins, LogOut } from "lucide-react";
+import { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { NavLink, useNavigate } from "react-router-dom";
 import type { Role, Turno } from "../../shared/types";
@@ -37,98 +38,94 @@ export function AppHeader({
   clearAuth,
 }: Props) {
   const navigate = useNavigate();
-  const turnoClass =
-    turno?.estado === "ABIERTO"
-      ? "bg-pos-accentSoft text-pos-forest"
-      : "bg-pos-dangerSoft text-pos-danger";
-  // DOMI y MESERO trabajan desde el celular: navegación grande y "Salir" a la vista
+  const headerRef = useAltoHeader();
+  const turnoAbierto = turno?.estado === "ABIERTO";
+  const turnoClass = turnoAbierto ? "badge-success" : "badge-danger";
+  // DOMI y MESERO tienen pocas opciones: botones grandes que llenan el ancho
   const esRolMovil = resolvedRole === "DOMI" || resolvedRole === "MESERO";
-  const logoutButtonClass =
-    esRolMovil
-      ? "inline-flex w-full items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-2 py-2 text-xs font-semibold text-pos-danger hover:opacity-80 md:hidden"
-      : "btn-ghost w-full whitespace-nowrap px-2 py-2 text-xs sm:w-auto sm:px-3 sm:text-sm";
-  const logoutButtonDesktopDomiClass =
-    "hidden items-center justify-center gap-1 rounded-xl border border-pos-danger/30 bg-pos-dangerSoft px-3 py-2 text-sm font-semibold text-pos-danger hover:opacity-80 md:inline-flex";
-  const isDomiMobileNav = esRolMovil;
+  const esCaja = resolvedRole === "CAJA";
+  const iconButton = "btn-soft relative inline-flex h-10 w-10 shrink-0 items-center justify-center p-0";
 
   return (
-    <header className="sticky top-0 z-20 overflow-x-hidden border-b border-pos-border bg-pos-card">
-      <div className="grid grid-cols-1 gap-2 px-2 py-2 sm:flex sm:items-center sm:justify-between sm:px-4 sm:py-3">
-        <div className="grid min-w-0 grid-cols-[minmax(0,1.2fr)_minmax(0,0.85fr)_auto_auto] items-center gap-1 overflow-hidden text-[11px] sm:flex sm:items-center sm:gap-2 sm:text-sm">
-          <div className="flex min-w-0 items-center gap-2 truncate">
-            <img src="/images/logo.png" alt="MentaPOS" className="h-7 w-7 flex-shrink-0" />
-            <span className="min-w-0 truncate text-sm font-bold sm:shrink-0 sm:text-lg">
-              <span className="text-pos-text">Menta</span>
-              <span className="text-pos-forest">POS</span>
-            </span>
-          </div>
-          <span className="min-w-0 truncate text-right font-semibold sm:max-w-[220px] sm:text-left">{username}</span>
-          {esRolMovil && (
-            <button className={logoutButtonClass} onClick={clearAuth}>
-              <LogOut size={16} className="mr-1" />
-              Salir
-            </button>
-          )}
-          {resolvedRole === "CAJA" && (
-            <>
-              <span className={clsx("rounded-full px-1.5 py-1 text-[10px] font-semibold whitespace-nowrap sm:px-2 sm:text-xs", turnoClass)}>
-                Turno: {turno?.estado ?? "CERRADO"}
-              </span>
-              <button className="btn-soft relative h-7 w-7 shrink-0 p-0 sm:hidden" onClick={onToggleAlerts}>
-                <Bell size={14} />
-                {alertasCount > 0 && (
-                  <span className="absolute -right-1 -top-1 rounded-full bg-pos-danger px-1 text-[9px] font-bold text-white">
-                    {alertasCount}
-                  </span>
-                )}
-              </button>
-            </>
-          )}
+    <header ref={headerRef} className="sticky top-0 z-20 border-b border-pos-border bg-pos-card">
+      <div className="flex items-center gap-2 px-3 py-2 sm:px-4 sm:py-3">
+        <div className="flex shrink-0 items-center gap-2">
+          <img src="/images/logo.png" alt="MentaPOS" className="h-7 w-7" />
+          <span className="hidden text-lg font-bold sm:inline">
+            <span className="text-pos-text">Menta</span>
+            <span className="text-pos-forest">POS</span>
+          </span>
         </div>
-        <div className="grid min-w-0 grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <span className="min-w-0 flex-1 truncate text-sm font-semibold sm:flex-none sm:max-w-[220px]">{username}</span>
+        {esCaja && (
+          <span className={clsx("hidden whitespace-nowrap sm:inline-flex", turnoClass)}>
+            Turno {turnoAbierto ? "abierto" : "cerrado"}
+          </span>
+        )}
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {fiadosEnabled && (
-            <button aria-label="Abrir menú de fiados" className="btn-soft relative hidden h-9 w-9 shrink-0 p-0 sm:inline-flex sm:items-center sm:justify-center" onClick={onToggleFiados}>
-              <HandCoins size={14} />
+            <button
+              type="button"
+              aria-label="Fiados: registrar venta fiada o pagar deuda"
+              title="Fiados"
+              className={iconButton}
+              onClick={onToggleFiados}
+            >
+              <HandCoins size={18} />
             </button>
           )}
-          {resolvedRole === "CAJA" && (
-            <>
-              <button className="btn-soft relative hidden h-9 w-9 shrink-0 p-0 sm:inline-flex sm:items-center sm:justify-center" onClick={onToggleAlerts}>
-                <Bell size={14} />
-                {alertasCount > 0 && (
-                  <span className="absolute -right-1 -top-1 rounded-full bg-pos-danger px-1 text-[9px] font-bold text-white">
-                    {alertasCount}
-                  </span>
-                )}
-              </button>
-              <button className="btn-soft w-full whitespace-nowrap px-2 py-2 text-xs sm:w-auto sm:px-3 sm:text-sm" onClick={() => navigate("/turnos")} disabled={turnosDisabled}>
-                {turno?.estado === "ABIERTO" ? "Cerrar turno" : "Abrir turno"}
-              </button>
-            </>
-          )}
-          {esRolMovil && (
-            <button className={logoutButtonDesktopDomiClass} onClick={clearAuth}>
-              <LogOut size={16} className="mr-1" />
-              Salir
+          {esCaja && (
+            <button
+              type="button"
+              aria-label={`Alertas de inventario, ${alertasCount}`}
+              title="Alertas de inventario"
+              className={iconButton}
+              onClick={onToggleAlerts}
+            >
+              <Bell size={18} />
+              {alertasCount > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-pos-danger px-1 text-center text-[10px] font-bold leading-5 text-white">
+                  {alertasCount}
+                </span>
+              )}
             </button>
           )}
-          {!esRolMovil && (
-            <button className={logoutButtonClass} onClick={clearAuth}>
-              <LogOut size={16} className="mr-1" />
-              Salir
+          {esCaja && (
+            <button
+              className="btn-soft hidden whitespace-nowrap sm:inline-flex"
+              onClick={() => navigate("/turnos")}
+              disabled={turnosDisabled}
+            >
+              {turnoAbierto ? "Cerrar turno" : "Abrir turno"}
             </button>
           )}
+          <button type="button" className="btn-ghost inline-flex min-h-10 items-center gap-1 whitespace-nowrap px-3" onClick={clearAuth}>
+            <LogOut size={18} />
+            Salir
+          </button>
         </div>
       </div>
 
+      {esCaja && (
+        <div className="flex items-center justify-between gap-2 border-t border-pos-border px-3 py-2 sm:hidden">
+          <span className={clsx("whitespace-nowrap", turnoClass)}>Turno {turnoAbierto ? "abierto" : "cerrado"}</span>
+          <button className="btn-soft min-h-10 whitespace-nowrap px-3 text-sm" onClick={() => navigate("/turnos")} disabled={turnosDisabled}>
+            {turnoAbierto ? "Cerrar turno" : "Abrir turno"}
+          </button>
+        </div>
+      )}
+
       {!blockNavigation && (
-        <div className="w-full max-w-[100vw] overflow-x-hidden border-t border-pos-border">
+        <div className="border-t border-pos-border">
           <nav
+            aria-label="Navegación principal"
             className={clsx(
-              "grid gap-2 px-2 py-2 sm:inline-flex sm:px-4",
-              isDomiMobileNav && "grid-cols-2 bg-pos-bg/80"
+              "px-2 py-2 sm:px-4",
+              esRolMovil
+                ? "grid gap-2 bg-pos-bg/80 sm:flex"
+                : "flex gap-2 overflow-x-auto whitespace-nowrap [scrollbar-width:thin]"
             )}
-            style={{ gridTemplateColumns: `repeat(${Math.max(menu.length, 1)}, minmax(0, 1fr))` }}
+            style={esRolMovil ? { gridTemplateColumns: `repeat(${Math.max(menu.length, 1)}, minmax(0, 1fr))` } : undefined}
           >
             {menu.map((item) => (
               <NavLink
@@ -136,8 +133,8 @@ export function AppHeader({
                 to={item.to}
                 className={({ isActive }) =>
                   clsx(
-                    "inline-flex min-w-0 items-center justify-center gap-1 rounded-xl border px-2 py-2 text-xs text-center sm:shrink-0 sm:gap-2 sm:px-3 sm:text-sm",
-                    isDomiMobileNav && "min-h-[44px] gap-1 rounded-xl px-2 py-2 text-[11px] font-semibold shadow-sm",
+                    "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-sm",
+                    esRolMovil && "min-h-11 min-w-0 font-semibold shadow-sm",
                     isActive ? "border-pos-accent bg-pos-accentSoft text-pos-text" : "border-pos-border bg-pos-card hover:bg-pos-bg"
                   )
                 }
@@ -159,4 +156,19 @@ export function AppHeader({
       )}
     </header>
   );
+}
+
+/** Publica el alto real del header en --header-h (Ventas lo usa para ocupar el alto restante). */
+function useAltoHeader() {
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const publicar = () => document.documentElement.style.setProperty("--header-h", `${el.offsetHeight}px`);
+    publicar();
+    const ro = new ResizeObserver(publicar);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return ref;
 }
