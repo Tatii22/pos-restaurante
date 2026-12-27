@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, UserPlus, Users, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
-import type { MeseroPendientes, VentaMesero } from "../shared/types";
+import type { FiltroPagoMesero, MeseroPendientes, VentaMesero } from "../shared/types";
 import { DETALLE_MESERO_KEY } from "./meseros/DetalleMesero";
 import { GestionMeserosDelDia, MESEROS_TEMPORALES_KEY } from "./meseros/GestionMeserosDelDia";
 import { ModalConfirmarEntrega, type ConfirmacionPendiente } from "./meseros/ModalConfirmarEntrega";
@@ -20,11 +20,11 @@ const PESTANAS: { id: Pestana; etiqueta: string }[] = [
   { id: "dia", etiqueta: "Meseros del día" }
 ];
 
-/** Todas las ventas pendientes de un mesero, en páginas del tamaño máximo del backend. */
-async function cargarTodasPendientes(usuarioId: number): Promise<VentaMesero[]> {
+/** Todas las ventas pendientes de un mesero con esa forma de pago, en páginas del tamaño máximo del backend. */
+async function cargarTodasPendientes(usuarioId: number, tipo: FiltroPagoMesero): Promise<VentaMesero[]> {
   const ventas: VentaMesero[] = [];
   for (let page = 0; ; page++) {
-    const pagina = await posApi.getPendientesMesero(usuarioId, "TODAS", page, 500);
+    const pagina = await posApi.getPendientesMesero(usuarioId, tipo, page, 500);
     ventas.push(...pagina.ventas);
     if (!pagina.hasNext) return ventas;
   }
@@ -67,11 +67,11 @@ export function MeserosPage() {
     setConfirmacion(c);
   }
 
-  async function pedirConfirmarTodo(mesero: MeseroPendientes) {
+  async function pedirConfirmarTodo(mesero: MeseroPendientes, tipo: FiltroPagoMesero) {
     setCargandoTodoDe(mesero.usuarioId);
     setErrorTodo(null);
     try {
-      const ventas = await cargarTodasPendientes(mesero.usuarioId);
+      const ventas = await cargarTodasPendientes(mesero.usuarioId, tipo);
       if (ventas.length === 0) {
         qc.invalidateQueries({ queryKey: MESEROS_PENDIENTES_KEY });
         return;
@@ -147,7 +147,8 @@ export function MeserosPage() {
             <ErrorState error={pendientesQ.error} />
           ) : (
             <>
-              {hayPendientes && <ResumenTotales meseros={meseros} />}
+              {/* Con un solo mesero, su fila ya dice lo mismo */}
+              {meseros.filter((m) => m.cantidadVentas > 0).length > 1 && <ResumenTotales meseros={meseros} />}
               {!!errorTodo && <ErrorState error={errorTodo} />}
               {!hayPendientes && (
                 <section className="card p-4 md:p-6">

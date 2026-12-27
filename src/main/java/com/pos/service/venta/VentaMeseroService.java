@@ -6,6 +6,7 @@ import com.pos.dto.venta.FiltroPagoMesero;
 import com.pos.dto.venta.MeseroPendientesDTO;
 import com.pos.dto.venta.MisPedidosResponseDTO;
 import com.pos.dto.venta.PendientesMeseroPaginaDTO;
+import com.pos.dto.venta.ProductoPedidoDTO;
 import com.pos.dto.venta.VentaCreateDTO;
 import com.pos.dto.venta.VentaMeseroItemDTO;
 import com.pos.entity.CanalVenta;
@@ -21,6 +22,7 @@ import com.pos.exception.BadRequestException;
 import com.pos.exception.ResourceNotFoundException;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
+import com.pos.repository.VentaDetalleRepository;
 import com.pos.repository.VentaPagoDetalleRepository;
 import com.pos.repository.VentaRepository;
 import com.pos.service.AuditService;
@@ -64,6 +66,7 @@ public class VentaMeseroService {
 
     private final VentaRepository ventaRepository;
     private final VentaPagoDetalleRepository ventaPagoDetalleRepository;
+    private final VentaDetalleRepository ventaDetalleRepository;
     private final TurnoCajaRepository turnoCajaRepository;
     private final UsuarioRepository usuarioRepository;
     private final AuditService auditService;
@@ -326,10 +329,25 @@ public class VentaMeseroService {
 
     private List<VentaMeseroItemDTO> aItems(List<Venta> ventas) {
         Map<Long, VentaPagoDetalle> pagos = pagosPorVenta(ventas);
-        return ventas.stream().map(v -> aItem(v, pagos.get(v.getId()))).toList();
+        Map<Long, List<ProductoPedidoDTO>> productos = productosPorVenta(ventas);
+        return ventas.stream()
+                .map(v -> aItem(v, pagos.get(v.getId()), productos.getOrDefault(v.getId(), List.of())))
+                .toList();
     }
 
-    private VentaMeseroItemDTO aItem(Venta venta, VentaPagoDetalle pago) {
+    private Map<Long, List<ProductoPedidoDTO>> productosPorVenta(List<Venta> ventas) {
+        if (ventas.isEmpty()) {
+            return Map.of();
+        }
+        return ventaDetalleRepository.findConProductoByVentaIdIn(ventas.stream().map(Venta::getId).toList()).stream()
+                .collect(Collectors.groupingBy(
+                        d -> d.getVenta().getId(),
+                        Collectors.mapping(
+                                d -> new ProductoPedidoDTO(d.getProducto().getNombre(), d.getCantidad(), d.getObservacion()),
+                                Collectors.toList())));
+    }
+
+    private VentaMeseroItemDTO aItem(Venta venta, VentaPagoDetalle pago, List<ProductoPedidoDTO> productos) {
         return new VentaMeseroItemDTO(
                 venta.getId(),
                 venta.getFecha(),
@@ -340,7 +358,8 @@ public class VentaMeseroService {
                 venta.getEstado(),
                 venta.getEstadoEntregaCaja(),
                 venta.getParaLlevar(),
-                venta.getNumeroEnTurno());
+                venta.getNumeroEnTurno(),
+                productos);
     }
 
     private static boolean esPendiente(VentaMeseroItemDTO item) {

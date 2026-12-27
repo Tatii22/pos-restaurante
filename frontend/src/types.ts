@@ -68,6 +68,7 @@ export type VentaMesero = {
   estadoEntregaCaja: EstadoEntregaCaja | null;
   paraLlevar: boolean | null;
   numeroEnTurno: number | null;
+  productos: { nombre: string; cantidad: number; observacion: string | null }[];
 };
 
 /** Resumen de un mesero en el turno (sin ventas; el detalle va paginado). */

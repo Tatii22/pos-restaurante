@@ -20,7 +20,16 @@ type Props = {
   id: string;
   mesero: MeseroPendientes;
   deshabilitado: boolean;
+  cargandoTodo: boolean;
   onConfirmar: (c: ConfirmacionPendiente) => void;
+  /** Confirma todo lo pendiente con ese filtro, también lo que no se ha cargado. */
+  onConfirmarTodo: (tipo: FiltroPagoMesero) => void;
+};
+
+const CONFIRMAR_TODO: Record<FiltroPagoMesero, string> = {
+  TODAS: "Confirmar todo",
+  EFECTIVO: "Confirmar las de efectivo",
+  TRANSFERENCIA: "Confirmar las de transferencia"
 };
 
 /** Cómo pagó el cliente; en las mixtas, cuánto fue de cada forma. */
@@ -41,7 +50,7 @@ function FormaPagoVenta({ venta }: { venta: VentaMesero }) {
  * (sin scroll anidado) y selección para confirmar. Se refresca cada 30 s sin perder la
  * selección: solo se descartan las ventas que ya no están pendientes.
  */
-export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props) {
+export function DetalleMesero({ id, mesero, deshabilitado, cargandoTodo, onConfirmar, onConfirmarTodo }: Props) {
   const [tipo, setTipo] = useState<FiltroPagoMesero>("TODAS");
   const [seleccion, setSeleccion] = useState<Set<number>>(new Set());
 
@@ -78,7 +87,8 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
 
   const seleccionadas = ventas.filter((v) => seleccion.has(v.id));
   const montos = sumarVentas(seleccionadas);
-  const todasVisiblesMarcadas = ventas.length > 0 && seleccionadas.length === ventas.length;
+  // Si todo se pagó igual, el filtro no separa nada
+  const conFiltros = tipo !== "TODAS" || (!!primera?.cantidadEfectivo && !!primera?.cantidadTransferencia);
   const restantes = Math.max(0, (ultima?.totalElements ?? 0) - ventas.length);
 
   function cambiarFiltro(nuevo: FiltroPagoMesero) {
@@ -115,6 +125,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
 
   return (
     <div id={id} className="animate-entrar border-t border-pos-border bg-pos-bg p-3 md:p-4">
+      {conFiltros && (
       <div className="flex flex-wrap gap-2" role="group" aria-label={`Filtrar ventas de ${mesero.nombre} por forma de pago`}>
         {FILTROS.map((f) => (
           <button
@@ -133,6 +144,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
           </button>
         ))}
       </div>
+      )}
 
       {detalleQ.isLoading ? (
         <LoadingState className="mt-3" label="Cargando ventas…" rows={3} />
@@ -144,29 +156,29 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
         <>
           {/* Fija bajo el encabezado: confirmar queda a mano aunque la lista sea larga */}
           <div className="sticky top-[var(--header-h,4rem)] z-10 -mx-3 mt-1 flex flex-col bg-pos-bg px-3 py-2 md:-mx-4 md:px-4 sm:flex-row sm:gap-2 sm:items-center sm:justify-between">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
-              <input
-                type="checkbox"
-                className="h-5 w-5 accent-pos-forest"
-                checked={todasVisiblesMarcadas}
-                onChange={(e) => setSeleccion(e.target.checked ? new Set(ventas.map((v) => v.id)) : new Set())}
+            {seleccionadas.length > 0 ? (
+              <button
+                type="button"
+                className="btn min-h-11 justify-start px-0 text-sm font-semibold underline"
+                onClick={() => setSeleccion(new Set())}
                 disabled={bloqueado}
-              />
-              {restantes > 0 ? `Seleccionar las ${ventas.length} que se ven` : "Seleccionar todas"}
-            </label>
+              >
+                Quitar selección
+              </button>
+            ) : (
+              <p className="flex min-h-11 items-center text-sm text-pos-text/80">Marca pedidos si solo vas a confirmar algunos.</p>
+            )}
             <button
               type="button"
-              className="btn-primary min-h-11 whitespace-nowrap px-4"
-              onClick={confirmarSeleccionadas}
-              disabled={bloqueado || seleccionadas.length === 0}
+              className="btn-primary min-h-11 whitespace-nowrap px-4 tabular-nums"
+              onClick={() => (seleccionadas.length > 0 ? confirmarSeleccionadas() : onConfirmarTodo(tipo))}
+              disabled={bloqueado}
             >
-              {seleccionadas.length === 0 ? (
-                "Selecciona las que confirmas"
-              ) : (
-                <span className="tabular-nums">
-                  Confirmar {seleccionadas.length} · {money.format(montos.efectivo + montos.transferencia)}
-                </span>
-              )}
+              {cargandoTodo
+                ? "Cargando…"
+                : seleccionadas.length > 0
+                  ? `Confirmar ${seleccionadas.length} · ${money.format(montos.efectivo + montos.transferencia)}`
+                  : CONFIRMAR_TODO[tipo]}
             </button>
           </div>
 
@@ -177,7 +189,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
           >
             {ventas.map((venta) => (
               <li key={venta.id}>
-                <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition hover:bg-pos-bg has-[:checked]:bg-pos-accentSoft/50">
+                <label className="flex min-h-12 cursor-pointer items-start gap-3 px-3 py-3 text-sm transition hover:bg-pos-bg has-[:checked]:bg-pos-accentSoft/50">
                   <input
                     type="checkbox"
                     className="h-5 w-5 shrink-0 accent-pos-forest"
@@ -186,12 +198,20 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
                     disabled={bloqueado}
                     aria-label={`Pedido #${numeroPedido(venta)} de ${money.format(venta.total)}`}
                   />
-                  <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
-                    <span className="block shrink-0 sm:w-32">
-                      <span className="font-semibold tabular-nums">#{numeroPedido(venta)}</span>
-                      <span className="ml-2 whitespace-nowrap text-xs text-pos-text/80">{horaVenta(venta.fecha)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2">
+                      <span className="font-semibold tabular-nums">Pedido #{numeroPedido(venta)}</span>
+                      <span className="whitespace-nowrap text-xs text-pos-text/80">{horaVenta(venta.fecha)}</span>
+                      {venta.paraLlevar && <span className="badge-neutral">Para llevar</span>}
                     </span>
-                    <span className="block text-xs">
+                    {/* `productos` falta si el backend aún no se ha actualizado */}
+                    {(venta.productos ?? []).map((p, i) => (
+                      <span key={i} className="block break-words">
+                        <span className="font-semibold tabular-nums text-pos-forest">{p.cantidad}×</span> {p.nombre}
+                        {p.observacion?.trim() && <span className="text-xs text-pos-text/80"> ({p.observacion.trim()})</span>}
+                      </span>
+                    ))}
+                    <span className="mt-0.5 block text-xs">
                       <FormaPagoVenta venta={venta} />
                     </span>
                   </span>

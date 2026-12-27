@@ -214,7 +214,11 @@ class VentaMeseroIntegrationTest {
         mockMvc.perform(get("/api/v1/ventas/mis-pedidos").with(user(usernameJuan).roles("MESERO")))
                 .andExpect(jsonPath("$.ventas[0].numeroEnTurno").value(2));
         detalle(juanId, "TODAS", 0, 20)
-                .andExpect(jsonPath("$.ventas[0].numeroEnTurno").value(2));
+                .andExpect(jsonPath("$.ventas[0].numeroEnTurno").value(2))
+                // La caja ve qué se pidió en cada venta
+                .andExpect(jsonPath("$.ventas[0].productos", hasSize(1)))
+                .andExpect(jsonPath("$.ventas[0].productos[0].nombre").isNotEmpty())
+                .andExpect(jsonPath("$.ventas[0].productos[0].cantidad").isNumber());
         mockMvc.perform(get("/api/v1/ventas/{id}", ventaJuan).with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.numeroEnTurno").value(2));

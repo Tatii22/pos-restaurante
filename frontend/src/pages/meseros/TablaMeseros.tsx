@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { EmptyState } from "../../shared/EstadosVista";
-import type { MeseroPendientes } from "../../shared/types";
+import type { FiltroPagoMesero, MeseroPendientes } from "../../shared/types";
 import { normalizarTexto } from "../../shared/utils";
 import { Buscador } from "../../shared/Buscador";
 import { DetalleMesero } from "./DetalleMesero";
@@ -13,13 +13,13 @@ type Props = {
   deshabilitado: boolean;
   /** Mesero cuyo "Confirmar todo" está cargando sus ventas. */
   cargandoTodoDe: number | null;
-  onConfirmarTodo: (mesero: MeseroPendientes) => void;
+  onConfirmarTodo: (mesero: MeseroPendientes, tipo: FiltroPagoMesero) => void;
   onConfirmar: (c: ConfirmacionPendiente) => void;
 };
 
 /**
  * Una fila por mesero, ordenadas por total pendiente (mayor primero). Los meseros al día
- * se ocultan salvo que se active el interruptor. "Ver ventas" despliega su detalle
+ * se ocultan salvo que se active el interruptor. Tocar la fila despliega sus pedidos
  * (solo uno abierto a la vez); el refresco de 30 s no lo cierra.
  */
 export function TablaMeseros({ meseros, deshabilitado, cargandoTodoDe, onConfirmarTodo, onConfirmar }: Props) {
@@ -78,12 +78,16 @@ export function TablaMeseros({ meseros, deshabilitado, cargandoTodoDe, onConfirm
                   abierto={estaAbierto}
                   idDetalle={idDetalle}
                   onToggle={() => setAbierto(estaAbierto ? null : m.usuarioId)}
-                  onConfirmarTodo={() => onConfirmarTodo(m)}
-                  cargandoTodo={cargandoTodoDe === m.usuarioId}
-                  deshabilitado={deshabilitado}
                 />
                 {estaAbierto && (
-                  <DetalleMesero id={idDetalle} mesero={m} deshabilitado={deshabilitado} onConfirmar={onConfirmar} />
+                  <DetalleMesero
+                    id={idDetalle}
+                    mesero={m}
+                    deshabilitado={deshabilitado}
+                    cargandoTodo={cargandoTodoDe === m.usuarioId}
+                    onConfirmar={onConfirmar}
+                    onConfirmarTodo={(tipo) => onConfirmarTodo(m, tipo)}
+                  />
                 )}
               </li>
             );
