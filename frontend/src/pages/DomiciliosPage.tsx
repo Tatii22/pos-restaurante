@@ -1,11 +1,13 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bike, CheckCircle2, MousePointerClick, Plus, Search } from "lucide-react";
+import { Bike, MousePointerClick, Plus, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { cargarVentasTurno } from "../shared/api/ventasTurno";
+import { Aviso } from "../shared/Aviso";
 import { Buscador } from "../shared/Buscador";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
+import { FiltroChips } from "../shared/FiltroChips";
 import { MEDIA_ESCRITORIO, useMediaQuery } from "../shared/hooks/useMediaQuery";
 import { ModalBase } from "../shared/ModalBase";
 import { useAuthStore } from "../shared/store/authStore";
@@ -175,7 +177,7 @@ export function DomiciliosPage() {
         )}
       </header>
 
-      {!selected && aviso.valor && <Aviso mensaje={aviso.valor} className="top-[calc(var(--header-h,4rem)+0.5rem)]" />}
+      {!selected && aviso.valor && <Aviso mensaje={aviso.valor} />}
       {listQ.isLoading && <LoadingState label="Cargando domicilios…" rows={4} />}
       {listQ.isError && <ErrorConReintento error={listQ.error} cargando={listQ.isFetching} onReintentar={() => listQ.refetch()} />}
 
@@ -202,23 +204,12 @@ export function DomiciliosPage() {
                 valor={busqueda}
                 onCambiar={setBusqueda}
               />
-              <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
-                {FILTROS_DOMICILIO.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    aria-pressed={filtro === f.id}
-                    className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
-                      filtro === f.id
-                        ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
-                        : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
-                    }`}
-                    onClick={() => setFiltro(f.id)}
-                  >
-                    {f.etiqueta} <span className="tabular-nums">({encontrados.filter((v) => pasaFiltro(v, f.id)).length})</span>
-                  </button>
-                ))}
-              </div>
+              <FiltroChips
+                etiqueta="Filtrar por estado"
+                opciones={FILTROS_DOMICILIO.map((f) => ({ ...f, cantidad: encontrados.filter((v) => pasaFiltro(v, f.id)).length }))}
+                valor={filtro}
+                onCambiar={setFiltro}
+              />
             </div>
 
             {visibles.length > 0 ? (
@@ -330,19 +321,6 @@ export function DomiciliosPage() {
         />
       )}
     </div>
-  );
-}
-
-/** Se queda fijo arriba al bajar; `className` da la distancia (bajo el encabezado o dentro del panel). */
-function Aviso({ mensaje, className }: { mensaje: string; className: string }) {
-  return (
-    <p
-      role="status"
-      className={`sticky z-10 flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest ${className}`}
-    >
-      <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
-      {mensaje}
-    </p>
   );
 }
 

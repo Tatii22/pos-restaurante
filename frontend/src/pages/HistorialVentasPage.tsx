@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, ReceiptText, Search } from "lucide-react";
+import { ReceiptText, Search } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { cargarVentasTurno } from "../shared/api/ventasTurno";
+import { Aviso } from "../shared/Aviso";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import type { Venta } from "../shared/types";
@@ -122,15 +123,7 @@ export function HistorialVentasPage() {
         />
       )}
 
-      {aviso.valor && !ventaDetalle && (
-        <p
-          role="status"
-          className="sticky top-[calc(var(--header-h,4rem)+0.5rem)] z-10 flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest"
-        >
-          <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
-          {aviso.valor}
-        </p>
-      )}
+      {aviso.valor && !ventaDetalle && <Aviso mensaje={aviso.valor} />}
       {!!errorImpresion && !ventaDetalle && <ErrorState error={errorImpresion} />}
 
       {listQ.isLoading && <LoadingState label="Cargando ventas del turno…" rows={6} />}

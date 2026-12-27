@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { Buscador } from "../../shared/Buscador";
+import { FiltroChips } from "../../shared/FiltroChips";
 import type { FiltroEstado, FiltroPago, Filtros, FiltroTipo } from "./ventaHistorial";
 
 const ESTADOS: { id: FiltroEstado; etiqueta: string }[] = [
@@ -53,29 +54,19 @@ export function FiltrosHistorial({ filtros, conteo, hayFiltros, onCambiar, onLim
         </select>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
-        {ESTADOS.map((e) => (
-          <button
-            key={e.id}
-            type="button"
-            aria-pressed={filtros.estado === e.id}
-            className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
-              filtros.estado === e.id
-                ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
-                : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
-            }`}
-            onClick={() => onCambiar({ estado: e.id })}
-          >
-            {e.etiqueta} <span className="tabular-nums">({conteo[e.id]})</span>
-          </button>
-        ))}
+      <FiltroChips
+        etiqueta="Filtrar por estado"
+        opciones={ESTADOS.map((e) => ({ ...e, cantidad: conteo[e.id] }))}
+        valor={filtros.estado}
+        onCambiar={(estado) => onCambiar({ estado })}
+      >
         {hayFiltros && (
           <button type="button" className="btn min-h-11 animate-aparecer px-3 text-pos-text/80 hover:bg-pos-bg" onClick={onLimpiar}>
             <X size={18} aria-hidden="true" />
             Limpiar filtros
           </button>
         )}
-      </div>
+      </FiltroChips>
     </div>
   );
 }
