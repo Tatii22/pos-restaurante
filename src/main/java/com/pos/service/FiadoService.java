@@ -167,6 +167,11 @@ public class FiadoService {
 
         return clienteRepository.findByTelefono(telefono)
                 .map(existente -> {
+                    // No se le cambia el nombre a otro cliente sin avisar
+                    if (Boolean.TRUE.equals(existente.getActivo())) {
+                        throw new BadRequestException("telefono",
+                                "Ese teléfono ya es de " + existente.getNombre());
+                    }
                     existente.setNombre(normalizarNombre(dto.nombre()));
                     existente.setActivo(true);
                     if (dto.direccionPredeterminada() != null && !dto.direccionPredeterminada().isBlank()) {
@@ -177,7 +182,7 @@ public class FiadoService {
                     }
                     existente.setFechaActualizacion(LocalDateTime.now());
                     Cliente guardado = clienteRepository.save(existente);
-                    // El teléfono ya existía: puede tener deuda
+                    // Estaba inactivo: puede tener deuda
                     return toResumenDTO(guardado, deudasPorCliente().getOrDefault(guardado.getId(), ResumenDeuda.CERO));
                 })
                 .orElseGet(() -> {

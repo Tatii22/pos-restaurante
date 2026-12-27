@@ -63,7 +63,7 @@ public class GlobalExceptionHandler {
                 "BAD_REQUEST",
                 ex.getMessage(),
                 request.getRequestURI(),
-                null
+                ex.getCampo() == null ? null : Map.of(ex.getCampo(), ex.getMessage())
         );
     }
 

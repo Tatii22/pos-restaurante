@@ -247,6 +247,14 @@ export function ClientesPage() {
             if (escritorio) setElegidoId(c.id);
             aviso.mostrar(`${c.nombre} quedó guardado.`);
           }}
+          textoUsarExistente="Ver su cuenta"
+          onUsarExistente={(c) => {
+            qc.invalidateQueries({ queryKey: ["clientes-page"] });
+            setCreando(false);
+            filtrar("TODOS");
+            setBusqueda("");
+            verCuenta(c);
+          }}
         />
       )}
       {pago.showPagoDeuda && <ModalPagarDeuda pago={pago} />}

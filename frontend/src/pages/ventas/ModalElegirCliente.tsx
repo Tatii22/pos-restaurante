@@ -44,6 +44,8 @@ export function ModalElegirCliente({ busquedaInicial = "", onElegir, onClose }: 
         telefonoInicial={esTelefono ? q.replace(/\D/g, "") : ""}
         onClose={() => setCreando(false)}
         onCreado={onElegir}
+        onUsarExistente={onElegir}
+        textoUsarExistente="Fiarle a este cliente"
       />
     );
   }

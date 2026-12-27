@@ -116,11 +116,14 @@ class FiadoAnulacionIntegrationTest {
                 .andExpect(jsonPath("$[0].ventasPendientes").value(2))
                 .andExpect(jsonPath("$[0].deudaDesde").isNotEmpty());
 
-        // Crear un cliente con un teléfono ya registrado devuelve lo que debe
+        // Crear otro cliente con ese teléfono avisa de quién es y no le cambia el nombre
         mockMvc.perform(post("/api/v1/fiados/clientes").with(user(caja).roles("CAJA"))
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{ \"nombre\": \"Ana Gomez\", \"telefono\": \"3001112233\" }"))
-                .andExpect(status().isOk())
+                        .content("{ \"nombre\": \"Otra Persona\", \"telefono\": \"3001112233\" }"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.telefono").value("Ese teléfono ya es de Ana Gomez"));
+        verDetalle(caja, "CAJA", cliente)
+                .andExpect(jsonPath("$.nombre").value("Ana Gomez"))
                 .andExpect(jsonPath("$.deudaTotal").value(24000));
 
         abonar(cliente, 24000, 0);
