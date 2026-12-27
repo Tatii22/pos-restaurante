@@ -39,7 +39,7 @@ export function CarritoLista({ cart, onRemove, onObservacionChange }: Props) {
             x {money.format(item.precio)}
           </p>
           <input
-            className="input mt-2"
+            className="input mt-2 min-h-11 lg:min-h-0"
             placeholder="Observación"
             aria-label={`Observación de ${item.nombre}`}
             value={item.observacion}

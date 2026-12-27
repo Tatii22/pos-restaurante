@@ -47,7 +47,7 @@ export function ModalAnularFiado({ registro, cliente, guardando, error, onCancel
         />
         <FieldError id="anular-fiado-error" message={errorMotivo} />
         {!!error && <ErrorState className="mt-3" message={getErrorMessageExcept(error, ["motivo"])} />}
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="acciones-modal">
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             No anular
           </button>

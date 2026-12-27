@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, CheckCircle2, ChevronLeft, ChevronRight, Search, Smartphone, X, type LucideIcon } from "lucide-react";
+import { Banknote, CheckCircle2, ChevronLeft, ChevronRight, Smartphone, X, type LucideIcon } from "lucide-react";
+import { Buscador } from "../../shared/Buscador";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../../shared/EstadosVista";
 import { TecladoMonto } from "../../shared/TecladoMonto";
 import type { Cliente, ClienteDetalle } from "../../types";
-import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
+import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, normalizarTexto } from "../../shared/utils";
 import type { PagoDeudaState } from "./usePagoDeuda";
 
 const MAX_DIGITOS = 9;
@@ -52,15 +53,26 @@ export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
         {resultado ? (
           <AbonoRegistrado resultado={resultado} onListo={cerrar} />
         ) : !selectedClienteId ? (
-          <ListaDeudores clientes={clientesQ.data} cargando={clientesQ.isLoading} error={clientesQ.error} onElegir={elegirCliente} />
+          <ListaDeudores clientes={clientesQ.data} cargando={clientesQ.isLoading} error={clientesQ.error} onReintentar={() => clientesQ.refetch()} onElegir={elegirCliente} />
         ) : clienteDetalleQ.data ? (
           <FormularioAbono cliente={clienteDetalleQ.data} pago={pago} />
         ) : (
           <div className="p-4">
-            {clienteDetalleQ.isError ? <ErrorState error={clienteDetalleQ.error} /> : <LoadingState label="Cargando detalle…" />}
+            {clienteDetalleQ.isError ? <ErrorConReintento error={clienteDetalleQ.error} onReintentar={() => clienteDetalleQ.refetch()} /> : <LoadingState label="Cargando detalle…" />}
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function ErrorConReintento({ error, onReintentar }: { error: unknown; onReintentar: () => void }) {
+  return (
+    <div className="space-y-2">
+      <ErrorState error={error} />
+      <button type="button" className="btn-ghost min-h-11 w-full" onClick={onReintentar}>
+        Reintentar
+      </button>
     </div>
   );
 }
@@ -77,9 +89,9 @@ function AbonoRegistrado({ resultado, onListo }: { resultado: NonNullable<PagoDe
         </span>
       </p>
       {vueltos > 0 && (
-        <div className="flex items-center justify-between rounded-xl bg-pos-infoSoft px-3 py-3 text-pos-info">
+        <div className="flex items-center justify-between gap-3 rounded-xl bg-pos-infoSoft px-3 py-3 text-pos-info">
           <span className="font-semibold">Entrega de vueltos</span>
-          <span className="text-2xl font-bold tabular-nums">{money.format(vueltos)}</span>
+          <span className="whitespace-nowrap text-2xl font-bold tabular-nums">{money.format(vueltos)}</span>
         </div>
       )}
       <div className="flex items-center justify-between px-3">
@@ -97,40 +109,31 @@ function ListaDeudores({
   clientes,
   cargando,
   error,
+  onReintentar,
   onElegir
 }: {
   clientes: Cliente[] | undefined;
   cargando: boolean;
   error: unknown;
+  onReintentar: () => void;
   onElegir: (id: number) => void;
 }) {
   const [busqueda, setBusqueda] = useState("");
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
+    const q = normalizarTexto(busqueda.trim());
     return (clientes ?? [])
-      .filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.telefono.includes(q))
+      .filter((c) => !q || normalizarTexto(c.nombre).includes(q) || c.telefono.includes(q))
       .sort((a, b) => b.deudaTotal - a.deudaTotal);
   }, [clientes, busqueda]);
 
   return (
     <>
       {!!clientes?.length && (
-        <div className="relative shrink-0 px-4 pt-4">
-          <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-7 top-[calc(50%+0.5rem)] -translate-y-1/2 text-pos-muted" />
-          <input
-            className="input min-h-11 pl-10"
-            placeholder="Buscar por nombre o teléfono…"
-            aria-label="Buscar cliente con deuda"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            maxLength={60}
-            autoFocus
-          />
-        </div>
+        <Buscador className="mx-4 mt-4 shrink-0" valor={busqueda} onCambiar={setBusqueda} etiqueta="Buscar cliente con deuda" placeholder="Nombre o teléfono" autoFocus />
       )}
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {cargando && <LoadingState label="Cargando clientes con deuda…" />}
-        {!!error && <ErrorState error={error} />}
+        {!!error && <ErrorConReintento error={error} onReintentar={onReintentar} />}
         {clientes && visibles.length === 0 && (
           <EmptyState message={clientes.length === 0 ? "Ningún cliente tiene deuda pendiente." : "Ningún cliente coincide con la búsqueda."} />
         )}
@@ -139,7 +142,7 @@ function ListaDeudores({
             <li key={c.id}>
               <button type="button" className="btn-ghost w-full justify-start gap-3 px-3 py-2 text-left" onClick={() => onElegir(c.id)}>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{c.nombre}</span>
+                  <span className="block break-words font-semibold">{c.nombre}</span>
                   <span className="block text-xs font-normal text-pos-text/80">{c.telefono}</span>
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums text-pos-danger">{money.format(c.deudaTotal)}</span>
@@ -184,7 +187,7 @@ function FormularioAbono({ cliente, pago }: { cliente: ClienteDetalle; pago: Pag
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         <div className="flex items-end justify-between gap-3 rounded-xl bg-pos-bg p-3">
           <div className="min-w-0">
-            <p className="truncate font-semibold">{cliente.nombre}</p>
+            <p className="break-words font-semibold">{cliente.nombre}</p>
             <p className="text-xs text-pos-text/80">{cliente.telefono}</p>
           </div>
           <div className="shrink-0 text-right">

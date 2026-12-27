@@ -68,7 +68,7 @@ export function ModalConfirmarEntrega({ confirmacion, guardando, error, onCancel
 
       {!!error && <ErrorState className="mt-3" error={error} />}
 
-      <div className="mt-6 grid grid-cols-2 gap-2">
+      <div className="acciones-modal">
         <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </button>

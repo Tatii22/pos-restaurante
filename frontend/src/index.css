@@ -52,6 +52,11 @@
     @apply w-full rounded-xl border border-pos-border bg-pos-card px-3 py-2 text-sm font-normal outline-none focus:border-pos-mint focus:ring-2 focus:ring-pos-mint/20 disabled:cursor-not-allowed disabled:bg-pos-bg;
   }
 
+  /* Botones al pie de un modal: en el celular apilados con el principal arriba; si no, a la derecha */
+  .acciones-modal {
+    @apply mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end;
+  }
+
   .label {
     @apply mb-1 block text-sm font-medium text-pos-text;
   }
@@ -108,6 +113,7 @@
   ::before,
   ::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }

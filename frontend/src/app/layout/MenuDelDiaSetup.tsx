@@ -1,5 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
-import { ErrorState, FieldError, LoadingState } from "../../shared/EstadosVista";
+import { Plus, Utensils } from "lucide-react";
+import { ErrorState, FieldError } from "../../shared/EstadosVista";
 import type { InventarioDiario, Producto } from "../../shared/types";
 import { getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
 import type { ArranqueCajaState } from "./useArranqueCaja";
@@ -14,89 +15,122 @@ type Props = {
 /** Bloqueo de inicio de jornada: armar el menú del día con su stock inicial. */
 export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar }: Props) {
   const { productoId, setProductoId, stockInicial, setStockInicial, addMenuItemM, productosDisponiblesMenu } = arranque;
+  const platos = inventarioQ.data ?? [];
+  const guardando = addMenuItemM.isPending;
+  const completo = !!productoId && Number(stockInicial) > 0;
+  const sinMasPlatos = productosQ.isSuccess && productosDisponiblesMenu.length === 0;
+  const errorCarga = inventarioQ.error || productosQ.error;
 
   return (
     <div className="grid min-h-[70vh] place-items-center">
-      <div className="card w-full max-w-3xl p-6">
-        <p className="text-xs uppercase tracking-wide text-pos-muted">Inicio de jornada</p>
-        <h2 className="mt-2 text-2xl font-bold">Configura el menú del día</h2>
-        <p className="mt-2 text-sm text-pos-muted">
-          Agrega los platos de menú diario con su cantidad inicial. Luego se habilitan las opciones de caja.
-        </p>
+      <div className="card w-full max-w-xl animate-entrar p-5 sm:p-6">
+        <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-xl bg-pos-accentSoft text-pos-forest">
+          <Utensils size={24} />
+        </span>
+        <h1 className="mt-4 text-2xl font-semibold text-pos-forest">Arma el menú del día</h1>
+        <p className="mt-1 text-sm text-pos-text/80">Agrega los platos de hoy y cuántas porciones hay de cada uno.</p>
 
-        <div className="mt-4 grid gap-2 md:grid-cols-[1fr_160px_140px] md:items-start">
-          <div>
-          <select
-            className="input"
-            aria-label="Producto del menú"
-            aria-describedby="layout-producto-error"
-            disabled={productosQ.isLoading}
-            value={productoId}
-            onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
-          >
-            <option value="">Selecciona producto...</option>
-            {productosDisponiblesMenu.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.nombre} - {money.format(Number(p.precio))}
-              </option>
-            ))}
-          </select>
-          <FieldError id="layout-producto-error" message={getFieldError(addMenuItemM.error, "productoId")} />
-          </div>
-          <div>
-          <input
-            className="input"
-            inputMode="numeric"
-            aria-label="Cantidad inicial"
-            aria-describedby="layout-stock-error"
-            value={stockInicial}
-            onChange={(e) => setStockInicial(e.target.value)}
-            placeholder="Cantidad"
-          />
-          <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
-          </div>
-          <button
-            className="btn-primary"
-            onClick={() => addMenuItemM.mutate()}
-            disabled={!productoId || Number(stockInicial) <= 0 || addMenuItemM.isPending}
-          >
-            {addMenuItemM.isPending ? "Guardando…" : "Agregar"}
-          </button>
-        </div>
-
-        {productosQ.isLoading && <LoadingState label="Cargando productos…" rows={2} className="mt-2" />}
-        {!productosQ.isLoading && productosDisponiblesMenu.length === 0 && (
-          <p className="mt-2 text-sm text-pos-muted">
-            No hay más productos activos para agregar al menú de hoy.
+        {sinMasPlatos ? (
+          <p className="mt-5 rounded-xl bg-pos-bg p-3 text-sm">
+            {platos.length > 0
+              ? "Ya agregaste todos los platos del menú diario."
+              : "No hay platos de menú diario activos. Pídele al administrador que los cree en Productos."}
           </p>
-        )}
-
-        <div className="mt-4 grid gap-2 md:grid-cols-2">
-          {(inventarioQ.data || []).map((i) => (
-            <div key={i.id} className="rounded-xl border border-pos-border bg-pos-card p-3">
-              <p className="font-semibold">{i.producto}</p>
-              <p className="text-sm text-pos-muted">Inicial: {i.stockInicial}</p>
-              <p className="text-sm text-pos-muted">Disponible: {i.stockActual}</p>
-            </div>
-          ))}
-        </div>
-
-        {(addMenuItemM.isError || inventarioQ.isError || productosQ.isError) && (
-          <ErrorState
-            className="mt-3"
-            message={getErrorMessageExcept(addMenuItemM.error || inventarioQ.error || productosQ.error, ["productoId", "stockInicial"])}
-          />
-        )}
-
-        <div className="mt-4 flex justify-end">
-          <button
-            className="btn-primary"
-            disabled={(inventarioQ.data?.length || 0) === 0}
-            onClick={onFinalizar}
+        ) : (
+          <form
+            className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-start"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (completo && !guardando) addMenuItemM.mutate();
+            }}
           >
-            Finalizar menu del dia
-          </button>
-        </div>
+            <div>
+              <label className="label" htmlFor="layout-producto">
+                Plato
+              </label>
+              <select
+                id="layout-producto"
+                className="input min-h-11"
+                aria-describedby="layout-producto-error"
+                disabled={productosQ.isLoading}
+                value={productoId}
+                onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
+              >
+                <option value="">{productosQ.isLoading ? "Cargando platos…" : "Elige un plato"}</option>
+                {productosDisponiblesMenu.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nombre} · {money.format(Number(p.precio))}
+                  </option>
+                ))}
+              </select>
+              <FieldError id="layout-producto-error" message={getFieldError(addMenuItemM.error, "productoId")} />
+            </div>
+            <div>
+              <label className="label" htmlFor="layout-stock">
+                Porciones
+              </label>
+              <input
+                id="layout-stock"
+                className="input min-h-11 tabular-nums"
+                inputMode="numeric"
+                autoComplete="off"
+                aria-describedby="layout-stock-error"
+                value={stockInicial}
+                onChange={(e) => setStockInicial(e.target.value.replace(/\D/g, "").slice(0, 4))}
+              />
+              <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
+            </div>
+            {/* mt-6: a la altura de los campos, no de sus etiquetas */}
+            <button type="submit" className="btn-soft min-h-11 text-pos-forest sm:mt-6" disabled={!completo || guardando}>
+              <Plus size={18} aria-hidden="true" />
+              {guardando ? "Agregando…" : "Agregar"}
+            </button>
+          </form>
+        )}
+
+        {addMenuItemM.isError && (
+          <ErrorState className="mt-3" message={getErrorMessageExcept(addMenuItemM.error, ["productoId", "stockInicial"])} />
+        )}
+        {!!errorCarga && (
+          <div className="mt-3 space-y-2">
+            <ErrorState error={errorCarga} />
+            <button
+              type="button"
+              className="btn-ghost min-h-11 w-full"
+              onClick={() => {
+                if (inventarioQ.isError) inventarioQ.refetch();
+                if (productosQ.isError) productosQ.refetch();
+              }}
+            >
+              Reintentar
+            </button>
+          </div>
+        )}
+
+        {platos.length > 0 && (
+          <section className="mt-5" aria-labelledby="titulo-platos-hoy">
+            <h2 id="titulo-platos-hoy" className="text-sm font-semibold">
+              Platos de hoy ({platos.length})
+            </h2>
+            <ul className="mt-1 divide-y divide-pos-border border-y border-pos-border text-sm">
+              {platos.map((i) => (
+                <li key={i.id} className="flex animate-entrar items-baseline justify-between gap-3 py-2.5">
+                  <span className="min-w-0 break-words font-medium">{i.producto}</span>
+                  <span className="shrink-0 tabular-nums text-pos-text/80">
+                    {i.stockActual} {i.stockActual === 1 ? "porción" : "porciones"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <button type="button" className="btn-primary mt-5 min-h-12 w-full text-base" disabled={platos.length === 0} onClick={onFinalizar}>
+          Empezar a vender
+        </button>
+        {platos.length === 0 && !sinMasPlatos && (
+          <p className="mt-2 text-center text-xs text-pos-text/80">Agrega al menos un plato para continuar.</p>
+        )}
       </div>
     </div>
   );

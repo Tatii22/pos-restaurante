@@ -81,8 +81,8 @@ export function ModalConfirmarCierre({ simulacion: s, cerrando, error, onVolver,
         <FieldError id="cierre-observacion-error" message={getFieldError(error, "observacionCierre")} />
         {!!error && <ErrorState className="mt-3" message={getErrorMessageExcept(error, ["observacionCierre"])} />}
 
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <button type="button" className="btn-soft order-last min-h-11 sm:order-none" onClick={onVolver} disabled={cerrando}>
+        <div className="acciones-modal">
+          <button type="button" className="btn-ghost min-h-11" onClick={onVolver} disabled={cerrando}>
             Volver a contar
           </button>
           <button type="submit" className="btn-primary min-h-11" disabled={cerrando || falta}>

@@ -19,7 +19,7 @@ export function ModalAnularVenta({ venta, guardando, error, onCancelar, onAnular
   return (
     <ModalBase titulo={`Anular venta #${numeroPedido(venta)}`} idTitulo="titulo-anular" onClose={guardando ? undefined : onCancelar}>
       <p className="mt-1 text-sm text-pos-text/80">
-        La venta de <strong className="tabular-nums text-pos-text">{money.format(venta.total)}</strong> dejará de sumar en el turno y sus productos
+        La venta de <strong className="whitespace-nowrap tabular-nums text-pos-text">{money.format(venta.total)}</strong> dejará de sumar en el turno y sus productos
         volverán al inventario.
       </p>
       <form
@@ -44,7 +44,7 @@ export function ModalAnularVenta({ venta, guardando, error, onCancelar, onAnular
         />
         <FieldError id="anular-motivo-error" message={errorMotivo} />
         {!!error && <ErrorState className="mt-3" message={getErrorMessageExcept(error, ["motivo"])} />}
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="acciones-modal">
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             No anular
           </button>

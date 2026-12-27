@@ -30,12 +30,12 @@ export function ModalConfirmarAccion({ venta, accion, guardando, error, onNo, on
         ) : (
           <>
             Es un pedido fiado: no se cobra ahora. {cliente} quedará debiendo{" "}
-            <strong className="tabular-nums text-pos-text">{money.format(venta.total)}</strong>.
+            <strong className="whitespace-nowrap tabular-nums text-pos-text">{money.format(venta.total)}</strong>.
           </>
         )}
       </p>
       {!!error && <ErrorState className="mt-3" error={error} />}
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="acciones-modal">
         <button type="button" className="btn-ghost min-h-11" onClick={onNo} disabled={guardando}>
           {cancelar ? "No, conservarlo" : "Volver"}
         </button>

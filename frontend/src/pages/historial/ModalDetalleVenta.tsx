@@ -31,8 +31,9 @@ export function ModalDetalleVenta({ venta, reimprimiendo, avisoImpresion, errorI
   return (
     <ModalBase titulo={`Venta #${numeroPedido(venta)}`} idTitulo="titulo-detalle-venta" onClose={onClose} ancho="max-w-lg" conBotonCerrar>
       <p className="flex flex-wrap items-center gap-2 text-sm text-pos-text/80">
-        <span className="tabular-nums">{fechaHoraCorta(venta.fecha)}</span>
-        <span>· {tipoVentaLabel(venta)}</span>
+        <span className="tabular-nums">
+          {fechaHoraCorta(venta.fecha)} · {tipoVentaLabel(venta)}
+        </span>
         <span className={estadoClass(venta.estado)}>{ETIQUETA_ESTADO[venta.estado]}</span>
       </p>
 

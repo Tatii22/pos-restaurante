@@ -90,7 +90,7 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
         <div className="grid grid-cols-4 gap-2" onMouseDown={(e) => e.preventDefault()}>
           <button
             type="button"
-            className="btn-soft h-10 whitespace-nowrap px-1 py-0 text-sm font-semibold"
+            className="btn-soft h-11 whitespace-nowrap px-1 py-0 text-sm font-semibold"
             onClick={() => cobro.usarMonto(exacto)}
             disabled={disabled}
           >
@@ -100,7 +100,7 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
             <button
               key={m}
               type="button"
-              className="btn-ghost h-10 whitespace-nowrap px-1 py-0 text-sm font-semibold tabular-nums"
+              className="btn-ghost h-11 whitespace-nowrap px-1 py-0 text-sm font-semibold tabular-nums"
               onClick={() => cobro.usarMonto(m)}
               disabled={disabled}
             >

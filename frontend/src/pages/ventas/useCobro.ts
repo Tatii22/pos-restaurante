@@ -48,12 +48,14 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   const efectivo = pagos.filter((p) => p.metodo === "EFECTIVO").reduce((s, p) => s + p.monto, 0);
   const transferencia = pagos.filter((p) => p.metodo === "TRANSFERENCIA").reduce((s, p) => s + p.monto, 0);
   const recibido = efectivo + transferencia;
-  const pagado = Math.min(total, recibido);
   const pendiente = Math.max(0, total - recibido);
-  const vueltos = Math.max(0, recibido - total);
 
   const monto = Number(montoTexto);
-  const vueltosConMonto = Math.max(0, recibido + monto - total);
+  // Lo que ve quien cobra ya cuenta el monto escrito, igual que "Finalizar venta":
+  // así pendiente, vueltos y el botón nunca se contradicen
+  const pagadoVista = Math.min(total, recibido + monto);
+  const pendienteVista = Math.max(0, total - recibido - monto);
+  const vueltosVista = Math.max(0, recibido + monto - total);
   const rapidos = metodo === "EFECTIVO" ? montosRapidos(pendiente) : [];
 
   /** Deja el campo vacío y con el foco, listo para el siguiente pago. */
@@ -120,8 +122,6 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
   }
 
   const metodoTexto = metodo === "EFECTIVO" ? "efectivo" : "transferencia";
-  // Lo que faltaría si el monto escrito se agregara ahora
-  const pendienteConMonto = Math.max(0, total - recibido - monto);
 
   const agregar: BotonAgregar =
     pendiente === 0
@@ -129,17 +129,14 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
       : { etiqueta: `Agregar ${metodoTexto} · ${money.format(monto)}`, habilitado: monto > 0 };
 
   /** Regla de negocio: fuera de fiado no se registra una venta con saldo pendiente. */
-  const puedeFinalizar = modoFiado || pendienteConMonto === 0;
+  const puedeFinalizar = modoFiado || pendienteVista === 0;
   const finalizar: BotonFinalizar = modoFiado
     ? { etiqueta: "Confirmar fiado", habilitado: true, ayuda: null }
     : {
         etiqueta: "Finalizar venta",
         habilitado: puedeFinalizar,
-        ayuda: puedeFinalizar ? null : `Falta ${money.format(pendienteConMonto)} por pagar`
+        ayuda: puedeFinalizar ? null : `Falta ${money.format(pendienteVista)} por pagar`
       };
-
-  // Con un monto que alcanza, los vueltos se ven antes de finalizar ("$50.000" → vueltos $15.000)
-  const vueltosVista = Math.max(vueltos, pendiente > 0 && monto >= pendiente ? vueltosConMonto : 0);
 
   /** Agrega el monto escrito a la lista y deja el campo vacío. */
   function agregarPago() {
@@ -179,8 +176,9 @@ export function useCobro({ total, modoFiado, onFinalizar }: Opciones) {
     avisoRecorte,
     efectivo,
     transferencia,
-    pagado,
+    pagadoVista,
     pendiente,
+    pendienteVista,
     vueltos: vueltosVista,
     rapidos,
     agregar,

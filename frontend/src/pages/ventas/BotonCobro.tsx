@@ -7,11 +7,13 @@ type PropsFinalizar = {
   guardando: boolean;
   /** Bloqueo externo (p. ej. datos de domicilio inválidos). */
   bloqueado?: boolean;
+  /** Muestra bajo el botón por qué está deshabilitado. */
+  conAyuda?: boolean;
   className?: string;
 };
 
 /** "Finalizar venta" / "Confirmar fiado": el único .btn-primary del cobro. */
-export function BotonCobro({ boton, onClick, guardando, bloqueado = false, className = "" }: PropsFinalizar) {
+export function BotonCobro({ boton, onClick, guardando, bloqueado = false, conAyuda = true, className = "" }: PropsFinalizar) {
   const ayudaId = "cobro-ayuda-finalizar";
   return (
     <div className={className}>
@@ -25,7 +27,7 @@ export function BotonCobro({ boton, onClick, guardando, bloqueado = false, class
         {guardando ? "Guardando…" : boton.etiqueta}
       </button>
       {boton.ayuda && (
-        <p id={ayudaId} className="mt-1 text-center text-xs font-semibold tabular-nums text-pos-warning">
+        <p id={ayudaId} className={conAyuda ? "mt-1 text-center text-xs font-semibold tabular-nums text-pos-text" : "sr-only"}>
           {boton.ayuda}
         </p>
       )}

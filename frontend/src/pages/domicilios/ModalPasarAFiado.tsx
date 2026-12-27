@@ -82,7 +82,7 @@ export function ModalPasarAFiado({ venta, guardando, error, onCancelar, onConfir
         </dl>
 
         {!!error && <ErrorState className="mt-3" message={getErrorMessageExcept(error, ["pagoEfectivo", "pagoTransferencia"])} />}
-        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="acciones-modal">
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             Volver
           </button>

@@ -49,7 +49,6 @@ export function VentasPage() {
   const [selectedCategory, setSelectedCategory] = useState("ALL");
   const [descuento, setDescuento] = useState(0);
   const [showDiscountModal, setShowDiscountModal] = useState(false);
-  const [descuentoInput, setDescuentoInput] = useState("0");
   // Número real del último pedido registrado (el del historial), para el aviso de venta exitosa
   const [ultimoPedido, setUltimoPedido] = useState<string | null>(null);
   const [showPayModal, setShowPayModal] = useState(false);
@@ -98,7 +97,6 @@ export function VentasPage() {
       setUltimoPedido(numeroPedido(venta));
       setCart([]);
       setDescuento(0);
-      setDescuentoInput("0");
       datos.resetTrasVenta();
       setShowPayModal(false);
       setVerPedido(false);
@@ -407,9 +405,11 @@ export function VentasPage() {
       {showDiscountModal && (
         <ModalDescuento
           descuento={descuento}
-          setDescuento={setDescuento}
-          descuentoInput={descuentoInput}
-          setDescuentoInput={setDescuentoInput}
+          subtotal={subtotal}
+          onAplicar={(porcentaje) => {
+            setDescuento(porcentaje);
+            setShowDiscountModal(false);
+          }}
           onClose={() => setShowDiscountModal(false)}
         />
       )}
@@ -426,6 +426,7 @@ export function VentasPage() {
 
       {showPayModal && (
         <ModalCobro
+          titulo={modoFiado ? "Fiar pedido" : undefined}
           total={total}
           cart={cart}
           descuentoValor={subtotal - total}

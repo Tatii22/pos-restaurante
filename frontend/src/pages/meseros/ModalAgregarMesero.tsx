@@ -24,7 +24,7 @@ export function ModalAgregarMesero({ guardando, error, onCancelar, onAgregar }: 
 
   return (
     <ModalBase titulo="Agregar mesero del día" idTitulo="titulo-agregar-mesero" onClose={guardando ? undefined : onCancelar}>
-      <form onSubmit={onSubmit} className="mt-4 grid gap-3">
+      <form onSubmit={onSubmit} className="mt-4">
         <label className="label" htmlFor="mesero-nombre">
           Nombre
         </label>
@@ -39,14 +39,14 @@ export function ModalAgregarMesero({ guardando, error, onCancelar, onAgregar }: 
           onChange={(e) => setNombre(e.target.value)}
         />
         <FieldError id="mesero-nombre-error" message={errorNombre} />
-        <p className="text-xs text-pos-text/80">Se genera un PIN de 4 dígitos para que entre desde su celular.</p>
-        {!!error && !errorNombre && <ErrorState message={errorGeneral} />}
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button type="button" className="btn-ghost min-h-[44px]" onClick={onCancelar} disabled={guardando}>
+        <p className="mt-1 text-xs text-pos-text/80">Se genera un PIN de 4 dígitos para que entre desde su celular.</p>
+        {!!error && !errorNombre && <ErrorState className="mt-3" message={errorGeneral} />}
+        <div className="acciones-modal">
+          <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             Cancelar
           </button>
-          <button type="submit" className="btn-primary min-h-[44px]" disabled={guardando || !nombre.trim()}>
-            {guardando ? "Guardando…" : "Agregar"}
+          <button type="submit" className="btn-primary min-h-11" disabled={guardando || !nombre.trim()}>
+            {guardando ? "Guardando…" : "Agregar mesero"}
           </button>
         </div>
       </form>

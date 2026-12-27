@@ -66,7 +66,7 @@ export function ModalNuevoCliente({ nombreInicial = "", telefonoInicial = "", on
           <FieldError id="cliente-telefono-error" message={getFieldError(crearM.error, "telefono")} />
         </div>
         {crearM.isError && <ErrorState message={getErrorMessageExcept(crearM.error, ["nombre", "telefono"])} />}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="acciones-modal">
           <button type="button" className="btn-ghost min-h-11" onClick={onClose} disabled={crearM.isPending}>
             Cancelar
           </button>

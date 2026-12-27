@@ -8,7 +8,7 @@ import type { MetodoPago, PagoRegistrado } from "./useCobro";
 export const ETIQUETA_METODO: Record<MetodoPago, string> = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia" };
 
 export function IconoMetodo({ metodo }: { metodo: MetodoPago }) {
-  return metodo === "EFECTIVO" ? <Banknote size={18} aria-hidden="true" /> : <Smartphone size={18} aria-hidden="true" />;
+  return metodo === "EFECTIVO" ? <Banknote size={18} aria-hidden="true" className="shrink-0" /> : <Smartphone size={18} aria-hidden="true" className="shrink-0" />;
 }
 
 /** Pagos agregados; no muestra nada si la lista está vacía. */
@@ -31,7 +31,7 @@ export function ListaPagos({
         {pagos.map((p) => (
           <li
             key={p.metodo}
-            className={`flex animate-entrar items-center gap-3 rounded-xl border border-pos-border bg-pos-card px-3 ${compacta ? "py-1.5" : "py-2.5"} ${
+            className={`flex animate-entrar items-center gap-3 rounded-xl border border-pos-border bg-pos-card px-3 ${compacta ? "py-0.5 pr-0.5" : "py-2.5"} ${
               p.metodo === "TRANSFERENCIA" ? "text-pos-info" : "text-pos-text"
             }`}
           >
@@ -40,8 +40,8 @@ export function ListaPagos({
             <span className="font-semibold tabular-nums">{money.format(p.monto)}</span>
             <button
               type="button"
-              className="btn-ghost inline-flex min-h-9 min-w-9 items-center justify-center p-1"
-              aria-label="Quitar pago"
+              className="btn h-11 w-11 shrink-0 p-0 hover:bg-pos-bg"
+              aria-label={`Quitar pago en ${ETIQUETA_METODO[p.metodo].toLowerCase()}`}
               onClick={() => onQuitar(p.metodo)}
               disabled={disabled}
             >
@@ -72,27 +72,34 @@ export function FranjaVueltos({ vueltos }: { vueltos: number }) {
   );
 }
 
-/** Avisos del modo fiado (solo CAJA): cliente, deuda anterior y deuda total después. */
-export function AvisoFiado({ cliente, total, pagado, pendiente }: { cliente: Cliente | null; total: number; pagado: number; pendiente: number }) {
+/** Cuenta de la venta fiada: lo que abona ahora, lo que queda del pedido y lo que deberá en total. */
+export function CuentaFiado({ cliente, abono, queda }: { cliente: Cliente | null; abono: number; queda: number }) {
   if (!cliente) return null;
+  const anterior = cliente.deudaTotal;
   return (
-    <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm">
-      <p className="font-semibold text-pos-warning">Venta fiada para {cliente.nombre}</p>
-      {cliente.telefono && <p className="text-xs text-pos-muted">{cliente.telefono}</p>}
-      {cliente.deudaTotal > 0 && (
-        <p className="mt-1 text-xs font-semibold text-pos-danger">Deuda anterior: {money.format(cliente.deudaTotal)}</p>
-      )}
-      <p className="mt-1 text-xs text-pos-muted">
-        {pagado > 0
-          ? `Se registrará con un abono de ${money.format(pagado)} y saldo pendiente de ${money.format(pendiente)}.`
-          : `Se registrará SIN PAGO: el total de ${money.format(total)} quedará pendiente.`}
-      </p>
-      {cliente.deudaTotal > 0 && (
-        <p className="mt-1 text-xs font-semibold text-pos-danger">
-          Deuda total después: {money.format(cliente.deudaTotal + pendiente)}
-        </p>
-      )}
-    </div>
+    <section aria-label="Cuenta del cliente" className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm">
+      <p className="break-words font-semibold">{cliente.nombre}</p>
+      <dl className="mt-1 space-y-0.5">
+        <div className="flex justify-between gap-3">
+          <dt>Abona ahora</dt>
+          <dd className="tabular-nums">{money.format(abono)}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>Queda de este pedido</dt>
+          <dd className="tabular-nums">{money.format(queda)}</dd>
+        </div>
+        {anterior > 0 && (
+          <div className="flex justify-between gap-3">
+            <dt>Ya debía</dt>
+            <dd className="tabular-nums">{money.format(anterior)}</dd>
+          </div>
+        )}
+        <div className="flex items-baseline justify-between gap-3 border-t border-pos-warning/30 pt-1 font-semibold">
+          <dt>Quedará debiendo</dt>
+          <dd className="text-lg font-bold tabular-nums text-pos-danger">{money.format(anterior + queda)}</dd>
+        </div>
+      </dl>
+    </section>
   );
 }
 
@@ -127,14 +134,17 @@ export function ListaPedido({ cart, descuentoValor }: { cart: CartItem[]; descue
 export function DetallePedido({
   cart,
   descuentoValor,
-  usuario
+  usuario,
+  plegado = false
 }: {
   cart: CartItem[];
   descuentoValor: number;
   usuario: string;
+  /** Empieza cerrado aunque el pedido sea corto. */
+  plegado?: boolean;
 }) {
   const items = contarItems(cart);
-  const [abierto, setAbierto] = useState(items <= 4);
+  const [abierto, setAbierto] = useState(!plegado && items <= 4);
   return (
     <div>
       <button
@@ -164,7 +174,7 @@ export function DetallePedido({
               <span className="tabular-nums">−{money.format(descuentoValor)}</span>
             </p>
           )}
-          {usuario && <p className="mt-2 text-xs text-pos-muted">Cobra: {usuario}</p>}
+          {usuario && <p className="mt-2 text-xs text-pos-text/80">Cobra: {usuario}</p>}
         </div>
       )}
     </div>

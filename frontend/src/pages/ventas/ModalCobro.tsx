@@ -1,12 +1,12 @@
 import { useEffect } from "react";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { ErrorState } from "../../shared/EstadosVista";
 import { useMediaQuery } from "../../shared/hooks/useMediaQuery";
 import { getErrorMessageExcept, money } from "../../shared/utils";
 import type { Cliente } from "../../types";
 import { BotonAgregarPago, BotonCobro } from "./BotonCobro";
 import { PanelPago } from "./PanelPago";
-import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos, ListaPedido } from "./ResumenCobro";
+import { CuentaFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos, ListaPedido } from "./ResumenCobro";
 import { contarItems, type CartItem } from "./tipos";
 import { useCobro } from "./useCobro";
 
@@ -67,17 +67,14 @@ export function ModalCobro({
   const avisos = (
     <>
       {bloqueado && (
-        <p className="text-xs text-pos-warning">Revisa teléfono, dirección y valor de domicilio antes de continuar.</p>
+        <p className="text-xs font-semibold text-pos-danger">Revisa teléfono, dirección y valor de domicilio antes de continuar.</p>
       )}
       {!!error && <ErrorState message={getErrorMessageExcept(error, [])} />}
     </>
   );
 
-  // En fiado "Confirmar fiado" abona también lo escrito: el aviso ya lo cuenta
-  const abonoFiado = Math.min(total, cobro.pagado + cobro.monto);
-  const fiado = modoFiado && (
-    <AvisoFiado cliente={selectedCliente} total={total} pagado={abonoFiado} pendiente={Math.max(0, total - abonoFiado)} />
-  );
+  // En fiado no hay "pendiente por pagar": lo reemplaza la cuenta del cliente
+  const fiado = modoFiado && <CuentaFiado cliente={selectedCliente} abono={cobro.pagadoVista} queda={cobro.pendienteVista} />;
 
   if (movil) {
     return (
@@ -87,7 +84,7 @@ export function ModalCobro({
             <header className="flex items-center gap-2">
               <button
                 type="button"
-                className="btn-ghost inline-flex min-h-11 min-w-11 items-center justify-center p-1"
+                className="btn-ghost h-11 w-11 p-0"
                 aria-label="Volver al pedido"
                 onClick={onClose}
                 disabled={guardando}
@@ -99,17 +96,19 @@ export function ModalCobro({
               </h2>
             </header>
 
-            <DetallePedido cart={cart} descuentoValor={descuentoValor} usuario={usuario} />
+            <DetallePedido cart={cart} descuentoValor={descuentoValor} usuario={usuario} plegado={modoFiado} />
 
             <div className="flex items-end justify-between gap-3">
               <div>
-                <p className="text-xs text-pos-muted">Total</p>
+                <p className="text-xs text-pos-text/80">Total</p>
                 <p className="text-3xl font-bold tabular-nums text-pos-forest">{money.format(total)}</p>
               </div>
-              <div className="text-right">
-                <p className="text-xs text-pos-muted">Pendiente</p>
-                <CifraPendiente pendiente={cobro.pendiente} className="text-xl" />
-              </div>
+              {!modoFiado && (
+                <div className="text-right">
+                  <p className="text-xs text-pos-text/80">Pendiente</p>
+                  <CifraPendiente pendiente={cobro.pendienteVista} className="text-xl" />
+                </div>
+              )}
             </div>
 
             <FranjaVueltos vueltos={cobro.vueltos} />
@@ -147,17 +146,17 @@ export function ModalCobro({
         <div className="flex min-h-0 w-1/2 flex-col bg-pos-bg">
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5 pb-3">
             <header className="shrink-0">
-              <h2 id="titulo-cobro" className="text-xl font-semibold text-pos-forest">
+              <h2 id="titulo-cobro" className="text-lg font-semibold text-pos-forest">
                 {titulo}
               </h2>
-              <p className="text-sm text-pos-muted">
+              <p className="text-sm text-pos-text/80">
                 {items} {items === 1 ? "ítem" : "ítems"}
                 {usuario ? ` · ${usuario}` : ""}
               </p>
             </header>
 
             <div className="shrink-0">
-              <p className="text-sm text-pos-muted">Total</p>
+              <p className="text-sm text-pos-text/80">Total</p>
               <p className="text-3xl font-bold tabular-nums text-pos-forest">{money.format(total)}</p>
             </div>
 
@@ -169,18 +168,20 @@ export function ModalCobro({
           </div>
 
           <div className="shrink-0 space-y-3 border-t border-pos-border p-5 pt-3">
-            <dl className="space-y-1 text-sm">
-              <div className="flex justify-between">
-                <dt className="text-pos-muted">Pagado</dt>
-                <dd className="font-semibold tabular-nums">{money.format(cobro.pagado)}</dd>
-              </div>
-              <div className="flex items-baseline justify-between">
-                <dt className="text-pos-muted">Pendiente</dt>
-                <dd>
-                  <CifraPendiente pendiente={cobro.pendiente} className="text-lg" />
-                </dd>
-              </div>
-            </dl>
+            {!modoFiado && (
+              <dl className="space-y-1 text-sm">
+                <div className="flex justify-between">
+                  <dt>Pagado</dt>
+                  <dd className="font-semibold tabular-nums">{money.format(cobro.pagadoVista)}</dd>
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <dt>Pendiente</dt>
+                  <dd>
+                    <CifraPendiente pendiente={cobro.pendienteVista} className="text-lg" />
+                  </dd>
+                </div>
+              </dl>
+            )}
             <FranjaVueltos vueltos={cobro.vueltos} />
             {avisos}
             <div className="grid grid-cols-3 items-start gap-2">
@@ -192,6 +193,7 @@ export function ModalCobro({
                 onClick={cobro.finalizarVenta}
                 guardando={guardando}
                 bloqueado={bloqueado}
+                conAyuda={false}
                 className="col-span-2"
               />
             </div>
@@ -201,18 +203,7 @@ export function ModalCobro({
         {/* Derecha: agregar un pago */}
         <div className="flex min-h-0 w-1/2 flex-col">
           <div className="min-h-0 flex-1 overflow-y-auto p-5 pb-3">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold [@media(max-height:700px)]:sr-only">Agregar un pago</h3>
-              <button
-                type="button"
-                className="btn-ghost ml-auto inline-flex h-10 w-10 items-center justify-center p-0"
-                aria-label="Cerrar"
-                onClick={onClose}
-                disabled={guardando}
-              >
-                <X size={18} />
-              </button>
-            </div>
+            <h3 className="mb-3 text-lg font-semibold [@media(max-height:700px)]:sr-only">{modoFiado ? "Abono (opcional)" : "Agregar un pago"}</h3>
             <PanelPago cobro={cobro} disabled={guardando} conTeclado />
           </div>
           <div className="shrink-0 border-t border-pos-border p-5 pt-3">

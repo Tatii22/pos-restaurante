@@ -27,7 +27,7 @@ export function ModalEliminarGasto({ gasto, eliminando, error, onCancelar, onEli
         {gasto.origen === "CAJA" ? "También se descontará de los gastos de su turno. " : ""}No se puede deshacer.
       </p>
       {!!error && <ErrorState className="mt-3" error={error} />}
-      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+      <div className="acciones-modal">
         <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={eliminando}>
           Conservar
         </button>

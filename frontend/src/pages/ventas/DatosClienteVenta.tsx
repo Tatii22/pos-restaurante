@@ -42,7 +42,7 @@ export function DatosClienteVenta({ datos, esDomi, valorDomicilioValido, error }
         <label className="label">
           Nombre {esDomi ? "(para domicilio)" : "(opcional)"}
           <input
-            className="input mt-1"
+            className="input mt-1 min-h-11"
             value={clienteNombre}
             onChange={(e) => handleNombreChange(e.target.value)}
             onFocus={() => setShowNameSuggestions(true)}

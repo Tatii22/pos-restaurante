@@ -46,13 +46,13 @@ export function ResumenPedido({ totalItems, subtotal, total, children, extras, a
       <div className="space-y-2 border-t border-pos-border bg-pos-card px-4 py-3">
         {extras}
         {hayDescuento && (
-          <div className="flex justify-between text-sm text-pos-muted">
+          <div className="flex justify-between text-sm text-pos-text/80">
             <span>Subtotal</span>
             <span className="tabular-nums">{money.format(subtotal)}</span>
           </div>
         )}
         <div className="flex items-baseline justify-between">
-          <span className="text-sm font-medium text-pos-muted">Total</span>
+          <span className="text-sm font-medium text-pos-text/80">Total</span>
           <span className="text-3xl font-bold tabular-nums text-pos-forest">{money.format(total)}</span>
         </div>
         <div className="grid gap-2">{acciones}</div>
