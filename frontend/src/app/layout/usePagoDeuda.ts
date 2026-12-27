@@ -45,9 +45,7 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
     onSuccess: async () => {
       setShowPagoDeuda(false);
       setSelectedClienteId(null);
-      setAbonoEfectivo("0");
-      setAbonoTransferencia("0");
-      setAbonoObservacion("");
+      limpiarAbono();
       await queryClient.invalidateQueries({ queryKey: ["fiados-clientes-menu"] });
       await queryClient.invalidateQueries({ queryKey: ["fiado-cliente-detalle-layout"] });
       await queryClient.invalidateQueries({ queryKey: ["turno-activo-layout"] });
@@ -58,14 +56,29 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
     }
   });
 
-  const totalAbono = parseCurrencyInput(abonoEfectivo) + parseCurrencyInput(abonoTransferencia);
+  const montoEfectivo = parseCurrencyInput(abonoEfectivo);
+  const montoTransferencia = parseCurrencyInput(abonoTransferencia);
+  const totalAbono = montoEfectivo + montoTransferencia;
+
+  function limpiarAbono() {
+    setAbonoEfectivo("0");
+    setAbonoTransferencia("0");
+    setAbonoObservacion("");
+    setActiveDebtField("EFECTIVO");
+  }
+
+  /** Cambia de cliente (null = volver a la lista) sin arrastrar lo escrito para el anterior. */
+  function elegirCliente(id: number | null) {
+    abonoM.reset();
+    limpiarAbono();
+    setSelectedClienteId(id);
+  }
 
   function pushDebtCalcValue(token: string) {
-    if (activeDebtField === "TRANSFERENCIA") {
-      setAbonoTransferencia((prev) => aplicarTeclaMonto(prev, token));
-    } else {
-      setAbonoEfectivo((prev) => aplicarTeclaMonto(prev, token));
-    }
+    // Máximo 9 dígitos, igual que al escribir en el campo
+    const aplicar = (prev: string) => aplicarTeclaMonto(prev, token).replace(/^0+(?=\d)/, "").slice(0, 9);
+    if (activeDebtField === "TRANSFERENCIA") setAbonoTransferencia(aplicar);
+    else setAbonoEfectivo(aplicar);
   }
 
   function abrir() {
@@ -75,16 +88,16 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
 
   function cerrar() {
     setShowPagoDeuda(false);
-    setSelectedClienteId(null);
+    elegirCliente(null);
   }
 
   return {
     showPagoDeuda,
     selectedClienteId,
-    setSelectedClienteId,
-    abonoEfectivo,
+    elegirCliente,
+    montoEfectivo,
     setAbonoEfectivo,
-    abonoTransferencia,
+    montoTransferencia,
     setAbonoTransferencia,
     abonoObservacion,
     setAbonoObservacion,

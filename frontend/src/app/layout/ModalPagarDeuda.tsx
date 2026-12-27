@@ -1,165 +1,290 @@
-import { X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Banknote, ChevronLeft, ChevronRight, Search, Smartphone, X, type LucideIcon } from "lucide-react";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../../shared/EstadosVista";
-import type { Cliente } from "../../shared/types";
+import { TecladoMonto } from "../../shared/TecladoMonto";
+import type { Cliente, ClienteDetalle } from "../../types";
 import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
 import type { PagoDeudaState } from "./usePagoDeuda";
 
+const MAX_DIGITOS = 9;
+
 /** Abono a la deuda de un cliente fiado: elegir cliente y registrar el pago. */
 export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
+  const { selectedClienteId, elegirCliente, clientesQ, clienteDetalleQ, abonoM, cerrar } = pago;
+  const guardando = abonoM.isPending;
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (e.key === "Escape" && !guardando) cerrar();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [guardando, cerrar]);
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex animate-aparecer items-center justify-center bg-black/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="titulo-pagar-deuda"
+    >
+      <div className="card flex max-h-[calc(100dvh-2rem)] w-full max-w-md animate-entrar flex-col overflow-hidden">
+        <header className="flex shrink-0 items-center gap-1 border-b border-pos-border px-3 py-2">
+          {selectedClienteId && (
+            <button
+              type="button"
+              aria-label="Volver a la lista de clientes"
+              className="btn h-11 w-11 p-0 hover:bg-pos-bg"
+              onClick={() => elegirCliente(null)}
+              disabled={guardando}
+            >
+              <ChevronLeft size={18} />
+            </button>
+          )}
+          <h2 id="titulo-pagar-deuda" className="px-1 text-lg font-semibold text-pos-forest">
+            Pagar deuda
+          </h2>
+          <button type="button" aria-label="Cerrar" className="btn ml-auto h-11 w-11 p-0 hover:bg-pos-bg" onClick={cerrar} disabled={guardando}>
+            <X size={18} />
+          </button>
+        </header>
+
+        {!selectedClienteId ? (
+          <ListaDeudores clientes={clientesQ.data} cargando={clientesQ.isLoading} error={clientesQ.error} onElegir={elegirCliente} />
+        ) : clienteDetalleQ.data ? (
+          <FormularioAbono cliente={clienteDetalleQ.data} pago={pago} />
+        ) : (
+          <div className="p-4">
+            {clienteDetalleQ.isError ? <ErrorState error={clienteDetalleQ.error} /> : <LoadingState label="Cargando detalle…" />}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ListaDeudores({
+  clientes,
+  cargando,
+  error,
+  onElegir
+}: {
+  clientes: Cliente[] | undefined;
+  cargando: boolean;
+  error: unknown;
+  onElegir: (id: number) => void;
+}) {
+  const [busqueda, setBusqueda] = useState("");
+  const visibles = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    return (clientes ?? [])
+      .filter((c) => !q || c.nombre.toLowerCase().includes(q) || c.telefono.includes(q))
+      .sort((a, b) => b.deudaTotal - a.deudaTotal);
+  }, [clientes, busqueda]);
+
+  return (
+    <>
+      {!!clientes?.length && (
+        <div className="relative shrink-0 px-4 pt-4">
+          <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-7 top-[calc(50%+0.5rem)] -translate-y-1/2 text-pos-muted" />
+          <input
+            className="input min-h-11 pl-10"
+            placeholder="Buscar por nombre o teléfono…"
+            aria-label="Buscar cliente con deuda"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            maxLength={60}
+            autoFocus
+          />
+        </div>
+      )}
+      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+        {cargando && <LoadingState label="Cargando clientes con deuda…" />}
+        {!!error && <ErrorState error={error} />}
+        {clientes && visibles.length === 0 && (
+          <EmptyState message={clientes.length === 0 ? "Ningún cliente tiene deuda pendiente." : "Ningún cliente coincide con la búsqueda."} />
+        )}
+        <ul className="grid grid-cols-1 gap-2">
+          {visibles.map((c) => (
+            <li key={c.id}>
+              <button type="button" className="btn-ghost w-full justify-start gap-3 px-3 py-2 text-left" onClick={() => onElegir(c.id)}>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{c.nombre}</span>
+                  <span className="block text-xs font-normal text-pos-text/80">{c.telefono}</span>
+                </span>
+                <span className="shrink-0 font-semibold tabular-nums text-pos-danger">{money.format(c.deudaTotal)}</span>
+                <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
+function FormularioAbono({ cliente, pago }: { cliente: ClienteDetalle; pago: PagoDeudaState }) {
   const {
-    selectedClienteId,
-    setSelectedClienteId,
-    abonoEfectivo,
+    montoEfectivo,
+    montoTransferencia,
     setAbonoEfectivo,
-    abonoTransferencia,
     setAbonoTransferencia,
     abonoObservacion,
     setAbonoObservacion,
     activeDebtField,
     setActiveDebtField,
-    clientesQ,
-    clienteDetalleQ,
     abonoM,
     totalAbono,
-    pushDebtCalcValue,
-    cerrar
+    pushDebtCalcValue
   } = pago;
+  const guardando = abonoM.isPending;
+  const deuda = cliente.deudaTotal;
+  // Mismo cálculo que FiadoService: solo el efectivo da vueltos; la transferencia no puede pasar de la deuda
+  const transferenciaDeMas = montoTransferencia > deuda;
+  const vueltos = transferenciaDeMas ? 0 : Math.max(0, totalAbono - deuda);
+  const quedaDebiendo = Math.max(0, deuda - totalAbono);
+
+  function pagarTodo() {
+    if (activeDebtField === "EFECTIVO") setAbonoEfectivo(String(Math.max(0, deuda - montoTransferencia)));
+    else setAbonoTransferencia(String(Math.max(0, deuda - montoEfectivo)));
+  }
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-      <div className="card w-full max-w-lg p-5">
-        <div className="mb-3 flex items-center justify-between">
-          <h4 className="font-semibold">Pagar deuda</h4>
-          <button aria-label="Cerrar" className="btn-ghost p-1" onClick={cerrar}>
-            <X size={14} />
-          </button>
+    <>
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
+        <div className="flex items-end justify-between gap-3 rounded-xl bg-pos-bg p-3">
+          <div className="min-w-0">
+            <p className="truncate font-semibold">{cliente.nombre}</p>
+            <p className="text-xs text-pos-text/80">{cliente.telefono}</p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="text-xs text-pos-text/80">Debe</p>
+            <p className="text-xl font-bold tabular-nums text-pos-danger">{money.format(deuda)}</p>
+          </div>
         </div>
 
-        {!selectedClienteId ? (
-          <div className="max-h-[60vh] overflow-auto">
-            {clientesQ.isLoading && <LoadingState label="Cargando clientes con deuda…" />}
-            {clientesQ.isError && <ErrorState error={clientesQ.error} />}
-            {clientesQ.data && clientesQ.data.length === 0 && (
-              <EmptyState message="Ningún cliente tiene deuda pendiente." />
-            )}
-            {clientesQ.data?.map((cliente: Cliente) => (
-              <button
-                key={cliente.id}
-                className="w-full rounded-lg border border-pos-border p-3 text-left hover:bg-pos-bg"
-                onClick={() => setSelectedClienteId(cliente.id)}
-              >
-                <p className="font-semibold">{cliente.nombre}</p>
-                <p className="text-xs text-pos-muted">{cliente.telefono}</p>
-                <p className="text-sm font-bold text-pos-danger">{money.format(cliente.deudaTotal)}</p>
-              </button>
-            ))}
+        <div className="grid grid-cols-2 gap-2">
+          <CampoAbono
+            id="deuda-efectivo"
+            icono={Banknote}
+            etiqueta="Efectivo"
+            valor={montoEfectivo}
+            onCambiar={setAbonoEfectivo}
+            activo={activeDebtField === "EFECTIVO"}
+            onActivar={() => setActiveDebtField("EFECTIVO")}
+            disabled={guardando}
+            error={getFieldError(abonoM.error, "montoEfectivo")}
+            autoFocus
+          />
+          <CampoAbono
+            id="deuda-transferencia"
+            icono={Smartphone}
+            etiqueta="Transferencia"
+            valor={montoTransferencia}
+            onCambiar={setAbonoTransferencia}
+            activo={activeDebtField === "TRANSFERENCIA"}
+            onActivar={() => setActiveDebtField("TRANSFERENCIA")}
+            disabled={guardando}
+            error={transferenciaDeMas ? "No puede superar la deuda." : getFieldError(abonoM.error, "montoTransferencia")}
+          />
+        </div>
+
+        {/* No le quitan el foco al campo activo */}
+        <div onMouseDown={(e) => e.preventDefault()}>
+          <button type="button" className="btn-soft min-h-11 w-full" onClick={pagarTodo} disabled={guardando}>
+            Pagar todo en {activeDebtField === "EFECTIVO" ? "efectivo" : "transferencia"}
+          </button>
+          {/* En el celular se usa el teclado del teléfono */}
+          <TecladoMonto onTecla={pushDebtCalcValue} mostrarLimpiar={false} disabled={guardando} className="mt-2 hidden sm:grid" claseTecla="h-11" />
+        </div>
+
+        <div>
+          <input
+            className="input min-h-11"
+            placeholder="Observación (opcional)"
+            aria-label="Observación del abono"
+            aria-describedby="deuda-observacion-error"
+            value={abonoObservacion}
+            onChange={(e) => setAbonoObservacion(e.target.value)}
+            disabled={guardando}
+          />
+          <FieldError id="deuda-observacion-error" message={getFieldError(abonoM.error, "observacion")} />
+        </div>
+      </div>
+
+      <footer className="shrink-0 space-y-2 border-t border-pos-border p-4">
+        {vueltos > 0 ? (
+          <div role="status" className="flex animate-entrar items-center justify-between rounded-xl bg-pos-infoSoft px-3 py-2 text-pos-info">
+            <span className="font-semibold">Vueltos</span>
+            <span className="text-xl font-bold tabular-nums">{money.format(vueltos)}</span>
           </div>
         ) : (
-          <>
-            {clienteDetalleQ.isLoading && <LoadingState label="Cargando detalle…" />}
-            {clienteDetalleQ.isError && <ErrorState error={clienteDetalleQ.error} />}
-            {clienteDetalleQ.data && (
-              <>
-                <div className="mb-3 rounded-lg border border-pos-border bg-pos-bg p-3">
-                  <p className="font-semibold">{clienteDetalleQ.data.nombre}</p>
-                  <p className="text-xs text-pos-muted">{clienteDetalleQ.data.telefono}</p>
-                  <p className="mt-2 text-xl font-bold text-pos-danger">
-                    Deuda: {money.format(clienteDetalleQ.data.deudaTotal)}
-                  </p>
-                </div>
-
-                <div className="grid gap-2 md:grid-cols-2">
-                  <div>
-                    <button
-                      className={activeDebtField === "EFECTIVO" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
-                      onClick={() => setActiveDebtField("EFECTIVO")}
-                    >
-                      Efectivo
-                    </button>
-                    <input
-                      className="input mt-1"
-                      value={formatCurrencyInput(abonoEfectivo)}
-                      onChange={(e) => {
-                        const cleaned = e.target.value.replace(/[^\d]/g, "");
-                        setAbonoEfectivo(cleaned || "0");
-                      }}
-                      inputMode="numeric"
-                      aria-label="Abono en efectivo"
-                      aria-describedby="deuda-efectivo-error"
-                    />
-                    <FieldError id="deuda-efectivo-error" message={getFieldError(abonoM.error, "montoEfectivo")} />
-                  </div>
-                  <div>
-                    <button
-                      className={activeDebtField === "TRANSFERENCIA" ? "btn-soft w-full border border-pos-accent/50 bg-pos-accentSoft text-pos-forest" : "btn-ghost w-full"}
-                      onClick={() => setActiveDebtField("TRANSFERENCIA")}
-                    >
-                      Transferencia
-                    </button>
-                    <input
-                      className="input mt-1"
-                      value={formatCurrencyInput(abonoTransferencia)}
-                      onChange={(e) => {
-                        const cleaned = e.target.value.replace(/[^\d]/g, "");
-                        setAbonoTransferencia(cleaned || "0");
-                      }}
-                      inputMode="numeric"
-                      aria-label="Abono por transferencia"
-                      aria-describedby="deuda-transferencia-error"
-                    />
-                    <FieldError id="deuda-transferencia-error" message={getFieldError(abonoM.error, "montoTransferencia")} />
-                  </div>
-                </div>
-
-                <div className="mt-2 grid grid-cols-3 gap-1">
-                  {["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "<"].map((k) => (
-                    <button key={k} className="btn-ghost text-sm" onClick={() => pushDebtCalcValue(k)}>
-                      {k}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mt-2">
-                  <input
-                    className="input w-full"
-                    placeholder="Observación (opcional)"
-                    aria-label="Observación del abono"
-                    aria-describedby="deuda-observacion-error"
-                    value={abonoObservacion}
-                    onChange={(e) => setAbonoObservacion(e.target.value)}
-                  />
-                  <FieldError id="deuda-observacion-error" message={getFieldError(abonoM.error, "observacion")} />
-                </div>
-
-                <div className="mt-3 flex items-center justify-between rounded-lg bg-pos-bg p-2">
-                  <span className="text-sm text-pos-muted">Total abono:</span>
-                  <span className="font-semibold text-pos-forest">{money.format(totalAbono)}</span>
-                </div>
-
-                {abonoM.isError && (
-                  <ErrorState
-                    className="mt-3"
-                    message={getErrorMessageExcept(abonoM.error, ["montoEfectivo", "montoTransferencia", "observacion"])}
-                  />
-                )}
-
-                <div className="mt-3 flex gap-2">
-                  <button className="btn-ghost flex-1" onClick={() => setSelectedClienteId(null)} disabled={abonoM.isPending}>
-                    Atrás
-                  </button>
-                  <button
-                    className="btn-primary flex-1"
-                    disabled={totalAbono <= 0 || abonoM.isPending}
-                    onClick={() => abonoM.mutate()}
-                  >
-                    {abonoM.isPending ? "Guardando…" : "Registrar abono"}
-                  </button>
-                </div>
-              </>
-            )}
-          </>
+          <div className="flex items-center justify-between px-3 py-2">
+            <span className="text-sm">Queda debiendo</span>
+            <span className={`text-xl font-bold tabular-nums ${quedaDebiendo > 0 ? "text-pos-danger" : "text-pos-forest"}`}>
+              {money.format(quedaDebiendo)}
+            </span>
+          </div>
         )}
-      </div>
+        {abonoM.isError && (
+          <ErrorState message={getErrorMessageExcept(abonoM.error, ["montoEfectivo", "montoTransferencia", "observacion"])} />
+        )}
+        <button
+          type="button"
+          className="btn-primary min-h-12 w-full text-base font-semibold tabular-nums"
+          disabled={totalAbono <= 0 || transferenciaDeMas || guardando}
+          onClick={() => abonoM.mutate()}
+        >
+          {guardando ? "Guardando…" : totalAbono > 0 ? `Registrar abono · ${money.format(Math.min(totalAbono, deuda))}` : "Registrar abono"}
+        </button>
+      </footer>
+    </>
+  );
+}
+
+function CampoAbono({
+  id,
+  icono: Icono,
+  etiqueta,
+  valor,
+  onCambiar,
+  activo,
+  onActivar,
+  disabled,
+  error,
+  autoFocus
+}: {
+  id: string;
+  icono: LucideIcon;
+  etiqueta: string;
+  valor: number;
+  onCambiar: (valor: string) => void;
+  activo: boolean;
+  onActivar: () => void;
+  disabled: boolean;
+  error?: string | null;
+  autoFocus?: boolean;
+}) {
+  return (
+    <div>
+      <label htmlFor={id} className="label flex items-center gap-1.5">
+        <Icono size={18} aria-hidden="true" />
+        {etiqueta}
+      </label>
+      <input
+        id={id}
+        className={`input h-12 text-right text-lg font-semibold tabular-nums ${activo ? "border-pos-forest" : ""}`}
+        placeholder="$ 0"
+        value={formatCurrencyInput(valor)}
+        onChange={(e) => onCambiar(e.target.value.replace(/\D/g, "").slice(0, MAX_DIGITOS) || "0")}
+        onFocus={onActivar}
+        inputMode="numeric"
+        autoComplete="off"
+        aria-describedby={`${id}-error`}
+        disabled={disabled}
+        autoFocus={autoFocus}
+      />
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }

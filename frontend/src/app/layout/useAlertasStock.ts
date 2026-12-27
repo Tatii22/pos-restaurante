@@ -116,12 +116,6 @@ export function useAlertasStock({ inventario, role, resolvedRole, turno }: Param
     setRestockQtyByAlert({});
   }, [resolvedRole, turno]);
 
-  useEffect(() => {
-    if (!showAlerts) return;
-    if (lowStockAlerts.length > 0) return;
-    setShowAlerts(false);
-  }, [lowStockAlerts.length, showAlerts]);
-
   const cerrar = useCallback(() => setShowAlerts(false), []);
 
   return {

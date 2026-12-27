@@ -134,6 +134,7 @@ export function MainLayout() {
       {showFiadosMenu && fiadosEnabled && (
         <FiadosMenu
           onClose={cerrarFiados}
+          deudores={pago.clientesQ.data}
           onRegistrarVentaFiada={() => {
             activarModoFiado();
             setShowFiadosMenu(false);
