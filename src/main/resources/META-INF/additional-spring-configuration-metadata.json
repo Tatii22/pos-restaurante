@@ -1,0 +1,43 @@
+{
+  "properties": [
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "Clave en Base64 para firmar los JWT (JwtUtil). Viene de la variable de entorno JWT_SECRET."
+    },
+    {
+      "name": "app.jwt.expiration-ms",
+      "type": "java.lang.Long",
+      "description": "Vigencia del token en milisegundos.",
+      "defaultValue": 36000000
+    },
+    {
+      "name": "app.cors.allowed-origins",
+      "type": "java.lang.String",
+      "description": "Orígenes permitidos por CORS, separados por coma (SecurityConfig)."
+    },
+    {
+      "name": "app.cors.allowed-origin-patterns",
+      "type": "java.lang.String",
+      "description": "Patrones de origen CORS, separados por coma (p. ej. http://192.168.*:* para la red local).",
+      "defaultValue": ""
+    },
+    {
+      "name": "app.bootstrap.default-admin.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Si es true, al arrancar se crea el ADMIN por defecto cuando no existe (DefaultAdminBootstrap).",
+      "defaultValue": false
+    },
+    {
+      "name": "app.bootstrap.default-admin.username",
+      "type": "java.lang.String",
+      "description": "Usuario ADMIN que DefaultAdminBootstrap crea si no existe.",
+      "defaultValue": "admin1"
+    },
+    {
+      "name": "app.bootstrap.default-admin.password",
+      "type": "java.lang.String",
+      "description": "Contraseña del ADMIN que crea DefaultAdminBootstrap. Cámbiala fuera de desarrollo."
+    }
+  ]
+}

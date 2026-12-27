@@ -67,13 +67,6 @@ public class ReporteTurnoService {
 
         List<GastoCaja> gastos = gastoCajaRepository.findByTurnoAndFechaBetween(turno, inicio, fin);
 
-        // totalVentasComercial: suma del valor de todas las ventas despachadas en el turno.
-        // Incluye fiados (que no son dinero real todavía).
-        // totalEfectivo + totalTransferencia es el recaudo real del ledger.
-        BigDecimal totalVentasComercial = ventas.stream()
-                .map(v -> v.getTotal() != null ? v.getTotal() : BigDecimal.ZERO)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-
         BigDecimal totalEfectivo = calculosFinancierosService.sumarRecaudoTurno(turno, MedioFinanciero.EFECTIVO);
         BigDecimal totalTransferencia = calculosFinancierosService.sumarRecaudoTurno(turno, MedioFinanciero.TRANSFERENCIA);
         // recaudoReal = dinero que físicamente entró en el turno (incluye abonos, excluye fiados pendientes)

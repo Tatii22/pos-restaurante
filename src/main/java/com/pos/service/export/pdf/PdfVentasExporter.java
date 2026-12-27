@@ -6,8 +6,6 @@ import com.itextpdf.layout.Document;
 import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
-import com.itextpdf.layout.properties.TextAlignment;
-import com.itextpdf.layout.properties.UnitValue;
 import com.pos.dto.venta.VentaResponseDTO;
 import com.pos.dto.report.ReporteVentaDTO;
 import com.pos.entity.CondicionPago;

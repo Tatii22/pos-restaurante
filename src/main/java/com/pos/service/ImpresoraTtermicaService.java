@@ -2,7 +2,6 @@ package com.pos.service;
 
 import com.pos.dto.configuracion.AdminConfigDTO;
 import com.pos.dto.venta.VentaPagoDetalleDTO;
-import com.pos.dto.venta.VentaResponseDTO;
 import com.pos.entity.TipoVenta;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
@@ -61,8 +60,11 @@ public class ImpresoraTtermicaService {
     public void imprimirFactura(Venta venta, BigDecimal pagoEfectivo, BigDecimal pagoTransferencia) {
         AdminConfigDTO cfg = configuracionService.obtener();
 
+        if (venta == null) {
+            throw new IllegalArgumentException("La venta es obligatoria para imprimir la factura");
+        }
         VentaPagoDetalleDTO pagoDetalle = null;
-        if (venta != null && venta.getId() != null) {
+        if (venta.getId() != null) {
             pagoDetalle = ventaPagoDetalleService.obtener(venta.getId());
         }
 

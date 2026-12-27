@@ -200,8 +200,11 @@ public class VentaMeseroService {
         if (!tieneRol(cajero, ROL_CAJA)) {
             throw new BadRequestException("Solo CAJA puede confirmar las ventas de los meseros");
         }
-        boolean porVentas = dto != null && dto.ventaIds() != null && !dto.ventaIds().isEmpty();
-        boolean porMesero = dto != null && dto.usuario() != null && !dto.usuario().isBlank();
+        if (dto == null) {
+            throw new BadRequestException("Indica las ventas a confirmar o el mesero");
+        }
+        boolean porVentas = dto.ventaIds() != null && !dto.ventaIds().isEmpty();
+        boolean porMesero = dto.usuario() != null && !dto.usuario().isBlank();
         if (porVentas == porMesero) {
             throw new BadRequestException("Indica las ventas a confirmar o el mesero, no ambos");
         }

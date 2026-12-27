@@ -2,7 +2,6 @@ package com.pos.service;
 
 import com.pos.dto.producto.ProductoVentaDTO;
 import com.pos.dto.producto.ProductosVentaHoyDTO;
-import com.pos.entity.InventarioDiario;
 import com.pos.entity.MenuDiario;
 import com.pos.entity.Producto;
 import com.pos.entity.TipoVentaProducto;
@@ -14,7 +13,6 @@ import com.pos.exception.ResourceNotFoundException;
 import com.pos.exception.BadRequestException;
 import com.pos.repository.MenuDiarioRepository;
 
-import java.time.LocalDate;
 import java.util.List;
 
 @Service

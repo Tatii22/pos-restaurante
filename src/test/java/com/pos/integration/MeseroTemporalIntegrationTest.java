@@ -10,7 +10,6 @@ import com.pos.entity.Rol;
 import com.pos.entity.TipoVentaProducto;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Usuario;
-import com.pos.entity.Venta;
 import com.pos.repository.AuditEventRepository;
 import com.pos.repository.CategoriaRepository;
 import com.pos.repository.ProductoRepository;
