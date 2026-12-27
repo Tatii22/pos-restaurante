@@ -19,9 +19,9 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
     <div className="grid min-h-[70vh] place-items-center">
       <div className="card w-full max-w-3xl p-6">
         <p className="text-xs uppercase tracking-wide text-pos-muted">Inicio de jornada</p>
-        <h2 className="mt-2 text-2xl font-bold">Configura el menu del dia</h2>
+        <h2 className="mt-2 text-2xl font-bold">Configura el menú del día</h2>
         <p className="mt-2 text-sm text-pos-muted">
-          Agrega los platos de menu diario con su cantidad inicial. Luego se habilitan las opciones de caja.
+          Agrega los platos de menú diario con su cantidad inicial. Luego se habilitan las opciones de caja.
         </p>
 
         <div className="mt-4 grid gap-2 md:grid-cols-[1fr_160px_140px] md:items-start">
@@ -67,7 +67,7 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
         {productosQ.isLoading && <LoadingState label="Cargando productos…" rows={2} className="mt-2" />}
         {!productosQ.isLoading && productosDisponiblesMenu.length === 0 && (
           <p className="mt-2 text-sm text-pos-muted">
-            No hay mas productos activos para agregar al menu de hoy.
+            No hay más productos activos para agregar al menú de hoy.
           </p>
         )}
 

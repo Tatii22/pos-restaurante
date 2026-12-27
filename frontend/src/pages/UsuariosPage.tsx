@@ -132,10 +132,10 @@ export function UsuariosPage() {
         </label>
 
         <label className="label">
-          Contrasena
+          Contraseña
           <input
             className="input mt-1"
-            placeholder="Minimo 6 caracteres"
+            placeholder="Mínimo 6 caracteres"
             type="password"
             aria-describedby="usuario-password-error"
             value={form.password}
@@ -144,7 +144,7 @@ export function UsuariosPage() {
           />
           <FieldError
             id="usuario-password-error"
-            message={form.password.length > 0 && !passwordValida ? "La contrasena debe tener al menos 6 caracteres." : getFieldError(createM.error, "password")}
+            message={form.password.length > 0 && !passwordValida ? "La contraseña debe tener al menos 6 caracteres." : getFieldError(createM.error, "password")}
           />
         </label>
 
@@ -364,7 +364,7 @@ export function UsuariosPage() {
               <FieldError id="editar-rol-error" message={getFieldError(updateM.error, "rol")} />
             </label>
             <label className="label">
-              Nueva contrasena (opcional)
+              Nueva contraseña (opcional)
               <input
                 className="input mt-1"
                 type="password"
@@ -375,7 +375,7 @@ export function UsuariosPage() {
               />
               <FieldError
                 id="editar-password-error"
-                message={edit.password && edit.password.length < 6 ? "La contrasena debe tener al menos 6 caracteres." : getFieldError(updateM.error, "password")}
+                message={edit.password && edit.password.length < 6 ? "La contraseña debe tener al menos 6 caracteres." : getFieldError(updateM.error, "password")}
               />
             </label>
             <label className="inline-flex items-center gap-2 text-sm">

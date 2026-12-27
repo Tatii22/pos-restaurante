@@ -2,6 +2,7 @@ import { X } from "lucide-react";
 import { flushSync } from "react-dom";
 import { EmptyState, ErrorState } from "../../shared/EstadosVista";
 import type { AlertasStockState } from "./useAlertasStock";
+import { usePanelFlotante } from "./usePanelFlotante";
 
 /** Panel flotante con los productos del menú en stock mínimo y reabastecimiento rápido. */
 export function AlertasStockPanel({ alertas }: { alertas: AlertasStockState }) {
@@ -14,9 +15,10 @@ export function AlertasStockPanel({ alertas }: { alertas: AlertasStockState }) {
     hideAlertNow,
     lowStockAlerts
   } = alertas;
+  const ref = usePanelFlotante<HTMLDivElement>(alertas.cerrar);
 
   return (
-    <div className="fixed right-4 top-20 z-40 w-[360px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
+    <div ref={ref} role="dialog" aria-label="Alertas de inventario" className="fixed right-4 top-20 z-40 w-[360px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
       <div className="mb-2 flex items-center justify-between">
         <h4 className="font-semibold">Alertas de inventario</h4>
         <div className="flex gap-1">
@@ -42,13 +44,13 @@ export function AlertasStockPanel({ alertas }: { alertas: AlertasStockState }) {
       </div>
       {restockM.isError && <ErrorState error={restockM.error} className="mb-2" />}
       {lowStockAlerts.length === 0 && (
-        <EmptyState message="No hay productos en nivel minimo o agotados." className="py-4" />
+        <EmptyState message="No hay productos en nivel mínimo o agotados." className="py-4" />
       )}
       <div className="grid gap-2">
         {lowStockAlerts.map((a) => (
           <div key={a.id} className="rounded-xl border border-pos-danger/30 bg-pos-dangerSoft p-2">
             <p className="text-sm font-semibold">{a.producto}</p>
-            <p className="text-xs text-pos-danger">Se esta acabando: {a.stockActual}/{a.stockInicial}</p>
+            <p className="text-xs text-pos-danger">Se está acabando: {a.stockActual}/{a.stockInicial}</p>
             <div className="mt-2 flex items-center gap-2">
               <input
                 className="input h-8"

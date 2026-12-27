@@ -359,7 +359,7 @@ export function HistorialVentasPage() {
             </div>
             <p className="mt-2 text-sm text-pos-muted">La venta quedará anulada, se ajustará el turno y se devolverá inventario.</p>
             <label className="label mt-4">
-              Motivo de anulacion
+              Motivo de anulación
               <textarea
                 className="input mt-1 min-h-[110px]"
                 value={motivoAnulacion}
@@ -385,7 +385,7 @@ export function HistorialVentasPage() {
                 disabled={!motivoAnulacion.trim() || anularM.isPending}
                 onClick={() => anularM.mutate({ id: confirmAnularId, motivo: motivoAnulacion.trim() })}
               >
-                {anularM.isPending ? "Anulando…" : "Confirmar anulacion"}
+                {anularM.isPending ? "Anulando…" : "Confirmar anulación"}
               </button>
             </div>
             {anularM.isError && <ErrorState className="mt-3" message={getErrorMessageExcept(anularM.error, ["motivo"])} />}
@@ -434,8 +434,8 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
             <p><span className="text-pos-muted">Estado:</span> {detalle.estado}</p>
             {hasText(detalle.clienteNombre) && <p><span className="text-pos-muted">Cliente:</span> {detalle.clienteNombre}</p>}
             <EtiquetaMesero venta={detalle} className="text-sm" />
-            {hasText(detalle.telefono) && <p><span className="text-pos-muted">Telefono:</span> {detalle.telefono}</p>}
-            {hasText(detalle.direccion) && <p><span className="text-pos-muted">Direccion:</span> {detalle.direccion}</p>}
+            {hasText(detalle.telefono) && <p><span className="text-pos-muted">Teléfono:</span> {detalle.telefono}</p>}
+            {hasText(detalle.direccion) && <p><span className="text-pos-muted">Dirección:</span> {detalle.direccion}</p>}
             <p><span className="text-pos-muted">Fecha de venta:</span> {fechaHora(detalle.fecha)}</p>
           </div>
         </div>
@@ -501,7 +501,7 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
               <p className="text-pos-muted">
                 {item.cantidad} x {money.format(item.precioUnitario)}
               </p>
-              {hasText(item.observacion) && <p className="mt-1"><span className="text-pos-muted">Observacion:</span> {item.observacion}</p>}
+              {hasText(item.observacion) && <p className="mt-1"><span className="text-pos-muted">Observación:</span> {item.observacion}</p>}
             </div>
           ))}
           {!detalle.detalles.length && <p className="text-sm text-pos-muted">Esta venta no tiene items registrados.</p>}
@@ -510,9 +510,9 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
 
       {detalle.estado === "ANULADA" && (
         <div className="rounded-xl border border-pos-danger/30 bg-pos-dangerSoft p-4 text-sm text-pos-danger">
-          <h3 className="mb-3 font-semibold">Datos de anulacion</h3>
+          <h3 className="mb-3 font-semibold">Datos de anulación</h3>
           <div className="space-y-2">
-            {detalle.fechaAnulacion && <p><span className="text-pos-danger/80">Hora de anulacion:</span> {fechaHora(detalle.fechaAnulacion)}</p>}
+            {detalle.fechaAnulacion && <p><span className="text-pos-danger/80">Hora de anulación:</span> {fechaHora(detalle.fechaAnulacion)}</p>}
             {hasText(detalle.motivoAnulacion) && <p><span className="text-pos-danger/80">Motivo:</span> {detalle.motivoAnulacion}</p>}
           </div>
         </div>

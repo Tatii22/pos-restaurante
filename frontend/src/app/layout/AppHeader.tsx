@@ -16,6 +16,8 @@ type Props = {
   menuBadges?: Record<string, number>;
   onToggleAlerts: () => void;
   onToggleFiados: () => void;
+  alertasAbiertas?: boolean;
+  fiadosAbierto?: boolean;
   /** Deshabilita "Abrir/Cerrar turno" mientras se verifica o configura la jornada. */
   turnosDisabled: boolean;
   /** Oculta la navegación hasta que la caja tenga turno y menú del día. */
@@ -33,6 +35,8 @@ export function AppHeader({
   menuBadges = {},
   onToggleAlerts,
   onToggleFiados,
+  alertasAbiertas = false,
+  fiadosAbierto = false,
   turnosDisabled,
   blockNavigation,
   clearAuth,
@@ -67,8 +71,10 @@ export function AppHeader({
             <button
               type="button"
               aria-label="Fiados: registrar venta fiada o pagar deuda"
+              aria-expanded={fiadosAbierto}
               title="Fiados"
               className={iconButton}
+              data-panel-toggle
               onClick={onToggleFiados}
             >
               <HandCoins size={18} />
@@ -78,8 +84,10 @@ export function AppHeader({
             <button
               type="button"
               aria-label={`Alertas de inventario, ${alertasCount}`}
+              aria-expanded={alertasAbiertas}
               title="Alertas de inventario"
               className={iconButton}
+              data-panel-toggle
               onClick={onToggleAlerts}
             >
               <Bell size={18} />

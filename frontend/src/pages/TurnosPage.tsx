@@ -181,7 +181,7 @@ export function TurnosPage() {
               onClick={() => openM.mutate()}
               disabled={openM.isPending || !montoInicial.isValid}
             >
-              {openM.isPending ? "Abriendo…" : "Abrir Turno"}
+              {openM.isPending ? "Abriendo…" : "Abrir turno"}
             </button>
             {openM.isError && <ErrorState className="text-left" message={getErrorMessageExcept(openM.error, ["montoInicial"])} />}
           </div>
@@ -199,7 +199,7 @@ export function TurnosPage() {
 
   return (
     <div className="grid gap-4">
-      <h2 className="text-2xl font-semibold tracking-tight">Turno de Caja</h2>
+      <h2 className="text-2xl font-semibold tracking-tight">Turno de caja</h2>
       {reporteQ.isError && <ErrorState error={reporteQ.error} />}
 
       {/* === CUADRO GENERAL DE LA CAJA - Premium Financial Summary === */}
@@ -210,7 +210,7 @@ export function TurnosPage() {
           <div className="space-y-3">
             <div>
               <div className="flex items-baseline gap-2">
-                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-medium">TURNO</span>
+                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-medium">Turno</span>
                 <span className={`${turnoActual.estado === 'ABIERTO' ? 'badge-success' :
                    turnoActual.estado === 'CERRADO' ? 'badge-neutral' :
                    'badge-warning'} text-[10px] font-semibold tracking-wide`}>
@@ -243,7 +243,7 @@ export function TurnosPage() {
             {/* VENTAS */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-forest/90 font-semibold">VENTAS</span>
+                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-forest/90 font-semibold">Ventas</span>
               </div>
                 <div className="text-[32px] font-medium text-pos-forest tabular-nums tracking-tight">
                   {summaryNumber(turnoActual.totalVentas)}
@@ -257,7 +257,7 @@ export function TurnosPage() {
             {/* GASTOS */}
             <div>
               <div className="flex items-center justify-between mb-1">
-                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-danger/90 font-semibold">GASTOS</span>
+                <span className="text-[11px] uppercase tracking-[1.5px] text-pos-danger/90 font-semibold">Gastos</span>
                 <span className="text-[10px] text-pos-muted">{reporte?.gastos?.length || 0} mov.</span>
               </div>
                <div className="text-[32px] font-medium text-pos-danger tabular-nums tracking-tight">
@@ -273,7 +273,7 @@ export function TurnosPage() {
            {/* COLUMNA 3 — BALANCE NETO / TOTAL OPERATIVO */}
            <div className="lg:pl-4">
             <div className="mb-2">
-              <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-semibold">BALANCE NETO DEL TURNO</span>
+              <span className="text-[11px] uppercase tracking-[1.5px] text-pos-muted font-semibold">Balance neto del turno</span>
             </div>
 
             <div>
@@ -401,7 +401,7 @@ export function TurnosPage() {
               onClick={() => simM.mutate()}
               disabled={simM.isPending || !efectivoContado.isValid || meserosPendientes.totalVentas > 0}
             >
-              {simM.isPending ? "Simulando…" : "Simular y Confirmar Cierre"}
+              {simM.isPending ? "Simulando…" : "Simular y confirmar cierre"}
             </button>
           </div>
         </div>
@@ -463,7 +463,7 @@ export function TurnosPage() {
         <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
           <div className="card w-full max-w-lg p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-lg font-semibold">Simulacion de Cierre</h3>
+              <h3 className="text-lg font-semibold">Simulación de cierre</h3>
               <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => { setShowSimModal(false); setSimResult(null); setValoresArqueo(null); }}>
                 <X size={18} />
               </button>
@@ -473,11 +473,11 @@ export function TurnosPage() {
               <p>Estado: <span className="font-semibold">{simResult.estado}</span></p>
 
               <div className="mt-2">
-                <p className="font-semibold">Caja Física</p>
+                <p className="font-semibold">Caja física</p>
                 <p>Sistema: {summaryNumber(simResult.esperado)} | Contado: {summaryNumber(simResult.efectivoContado)} | Dif: {summaryNumber(simResult.diferenciaEfectivo)}</p>
               </div>
               <div>
-                <p className="font-semibold">Caja Virtual</p>
+                <p className="font-semibold">Caja virtual</p>
                 <p>Sistema: {summaryNumber(simResult.transferenciasNetas)} | Verificado: {summaryNumber(simResult.transferenciasVerificadas)} | Dif: {summaryNumber(simResult.diferenciaTransferencias)}</p>
               </div>
               <div className="border-t pt-2">

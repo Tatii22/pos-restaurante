@@ -65,7 +65,7 @@ export function ModalCobro({
   const avisos = (
     <>
       {bloqueado && (
-        <p className="text-xs text-pos-warning">Revisa telefono, direccion y valor de domicilio antes de continuar.</p>
+        <p className="text-xs text-pos-warning">Revisa teléfono, dirección y valor de domicilio antes de continuar.</p>
       )}
       {!!error && <ErrorState message={getErrorMessageExcept(error, [])} />}
     </>

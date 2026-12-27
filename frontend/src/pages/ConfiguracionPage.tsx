@@ -35,7 +35,7 @@ export function ConfiguracionPage() {
     mutationFn: (payload: AdminConfig) => posApi.saveAdminConfig(payload),
     onSuccess: (saved) => {
       setConfig(saved);
-      setMsg("Configuracion guardada.");
+      setMsg("Configuración guardada.");
       setTimeout(() => setMsg(""), 1800);
     }
   });
@@ -59,7 +59,7 @@ export function ConfiguracionPage() {
 
   return (
     <div className="grid gap-4">
-      <h2 className="text-2xl font-semibold">Configuracion</h2>
+      <h2 className="text-2xl font-semibold">Configuración</h2>
 
       {configQ.isLoading && <LoadingState label="Cargando configuración…" rows={4} />}
       {configQ.isError && <ErrorState error={configQ.error} />}
@@ -92,7 +92,7 @@ export function ConfiguracionPage() {
             <FieldError id="config-negocioNit-error" message={getFieldError(saveM.error, "negocioNit")} />
           </label>
           <label className="label">
-            Telefono
+            Teléfono
             <input
               className="input mt-1"
               aria-describedby="config-negocioTelefono-error"
@@ -103,7 +103,7 @@ export function ConfiguracionPage() {
             <FieldError id="config-negocioTelefono-error" message={getFieldError(saveM.error, "negocioTelefono")} />
           </label>
           <label className="label">
-            Direccion
+            Dirección
             <input
               className="input mt-1"
               aria-describedby="config-negocioDireccion-error"
@@ -117,7 +117,7 @@ export function ConfiguracionPage() {
       </section>
 
       <section className="card p-4">
-        <h3 className="mb-3 text-lg font-semibold">Impresion</h3>
+        <h3 className="mb-3 text-lg font-semibold">Impresión</h3>
         <div className="grid gap-3 md:grid-cols-2">
           <label className="label">
             Encabezado de ticket
@@ -148,7 +148,7 @@ export function ConfiguracionPage() {
                 checked={config.imprimirFacturaAuto}
                 onChange={(e) => setConfig((prev) => ({ ...prev, imprimirFacturaAuto: e.target.checked }))}
               />
-              Imprimir factura automaticamente
+              Imprimir factura automáticamente
             </label>
             <label className="inline-flex items-center gap-2">
               <input
@@ -156,23 +156,25 @@ export function ConfiguracionPage() {
                 checked={config.imprimirCocinaAuto}
                 onChange={(e) => setConfig((prev) => ({ ...prev, imprimirCocinaAuto: e.target.checked }))}
               />
-              Imprimir cocina automaticamente
+              Imprimir cocina automáticamente
             </label>
           </div>
         </div>
       </section>
 
-      <section className="card p-4">
-        <h3 className="mb-3 text-lg font-semibold">Sistema</h3>
-        <div className="grid gap-2 text-sm text-pos-muted">
-          <p>Modo configuracion: Backend (persistente).</p>
-          <p>API base actual: {import.meta.env.VITE_API_BASE || "mismo origen"}</p>
-        </div>
-      </section>
+      {/* Datos técnicos: solo en desarrollo, no le sirven al administrador del restaurante */}
+      {import.meta.env.DEV && (
+        <section className="card p-4">
+          <h3 className="mb-3 text-lg font-semibold">Sistema (solo desarrollo)</h3>
+          <div className="grid gap-2 text-sm text-pos-muted">
+            <p>API base actual: {import.meta.env.VITE_API_BASE || "mismo origen"}</p>
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <button className="btn-primary" onClick={save} disabled={saveM.isPending}>
-          {saveM.isPending ? "Guardando…" : "Guardar configuracion"}
+          {saveM.isPending ? "Guardando…" : "Guardar configuración"}
         </button>
         <button className="btn-ghost" onClick={reset} disabled={saveM.isPending}>
           Restablecer

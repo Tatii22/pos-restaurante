@@ -135,7 +135,7 @@ export function VentasPage() {
       nombre: p.nombre,
       precio: Number(p.precio),
       agotado: p.agotado,
-      categoria: p.categoriaNombre || metaMap.get(p.id)?.categoriaNombre || "Sin categoria",
+      categoria: p.categoriaNombre || metaMap.get(p.id)?.categoriaNombre || "Sin categoría",
       stockInicial: invMap.get(p.id)?.stockInicial,
       stockActual: invMap.get(p.id)?.stockActual,
       stockMinimo: invMap.get(p.id)?.stockMinimo
@@ -145,7 +145,7 @@ export function VentasPage() {
       nombre: p.nombre,
       precio: Number(p.precio),
       agotado: p.agotado,
-      categoria: p.categoriaNombre || metaMap.get(p.id)?.categoriaNombre || "Sin categoria"
+      categoria: p.categoriaNombre || metaMap.get(p.id)?.categoriaNombre || "Sin categoría"
     }));
     return [...menu, ...siempre];
   }, [catalogQ.data, productsQ.data, inventarioQ.data]);
@@ -184,21 +184,21 @@ export function VentasPage() {
 
     if (forDomi) {
       if (!telefonoLimpio) {
-        messages.push("El telefono es obligatorio.");
+        messages.push("El teléfono es obligatorio.");
       } else if (!telefonoValido) {
-        messages.push("El telefono debe tener entre 7 y 15 digitos.");
+        messages.push("El teléfono debe tener entre 7 y 15 dígitos.");
       }
 
       if (!direccionLimpia) {
-        messages.push("La direccion es obligatoria.");
+        messages.push("La dirección es obligatoria.");
       } else if (!direccionValida) {
-        messages.push("La direccion debe tener al menos 5 caracteres.");
+        messages.push("La dirección debe tener al menos 5 caracteres.");
       }
 
       if (!valorDomicilio.trim().length) {
         messages.push("El valor domicilio es obligatorio.");
       } else if (!valorDomicilioValido) {
-        messages.push("El valor domicilio debe ser un numero valido.");
+        messages.push("El valor domicilio debe ser un número válido.");
       }
     }
 

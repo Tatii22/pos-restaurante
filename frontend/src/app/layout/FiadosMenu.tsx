@@ -1,4 +1,5 @@
 import { HandCoins, Wallet, X } from "lucide-react";
+import { usePanelFlotante } from "./usePanelFlotante";
 
 type Props = {
   onClose: () => void;
@@ -8,8 +9,9 @@ type Props = {
 
 /** Menú flotante de fiados de la caja: registrar venta fiada o pagar una deuda. */
 export function FiadosMenu({ onClose, onRegistrarVentaFiada, onPagarDeuda }: Props) {
+  const ref = usePanelFlotante<HTMLDivElement>(onClose);
   return (
-    <div className="fixed right-4 top-20 z-40 w-[300px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
+    <div ref={ref} role="dialog" aria-label="Fiados" className="fixed right-4 top-20 z-40 w-[300px] max-w-[95vw] rounded-2xl border border-pos-border bg-pos-card p-4 shadow-pos">
       <div className="mb-3 flex items-center justify-between">
         <h4 className="font-semibold">Fiados</h4>
         <button aria-label="Cerrar menú de fiados" className="btn-ghost p-1" onClick={onClose}>

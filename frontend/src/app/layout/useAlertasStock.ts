@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { flushSync } from "react-dom";
 import { posApi } from "../../shared/api/posApi";
@@ -122,9 +122,12 @@ export function useAlertasStock({ inventario, role, resolvedRole, turno }: Param
     setShowAlerts(false);
   }, [lowStockAlerts.length, showAlerts]);
 
+  const cerrar = useCallback(() => setShowAlerts(false), []);
+
   return {
     showAlerts,
     setShowAlerts,
+    cerrar,
     setDismissedAlerts,
     restockQtyByAlert,
     setRestockQtyByAlert,

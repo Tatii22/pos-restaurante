@@ -250,7 +250,7 @@ export function GastosPage() {
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-4">
-      <h2 className="text-2xl font-semibold">{esAdmin ? "Gastos Administrativos" : "Gastos de Caja"}</h2>
+      <h2 className="text-2xl font-semibold">{esAdmin ? "Gastos administrativos" : "Gastos de caja"}</h2>
 
       {!esAdmin && !isActivo() && (
         <div className="rounded-xl border border-pos-warning/30 bg-pos-warningSoft p-3 text-sm text-pos-warning">
@@ -293,9 +293,12 @@ export function GastosPage() {
           </label>
 
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="label">
-              Monto en efectivo
+            <div>
+              <label className="label" htmlFor="gasto-monto-efectivo">
+                Monto en efectivo
+              </label>
               <input
+                id="gasto-monto-efectivo"
                 className="input mt-1"
                 value={formatPesoInput(montoEfectivo)}
                 onChange={(e) => handleMontoChange(e.target.value, setMontoEfectivo, setMontoEfectivoError)}
@@ -304,11 +307,14 @@ export function GastosPage() {
                 aria-describedby="gasto-efectivo-error"
               />
               <FieldError id="gasto-efectivo-error" message={montoEfectivoError || getFieldError(registrarError, "montoEfectivo")} />
-            </label>
+            </div>
 
-            <label className="label">
-              Monto por transferencia
+            <div>
+              <label className="label" htmlFor="gasto-monto-transferencia">
+                Monto por transferencia
+              </label>
               <input
+                id="gasto-monto-transferencia"
                 className="input mt-1"
                 value={formatPesoInput(montoTransferencia)}
                 onChange={(e) =>
@@ -322,7 +328,7 @@ export function GastosPage() {
                 id="gasto-transferencia-error"
                 message={montoTransferenciaError || getFieldError(registrarError, "montoTransferencia")}
               />
-            </label>
+            </div>
           </div>
 
           <div className="rounded-xl border border-pos-border bg-pos-bg/60 px-3 py-2 text-sm">
@@ -357,7 +363,7 @@ export function GastosPage() {
               Boolean(montoTransferenciaError)
             }
           >
-            {registrarPending ? "Guardando…" : "Registrar Gasto"}
+            {registrarPending ? "Guardando…" : "Registrar gasto"}
           </button>
         </div>
       </div>

@@ -64,14 +64,14 @@ export function GestionDomicilio({
         disabled={imprimiendoCocina || imprimiendoFactura}
         onClick={onImprimirCocina}
       >
-        {imprimiendoCocina ? "Imprimiendo cocina…" : "Imprimir Cocina"}
+        {imprimiendoCocina ? "Imprimiendo cocina…" : "Imprimir cocina"}
       </button>
       <button
         className="btn-soft"
         disabled={imprimiendoFactura || imprimiendoCocina}
         onClick={onImprimirFactura}
       >
-        {imprimiendoFactura ? "Imprimiendo factura…" : "Imprimir Factura"}
+        {imprimiendoFactura ? "Imprimiendo factura…" : "Imprimir factura"}
       </button>
       {role === "CAJA" && (
         <button className="btn-primary" onClick={onDespachar} disabled={despachando}>
@@ -99,8 +99,8 @@ export function GestionDomicilio({
       <div className="space-y-1 text-sm break-words">
         <p><span className="text-pos-muted">Estado:</span> {venta.estado}</p>
         <p><span className="text-pos-muted">Cliente:</span> {venta.clienteNombre || "-"}</p>
-        <p><span className="text-pos-muted">Direccion:</span> {venta.direccion || "-"}</p>
-        <p><span className="text-pos-muted">Telefono:</span> {venta.telefono || "-"}</p>
+        <p><span className="text-pos-muted">Dirección:</span> {venta.direccion || "-"}</p>
+        <p><span className="text-pos-muted">Teléfono:</span> {venta.telefono || "-"}</p>
         <p><span className="text-pos-muted">Total:</span> {money.format(venta.total)}</p>
       </div>
 
@@ -127,7 +127,7 @@ export function GestionDomicilio({
             </div>
             <FieldError
               id="domicilio-valor-error"
-              message={!valorDomicilioValido ? "Ingresa un valor valido para domicilio." : getFieldError(errorValor, "valorDomicilio")}
+              message={!valorDomicilioValido ? "Ingresa un valor válido para domicilio." : getFieldError(errorValor, "valorDomicilio")}
             />
           </label>
 

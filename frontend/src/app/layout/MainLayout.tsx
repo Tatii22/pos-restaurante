@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Outlet, useNavigate } from "react-router-dom";
 import { useAuthStore } from "../../shared/store/authStore";
@@ -25,6 +25,7 @@ export function MainLayout() {
   const { turno, setTurno, clearTurno } = useTurnoStore();
   const { activarModoFiado } = useFiadoStore();
   const [showFiadosMenu, setShowFiadosMenu] = useState(false);
+  const cerrarFiados = useCallback(() => setShowFiadosMenu(false), []);
 
   const sessionQ = useQuery({
     queryKey: ["auth-me-layout", token],
@@ -112,8 +113,17 @@ export function MainLayout() {
         fiadosEnabled={fiadosEnabled}
         alertasCount={alertas.lowStockAlerts.length}
         menuBadges={{ "/meseros": meserosPendientes.totalVentas }}
-        onToggleAlerts={() => alertas.setShowAlerts((v) => !v)}
-        onToggleFiados={() => setShowFiadosMenu((v) => !v)}
+        // Abrir un panel cierra el otro
+        onToggleAlerts={() => {
+          alertas.setShowAlerts((v) => !v);
+          setShowFiadosMenu(false);
+        }}
+        onToggleFiados={() => {
+          setShowFiadosMenu((v) => !v);
+          alertas.setShowAlerts(false);
+        }}
+        alertasAbiertas={alertas.showAlerts}
+        fiadosAbierto={showFiadosMenu}
         turnosDisabled={needsTurno || verifyingTurno || verifyingMenu}
         blockNavigation={blockCajaNavigation}
         clearAuth={clearAuth}
@@ -123,7 +133,7 @@ export function MainLayout() {
 
       {showFiadosMenu && fiadosEnabled && (
         <FiadosMenu
-          onClose={() => setShowFiadosMenu(false)}
+          onClose={cerrarFiados}
           onRegistrarVentaFiada={() => {
             activarModoFiado();
             setShowFiadosMenu(false);
@@ -146,7 +156,7 @@ export function MainLayout() {
         )}
         {verifyingMenu && !verifyingTurno && (
           <div className="grid min-h-[70vh] place-items-center" role="status">
-            <p className="text-sm text-pos-muted">Verificando menu del dia…</p>
+            <p className="text-sm text-pos-muted">Verificando menú del día…</p>
           </div>
         )}
         {showTurnoModal && <AperturaTurnoGate arranque={arranque} />}

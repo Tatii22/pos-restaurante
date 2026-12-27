@@ -12,7 +12,7 @@ export function useCarrito({ bloqueado, onSinStock }: { bloqueado: boolean; onSi
       const maxStock = typeof product.stockActual === "number" ? product.stockActual : Number.MAX_SAFE_INTEGER;
       const currentQty = existing?.cantidad ?? 0;
       if (maxStock <= 0 || currentQty >= maxStock) {
-        onSinStock(`No hay mas stock para ${product.nombre}`);
+        onSinStock(`No hay más stock para ${product.nombre}`);
         return prev;
       }
       if (!existing) {
