@@ -2,7 +2,7 @@ import { useState } from "react";
 import { EmptyState } from "../../shared/EstadosVista";
 import type { MeseroPendientes } from "../../shared/types";
 import { normalizarTexto } from "../../shared/utils";
-import { BuscadorMesero } from "./BuscadorMesero";
+import { Buscador } from "../../shared/Buscador";
 import { DetalleMesero } from "./DetalleMesero";
 import { FilaMesero } from "./FilaMesero";
 import type { ConfirmacionPendiente } from "./ModalConfirmarEntrega";
@@ -40,7 +40,7 @@ export function TablaMeseros({ meseros, deshabilitado, cargandoTodoDe, onConfirm
         <h2 id="titulo-tabla-meseros" className="shrink-0 text-lg font-semibold text-pos-forest">
           Entregas por mesero
         </h2>
-        <BuscadorMesero valor={busqueda} onCambiar={setBusqueda} className="md:flex-1" />
+        <Buscador etiqueta="Buscar mesero por nombre" placeholder="Buscar por nombre…" valor={busqueda} onCambiar={setBusqueda} className="md:flex-1" />
         {alDia > 0 && (
           // Al buscar no aplica: la búsqueda ya incluye a los que están al día
           <button

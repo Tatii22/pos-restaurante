@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Banknote, Smartphone } from "lucide-react";
 import { ErrorState } from "../../shared/EstadosVista";
 import { money } from "../../shared/utils";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "../../shared/ModalBase";
 
 export type ConfirmacionPendiente = {
   usuarioId: number;

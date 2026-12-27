@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "../../shared/ModalBase";
 
 type Props = {
   nombre: string;

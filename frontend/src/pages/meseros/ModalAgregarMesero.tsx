@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { ErrorState, FieldError } from "../../shared/EstadosVista";
 import { getErrorMessageExcept, getFieldError } from "../../shared/utils";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "../../shared/ModalBase";
 
 type Props = {
   guardando: boolean;

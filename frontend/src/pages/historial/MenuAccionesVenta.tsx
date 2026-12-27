@@ -49,14 +49,14 @@ export function MenuAccionesVenta({ etiqueta, puedeAnular, reimprimiendo, textoR
     accion();
   }
 
-  const item = "flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-pos-bg disabled:opacity-50";
+  const item = "flex w-full items-center min-h-11 gap-2 px-3 text-left text-sm hover:bg-pos-bg disabled:opacity-50";
 
   return (
     <div ref={ref} className="relative inline-block">
       <button
         ref={botonRef}
         type="button"
-        className="btn-ghost inline-flex h-10 w-10 items-center justify-center p-0"
+        className="btn-ghost inline-flex h-11 w-11 items-center justify-center p-0"
         aria-label={`Acciones de ${etiqueta}`}
         aria-haspopup="menu"
         aria-expanded={abierto}
@@ -65,7 +65,7 @@ export function MenuAccionesVenta({ etiqueta, puedeAnular, reimprimiendo, textoR
           if (r) {
             const right = window.innerWidth - r.right;
             // Si no cabe debajo (~160 px), se abre hacia arriba
-            setPosicion(window.innerHeight - r.bottom < 170 ? { right, bottom: window.innerHeight - r.top + 4 } : { right, top: r.bottom + 4 });
+            setPosicion(window.innerHeight - r.bottom < 180 ? { right, bottom: window.innerHeight - r.top + 4 } : { right, top: r.bottom + 4 });
           }
           setAbierto((v) => !v);
         }}
@@ -73,7 +73,7 @@ export function MenuAccionesVenta({ etiqueta, puedeAnular, reimprimiendo, textoR
         <MoreVertical size={18} />
       </button>
       {abierto && (
-        <div role="menu" style={posicion} className="fixed z-30 w-48 overflow-hidden rounded-xl border border-pos-border bg-pos-card py-1 shadow-pos">
+        <div role="menu" style={posicion} className="fixed z-30 w-48 animate-entrar overflow-hidden rounded-xl border border-pos-border bg-pos-card py-1 shadow-pos">
           <button role="menuitem" type="button" className={item} onClick={() => elegir(onDetalle)}>
             <Eye size={18} /> Ver detalle
           </button>

@@ -5,9 +5,9 @@ import { posApi } from "../../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/EstadosVista";
 import type { MeseroTemporal } from "../../shared/types";
 import { normalizarTexto } from "../../shared/utils";
-import { BuscadorMesero } from "./BuscadorMesero";
+import { Buscador } from "../../shared/Buscador";
 import { ModalAgregarMesero } from "./ModalAgregarMesero";
-import { ModalBase } from "./ModalBase";
+import { ModalBase } from "../../shared/ModalBase";
 import { ModalPinMesero } from "./ModalPinMesero";
 import { MESEROS_PENDIENTES_KEY } from "./useMeserosPendientes";
 
@@ -92,7 +92,7 @@ export function GestionMeserosDelDia() {
         <EmptyState icon={Users} message="Aún no agregas meseros. Pon su nombre y el sistema le da un PIN para entrar desde su celular." />
       ) : (
         <>
-          <BuscadorMesero valor={busqueda} onCambiar={setBusqueda} className="mt-4" />
+          <Buscador etiqueta="Buscar mesero por nombre" placeholder="Buscar por nombre…" valor={busqueda} onCambiar={setBusqueda} className="mt-4" />
           {visibles.length === 0 && <EmptyState message={`Ningún mesero se llama “${busqueda.trim()}”.`} />}
           <ul className="mt-2 divide-y divide-pos-border">
             {visibles.map((m) => (
