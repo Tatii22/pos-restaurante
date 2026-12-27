@@ -207,3 +207,12 @@ export function resolverFormaPago(efectivo: number, transferencia: number): "EFE
   if (efectivo > 0 && transferencia === 0) return "EFECTIVO";
   return efectivo >= transferencia ? "EFECTIVO" : "TRANSFERENCIA";
 }
+
+/** Minúsculas y sin tildes ni espacios sobrantes, para comparar textos en búsquedas. */
+export function normalizarTexto(texto: string): string {
+  return texto
+    .trim()
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+}

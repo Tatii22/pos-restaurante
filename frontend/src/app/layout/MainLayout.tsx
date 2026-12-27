@@ -104,7 +104,7 @@ export function MainLayout() {
   const blockCajaNavigation = showTurnoModal || needsMenu || verifyingTurno || verifyingMenu;
 
   return (
-    <div className="min-h-screen overflow-x-hidden">
+    <div className="min-h-screen overflow-x-clip">
       <AppHeader
         username={sessionQ.data?.nombre ?? username}
         resolvedRole={resolvedRole}

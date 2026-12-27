@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, Lock, X } from "lucide-react";
+import { CheckCircle2, UserPlus, Users, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import type { MeseroPendientes, VentaMesero } from "../shared/types";
@@ -98,12 +98,10 @@ export function MeserosPage() {
     <div className="space-y-4 md:space-y-6">
       <header>
         <h1 className="text-2xl font-semibold text-pos-forest">Meseros</h1>
-        <p className="text-sm text-pos-muted">
-          Confirma el efectivo que te entregan y las transferencias que llegaron. Se actualiza cada 30 segundos.
-        </p>
+        <p className="text-sm text-pos-text/80">Confirma el efectivo que te entregan y las transferencias que llegaron.</p>
       </header>
 
-      <div className="inline-flex rounded-xl border border-pos-border bg-pos-card p-1" role="tablist" aria-label="Secciones de meseros">
+      <div className="flex w-full rounded-xl border border-pos-border bg-pos-card p-1 sm:inline-flex sm:w-auto" role="tablist" aria-label="Secciones de meseros">
         {PESTANAS.map((p) => (
           <button
             key={p.id}
@@ -112,14 +110,17 @@ export function MeserosPage() {
             role="tab"
             aria-selected={pestana === p.id}
             aria-controls={`panel-${p.id}`}
-            className={`inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold ${
-              pestana === p.id ? "bg-pos-accentSoft text-pos-forest" : "text-pos-muted hover:bg-pos-bg"
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:flex-none ${
+              pestana === p.id ? "bg-pos-accentSoft text-pos-text" : "text-pos-text/80 hover:bg-pos-bg"
             }`}
-            onClick={() => setPestana(p.id)}
+            onClick={() => {
+              setPestana(p.id);
+              setAviso(null);
+            }}
           >
             {p.etiqueta}
             {p.id === "pendientes" && hayPendientes && (
-              <span className="badge-warning tabular-nums">{pendientesQ.totalVentas}</span>
+              <span className="badge border border-pos-warning bg-pos-warningSoft tabular-nums text-pos-text">{pendientesQ.totalVentas}</span>
             )}
           </button>
         ))}
@@ -128,11 +129,11 @@ export function MeserosPage() {
       {aviso && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest"
+          className="flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft py-1 pl-4 pr-1 text-sm font-semibold text-pos-forest"
         >
-          <CheckCircle2 size={18} aria-hidden="true" />
+          <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
           <span>{aviso}</span>
-          <button aria-label="Cerrar aviso" className="btn-ghost ml-auto p-1" onClick={() => setAviso(null)}>
+          <button aria-label="Cerrar aviso" className="btn ml-auto h-11 w-11 shrink-0 p-0 hover:bg-pos-card/60" onClick={() => setAviso(null)}>
             <X size={18} />
           </button>
         </div>
@@ -146,20 +147,32 @@ export function MeserosPage() {
             <ErrorState error={pendientesQ.error} />
           ) : (
             <>
-              <ResumenTotales meseros={meseros} />
+              {hayPendientes && <ResumenTotales meseros={meseros} />}
               {!!errorTodo && <ErrorState error={errorTodo} />}
               {!hayPendientes && (
                 <section className="card p-4 md:p-6">
-                  <EmptyState
-                    icon={CheckCircle2}
-                    message="Todo confirmado. Ya puedes cerrar el turno."
-                    action={
-                      <Link to="/turnos" className="btn-primary mt-2 inline-flex min-h-[44px] items-center gap-2">
-                        <Lock size={18} />
-                        Cerrar turno
-                      </Link>
-                    }
-                  />
+                  {meseros.length === 0 ? (
+                    <EmptyState
+                      icon={Users}
+                      message="Aún no hay meseros en este turno."
+                      action={
+                        <button type="button" className="btn-soft mt-2 min-h-11" onClick={() => setPestana("dia")}>
+                          <UserPlus size={18} />
+                          Agregar un mesero
+                        </button>
+                      }
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={CheckCircle2}
+                      message="Todo confirmado: los meseros no te deben nada."
+                      action={
+                        <Link to="/turnos" className="btn-soft mt-2 min-h-11">
+                          Ir a cerrar turno
+                        </Link>
+                      }
+                    />
+                  )}
                 </section>
               )}
               {meseros.length > 0 && (

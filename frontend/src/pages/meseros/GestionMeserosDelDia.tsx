@@ -4,6 +4,8 @@ import { KeyRound, UserPlus, UserX, Users } from "lucide-react";
 import { posApi } from "../../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/EstadosVista";
 import type { MeseroTemporal } from "../../shared/types";
+import { normalizarTexto } from "../../shared/utils";
+import { BuscadorMesero } from "./BuscadorMesero";
 import { ModalAgregarMesero } from "./ModalAgregarMesero";
 import { ModalBase } from "./ModalBase";
 import { ModalPinMesero } from "./ModalPinMesero";
@@ -14,6 +16,7 @@ export const MESEROS_TEMPORALES_KEY = ["meseros-temporales"] as const;
 /** Meseros temporales del turno: la caja los agrega, les da un PIN nuevo o los desactiva. */
 export function GestionMeserosDelDia() {
   const qc = useQueryClient();
+  const [busqueda, setBusqueda] = useState("");
   const [agregando, setAgregando] = useState(false);
   const [pinVisible, setPinVisible] = useState<{ nombre: string; pin: string } | null>(null);
   const [porDesactivar, setPorDesactivar] = useState<MeseroTemporal | null>(null);
@@ -55,7 +58,9 @@ export function GestionMeserosDelDia() {
     }
   });
 
-  const meseros = temporalesQ.data ?? [];
+  // Los desactivados, al final
+  const meseros = [...(temporalesQ.data ?? [])].sort((a, b) => Number(b.activo) - Number(a.activo));
+  const visibles = meseros.filter((m) => normalizarTexto(m.nombre).includes(normalizarTexto(busqueda)));
   const ocupado = pinM.isPending || desactivarM.isPending;
 
   return (
@@ -63,17 +68,17 @@ export function GestionMeserosDelDia() {
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 id="titulo-meseros-dia" className="text-lg font-semibold text-pos-forest">Meseros del día</h2>
-          <p className="text-sm text-pos-muted">Entran con su nombre y un PIN. Se desactivan al cerrar el turno.</p>
+          <p className="text-sm text-pos-text/80">Entran con su nombre y un PIN. Se desactivan al cerrar el turno.</p>
         </div>
         <button
-          className="btn-soft inline-flex min-h-[44px] items-center gap-2"
+          className="btn-primary min-h-11 w-full sm:w-auto"
           onClick={() => {
             crearM.reset();
             setAgregando(true);
           }}
         >
           <UserPlus size={18} />
-          Agregar mesero del día
+          Agregar mesero
         </button>
       </header>
 
@@ -84,51 +89,55 @@ export function GestionMeserosDelDia() {
       ) : temporalesQ.isError && meseros.length === 0 ? (
         <ErrorState className="mt-4" error={temporalesQ.error} />
       ) : meseros.length === 0 ? (
-        <EmptyState icon={Users} message="Aún no agregas meseros del día." />
+        <EmptyState icon={Users} message="Aún no agregas meseros. Pon su nombre y el sistema le da un PIN para entrar desde su celular." />
       ) : (
-        <ul className="mt-4 divide-y divide-pos-border">
-          {meseros.map((m) => (
-            <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-              <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <span className="font-semibold">{m.nombre}</span>
-                {m.activo ? (
-                  <span className="badge-success">Activo</span>
-                ) : (
-                  <span className="badge-neutral">Desactivado</span>
-                )}
-                {m.bloqueado && <span className="badge-danger">Bloqueado por PIN</span>}
-                {m.ventasPendientes > 0 && (
-                  <span className="badge-warning">
-                    {m.ventasPendientes} por confirmar
-                  </span>
-                )}
-              </div>
-              {m.activo && (
-                <div className="flex gap-2">
-                  <button
-                    className="btn-soft inline-flex min-h-[44px] items-center gap-1"
-                    onClick={() => pinM.mutate(m)}
-                    disabled={ocupado}
-                  >
-                    <KeyRound size={18} />
-                    {pinM.isPending && pinM.variables?.id === m.id ? "Generando…" : "Nuevo PIN"}
-                  </button>
-                  <button
-                    className="btn-ghost inline-flex min-h-[44px] items-center gap-1 text-pos-danger"
-                    onClick={() => {
-                      desactivarM.reset();
-                      setPorDesactivar(m);
-                    }}
-                    disabled={ocupado}
-                  >
-                    <UserX size={18} />
-                    Desactivar
-                  </button>
+        <>
+          <BuscadorMesero valor={busqueda} onCambiar={setBusqueda} className="mt-4" />
+          {visibles.length === 0 && <EmptyState message={`Ningún mesero se llama “${busqueda.trim()}”.`} />}
+          <ul className="mt-2 divide-y divide-pos-border">
+            {visibles.map((m) => (
+              <li key={m.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
+                  <span className={`min-w-0 truncate font-semibold ${m.activo ? "" : "text-pos-text/80"}`}>{m.nombre}</span>
+                  {m.activo ? (
+                    <span className="badge-success">Activo</span>
+                  ) : (
+                    <span className="badge bg-pos-bg text-pos-text/80">Desactivado</span>
+                  )}
+                  {m.bloqueado && <span className="badge-danger">Bloqueado por PIN</span>}
+                  {m.ventasPendientes > 0 && (
+                    <span className="badge-warning">
+                      {m.ventasPendientes} por confirmar
+                    </span>
+                  )}
                 </div>
-              )}
-            </li>
-          ))}
-        </ul>
+                {m.activo && (
+                  <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
+                    <button
+                      className="btn-soft min-h-11 whitespace-nowrap px-3"
+                      onClick={() => pinM.mutate(m)}
+                      disabled={ocupado}
+                    >
+                      <KeyRound size={18} />
+                      {pinM.isPending && pinM.variables?.id === m.id ? "Generando…" : "Nuevo PIN"}
+                    </button>
+                    <button
+                      className="btn-ghost min-h-11 whitespace-nowrap px-3 text-pos-danger"
+                      onClick={() => {
+                        desactivarM.reset();
+                        setPorDesactivar(m);
+                      }}
+                      disabled={ocupado}
+                    >
+                      <UserX size={18} />
+                      Desactivar
+                    </button>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
       {agregando && (
@@ -150,7 +159,7 @@ export function GestionMeserosDelDia() {
           idTitulo="titulo-desactivar-mesero"
           onClose={desactivarM.isPending ? undefined : () => setPorDesactivar(null)}
         >
-          <p className="mt-3 text-sm text-pos-muted">
+          <p className="mt-3 text-sm text-pos-text/80">
             Ya no podrá entrar ni vender. Si tiene ventas por confirmar, siguen en esta página para que las confirmes.
           </p>
           {desactivarM.isError && <ErrorState className="mt-3" error={desactivarM.error} />}

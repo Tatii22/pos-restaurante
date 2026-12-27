@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery } from "@tanstack/react-query";
 import { posApi } from "../../shared/api/posApi";
 import { EmptyState, ErrorState, LoadingState } from "../../shared/EstadosVista";
 import { money, numeroPedido } from "../../shared/utils";
 import type { FiltroPagoMesero, MeseroPendientes, VentaMesero } from "../../shared/types";
 import type { ConfirmacionPendiente } from "./ModalConfirmarEntrega";
-import { horaVenta, sumarVentas } from "./pagoMesero";
+import { horaVenta, sumarVentas, tipoPago } from "./pagoMesero";
 
 export const DETALLE_MESERO_KEY = "meseros-pendientes-detalle";
 const TAMANO_PAGINA = 20;
@@ -23,19 +23,15 @@ type Props = {
   onConfirmar: (c: ConfirmacionPendiente) => void;
 };
 
-/** Efectivo y transferencia de una venta en una línea: completo en escritorio, la transferencia en móvil. */
-function Desglose({ venta }: { venta: VentaMesero }) {
-  const efectivo = Number(venta.pagoEfectivo);
-  const transferencia = Number(venta.pagoTransferencia);
+/** Cómo pagó el cliente; en las mixtas, cuánto fue de cada forma. */
+function FormaPagoVenta({ venta }: { venta: VentaMesero }) {
+  const tipo = tipoPago(venta);
+  if (tipo === "Efectivo") return <span className="text-pos-text/80">Efectivo</span>;
+  if (tipo === "Transferencia") return <span className="font-semibold text-pos-info">Transferencia</span>;
   return (
-    <span className="min-w-0 truncate text-xs tabular-nums">
-      {efectivo > 0 && (
-        <span className={`text-pos-muted ${transferencia > 0 ? "hidden sm:inline" : ""}`}>
-          Ef. {money.format(efectivo)}
-        </span>
-      )}
-      {efectivo > 0 && transferencia > 0 && <span className="hidden text-pos-muted sm:inline"> · </span>}
-      {transferencia > 0 && <span className="font-semibold text-pos-info">Tr. {money.format(transferencia)}</span>}
+    <span className="tabular-nums">
+      <span className="whitespace-nowrap text-pos-text/80">Efectivo {money.format(Number(venta.pagoEfectivo))} +</span>{" "}
+      <span className="whitespace-nowrap font-semibold text-pos-info">Transferencia {money.format(Number(venta.pagoTransferencia))}</span>
     </span>
   );
 }
@@ -55,9 +51,12 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
     initialPageParam: 0,
     getNextPageParam: (ultima) => (ultima.hasNext ? ultima.page + 1 : undefined),
     refetchInterval: 30_000,
+    // Al cambiar de filtro se deja la lista anterior hasta que llegue la nueva: no parpadea
+    placeholderData: keepPreviousData,
     retry: false
   });
 
+  const bloqueado = deshabilitado || detalleQ.isPlaceholderData;
   const paginas = detalleQ.data?.pages ?? [];
   const primera = paginas[0];
   const ultima = paginas[paginas.length - 1];
@@ -115,17 +114,17 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
   };
 
   return (
-    <div id={id} className="border-t border-pos-border bg-pos-bg/60 px-3 py-3 md:px-4">
+    <div id={id} className="animate-entrar border-t border-pos-border bg-pos-bg p-3 md:p-4">
       <div className="flex flex-wrap gap-2" role="group" aria-label={`Filtrar ventas de ${mesero.nombre} por forma de pago`}>
         {FILTROS.map((f) => (
           <button
             key={f.tipo}
             type="button"
             aria-pressed={tipo === f.tipo}
-            className={`min-h-[36px] whitespace-nowrap rounded-full border px-3 text-sm font-semibold ${
+            className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
               tipo === f.tipo
-                ? "border-pos-accent bg-pos-accentSoft text-pos-forest"
-                : "border-pos-border bg-pos-card text-pos-muted hover:text-pos-text"
+                ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
+                : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
             }`}
             onClick={() => cambiarFiltro(f.tipo)}
           >
@@ -143,49 +142,58 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
         <EmptyState message="No hay ventas pendientes con este filtro." />
       ) : (
         <>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm font-semibold">
+          {/* Fija bajo el encabezado: confirmar queda a mano aunque la lista sea larga */}
+          <div className="sticky top-[var(--header-h,4rem)] z-10 -mx-3 mt-1 flex flex-col bg-pos-bg px-3 py-2 md:-mx-4 md:px-4 sm:flex-row sm:gap-2 sm:items-center sm:justify-between">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
               <input
                 type="checkbox"
-                className="h-5 w-5 accent-pos-accent"
+                className="h-5 w-5 accent-pos-forest"
                 checked={todasVisiblesMarcadas}
                 onChange={(e) => setSeleccion(e.target.checked ? new Set(ventas.map((v) => v.id)) : new Set())}
-                disabled={deshabilitado}
+                disabled={bloqueado}
               />
-              Seleccionar todas las visibles
+              {restantes > 0 ? `Seleccionar las ${ventas.length} que se ven` : "Seleccionar todas"}
             </label>
             <button
               type="button"
-              className="btn-primary min-h-[44px] whitespace-nowrap px-4 text-sm"
+              className="btn-primary min-h-11 whitespace-nowrap px-4"
               onClick={confirmarSeleccionadas}
-              disabled={deshabilitado || seleccionadas.length === 0}
+              disabled={bloqueado || seleccionadas.length === 0}
             >
-              Confirmar seleccionadas
-              {seleccionadas.length > 0 && (
+              {seleccionadas.length === 0 ? (
+                "Selecciona las que confirmas"
+              ) : (
                 <span className="tabular-nums">
-                  {" "}
-                  ({seleccionadas.length} · {money.format(montos.efectivo + montos.transferencia)})
+                  Confirmar {seleccionadas.length} · {money.format(montos.efectivo + montos.transferencia)}
                 </span>
               )}
             </button>
           </div>
 
-          <ul className="mt-2 divide-y divide-pos-border rounded-xl border border-pos-border bg-pos-card">
+          <ul
+            className={`mt-2 divide-y divide-pos-border overflow-hidden rounded-xl border border-pos-border bg-pos-card transition-opacity ${
+              detalleQ.isPlaceholderData ? "opacity-60" : ""
+            }`}
+          >
             {ventas.map((venta) => (
               <li key={venta.id}>
-                <label className="flex h-9 cursor-pointer items-center gap-2 px-2 text-sm hover:bg-pos-bg sm:gap-3 sm:px-3">
+                <label className="flex min-h-12 cursor-pointer items-center gap-3 px-3 py-2 text-sm transition hover:bg-pos-bg has-[:checked]:bg-pos-accentSoft/50">
                   <input
                     type="checkbox"
-                    className="h-4 w-4 shrink-0 accent-pos-accent"
+                    className="h-5 w-5 shrink-0 accent-pos-forest"
                     checked={seleccion.has(venta.id)}
                     onChange={() => toggle(venta.id)}
-                    disabled={deshabilitado}
+                    disabled={bloqueado}
                     aria-label={`Pedido #${numeroPedido(venta)} de ${money.format(venta.total)}`}
                   />
-                  <span className="w-14 shrink-0 font-semibold tabular-nums">#{numeroPedido(venta)}</span>
-                  <span className="w-[4.5rem] shrink-0 whitespace-nowrap text-xs text-pos-muted">{horaVenta(venta.fecha)}</span>
-                  <span className="flex min-w-0 flex-1">
-                    <Desglose venta={venta} />
+                  <span className="min-w-0 flex-1 sm:flex sm:items-center sm:gap-4">
+                    <span className="block shrink-0 sm:w-32">
+                      <span className="font-semibold tabular-nums">#{numeroPedido(venta)}</span>
+                      <span className="ml-2 whitespace-nowrap text-xs text-pos-text/80">{horaVenta(venta.fecha)}</span>
+                    </span>
+                    <span className="block text-xs">
+                      <FormaPagoVenta venta={venta} />
+                    </span>
                   </span>
                   <span className="shrink-0 font-semibold tabular-nums">{money.format(venta.total)}</span>
                 </label>
@@ -196,7 +204,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, onConfirmar }: Props)
           {restantes > 0 && (
             <button
               type="button"
-              className="btn-ghost mt-2 min-h-[44px] w-full text-sm"
+              className="btn-ghost mt-2 min-h-11 w-full text-sm"
               onClick={() => detalleQ.fetchNextPage()}
               disabled={detalleQ.isFetchingNextPage}
             >

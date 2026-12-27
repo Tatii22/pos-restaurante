@@ -30,7 +30,7 @@ export function ModalAgregarMesero({ guardando, error, onCancelar, onAgregar }: 
         </label>
         <input
           id="mesero-nombre"
-          className="input"
+          className="input min-h-11"
           value={nombre}
           maxLength={60}
           placeholder="Ej: Juan"
@@ -39,7 +39,7 @@ export function ModalAgregarMesero({ guardando, error, onCancelar, onAgregar }: 
           onChange={(e) => setNombre(e.target.value)}
         />
         <FieldError id="mesero-nombre-error" message={errorNombre} />
-        <p className="text-xs text-pos-muted">Se genera un PIN de 4 dígitos para que entre desde su celular.</p>
+        <p className="text-xs text-pos-text/80">Se genera un PIN de 4 dígitos para que entre desde su celular.</p>
         {!!error && !errorNombre && <ErrorState message={errorGeneral} />}
         <div className="mt-3 grid grid-cols-2 gap-2">
           <button type="button" className="btn-ghost min-h-[44px]" onClick={onCancelar} disabled={guardando}>

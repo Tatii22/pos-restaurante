@@ -1,4 +1,5 @@
 import { CakeSlice, CirclePlus, Coffee, CupSoda, LayoutGrid, Soup, Utensils, type LucideIcon } from "lucide-react";
+import { normalizarTexto } from "../../shared/utils";
 
 export type EstiloCategoria = {
   icono: LucideIcon;
@@ -36,10 +37,7 @@ const SIN_TIPO: EstiloCategoria = { ...OTRA, icono: LayoutGrid, orden: 6 };
 
 /** Ícono, color y orden de una categoría según su nombre. */
 export function estiloCategoria(nombre: string): EstiloCategoria {
-  const clave = nombre
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "");
+  const clave = normalizarTexto(nombre);
   return TIPOS.find(([patron]) => patron.test(clave))?.[1] ?? SIN_TIPO;
 }
 

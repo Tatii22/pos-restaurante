@@ -1,10 +1,10 @@
-import { ChevronDown } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { money } from "../../shared/utils";
 import type { MeseroPendientes } from "../../shared/types";
 import { totalPendiente } from "./pagoMesero";
 
-/** Columnas compartidas por el encabezado de la tabla y las filas (desde md). */
-export const COLUMNAS_MESEROS = "md:grid md:grid-cols-[1.5rem_minmax(0,1fr)_5rem_7.5rem_8.5rem] md:items-center md:gap-3";
+/** Mismo ancho para "Confirmar todo" y "Al día": en escritorio forman una sola columna. */
+const ANCHO_ACCION = "lg:w-32";
 
 type Props = {
   mesero: MeseroPendientes;
@@ -16,86 +16,89 @@ type Props = {
   deshabilitado: boolean;
 };
 
-function Nombre({ mesero }: { mesero: MeseroPendientes }) {
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <span className="truncate font-semibold text-pos-text">{mesero.nombre}</span>
-      {mesero.temporal && <span className="badge-neutral shrink-0">temporal</span>}
-      {!mesero.activo && <span className="sr-only">(desactivado)</span>}
-    </span>
-  );
-}
-
-/**
- * Una fila por mesero, siempre de la misma altura. En escritorio es una fila de tabla;
- * en móvil, nombre/cantidad/total arriba y el desglose en una segunda línea pequeña.
- */
+/** Un mesero con lo que debe entregar. En el celular se apila; desde lg es una sola línea. */
 export function FilaMesero({ mesero, abierto, idDetalle, onToggle, onConfirmarTodo, cargandoTodo, deshabilitado }: Props) {
   const efectivo = Number(mesero.totalEfectivo);
   const transferencia = Number(mesero.totalTransferencia);
   const alDia = mesero.cantidadVentas === 0;
-  const ventas = mesero.cantidadVentas === 1 ? "1 venta" : `${mesero.cantidadVentas} ventas`;
+
+  const etiquetas = (
+    <>
+      {mesero.temporal && <span className="badge shrink-0 bg-pos-bg text-pos-text/80">Del día</span>}
+      {!mesero.activo && <span className="badge shrink-0 bg-pos-bg text-pos-text/80">Desactivado</span>}
+    </>
+  );
+
+  if (alDia) {
+    return (
+      <div className="flex min-h-14 items-center gap-2 px-4 py-2 lg:min-h-[76px]">
+        <span className="min-w-0 truncate font-semibold">{mesero.nombre}</span>
+        {etiquetas}
+        <span className={`badge-success ml-auto shrink-0 justify-center lg:min-h-11 lg:rounded-xl lg:text-sm ${ANCHO_ACCION}`}>
+          <Check size={14} aria-hidden="true" />
+          Al día
+        </span>
+      </div>
+    );
+  }
 
   return (
-    <div className={`relative flex items-center ${abierto ? "bg-pos-accentSoft/40" : ""}`}>
-      <button
-        type="button"
-        className="h-[84px] min-w-0 flex-1 px-3 text-left hover:bg-pos-bg focus-visible:bg-pos-bg md:h-14 md:pr-2"
-        aria-expanded={abierto}
-        aria-controls={idDetalle}
-        onClick={onToggle}
-        disabled={alDia}
-      >
-        {/* Escritorio */}
-        <span className={`hidden ${COLUMNAS_MESEROS}`}>
-          <ChevronDown
-            size={18}
-            aria-hidden="true"
-            className={`text-pos-muted transition-transform ${abierto ? "rotate-180" : ""} ${alDia ? "invisible" : ""}`}
-          />
-          <Nombre mesero={mesero} />
-          <span className="text-right tabular-nums">{mesero.cantidadVentas}</span>
-          <span className="text-right tabular-nums">{money.format(efectivo)}</span>
-          <span className={`text-right tabular-nums ${transferencia > 0 ? "font-semibold text-pos-info" : ""}`}>
-            {money.format(transferencia)}
-          </span>
-        </span>
-
-        {/* Móvil */}
-        <span className="flex h-full flex-col justify-start gap-1 pt-3 md:hidden">
-          <span className="flex items-center gap-2">
-            <ChevronDown
-              size={18}
-              aria-hidden="true"
-              className={`shrink-0 text-pos-muted transition-transform ${abierto ? "rotate-180" : ""} ${alDia ? "invisible" : ""}`}
-            />
-            <Nombre mesero={mesero} />
-            <span className="ml-auto shrink-0 whitespace-nowrap text-sm tabular-nums">
-              <span className="text-pos-muted">{ventas} · </span>
-              <span className="font-semibold">{money.format(totalPendiente(mesero))}</span>
-            </span>
-          </span>
-          <span className="truncate pl-[26px] pr-[136px] text-xs tabular-nums text-pos-muted">
-            Ef. {money.format(efectivo)}
-            {" · "}
-            <span className={transferencia > 0 ? "font-semibold text-pos-info" : ""}>Tr. {money.format(transferencia)}</span>
-          </span>
-        </span>
-      </button>
-
-      <div className="absolute bottom-2 right-3 md:static md:w-[9.5rem] md:pr-3 md:text-right">
-        {!alDia && (
-          <button
-            type="button"
-            className="btn-soft min-h-[44px] whitespace-nowrap px-3 text-sm md:min-h-[36px]"
-            onClick={onConfirmarTodo}
-            disabled={deshabilitado}
-            aria-label={`Confirmar todo de ${mesero.nombre}`}
-          >
-            {cargandoTodo ? "Cargando…" : "Confirmar todo"}
-          </button>
-        )}
+    <div className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:gap-6">
+      <div className="flex min-w-0 items-start justify-between gap-3 lg:flex-1">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2">
+            <span className="truncate font-semibold">{mesero.nombre}</span>
+            {etiquetas}
+          </p>
+          <p className="text-sm tabular-nums text-pos-text/80">
+            {mesero.cantidadVentas === 1 ? "1 venta" : `${mesero.cantidadVentas} ventas`} por confirmar
+          </p>
+        </div>
+        <p className="shrink-0 text-lg font-bold tabular-nums text-pos-forest lg:hidden">{money.format(totalPendiente(mesero))}</p>
       </div>
+
+      <dl className="grid grid-cols-2 gap-2 text-sm lg:w-[260px] lg:shrink-0 lg:text-right">
+        <Monto etiqueta="Efectivo" valor={efectivo} />
+        <Monto etiqueta="Transferencia" valor={transferencia} info />
+      </dl>
+
+      <p className="hidden w-28 shrink-0 text-right text-lg font-bold tabular-nums text-pos-forest lg:block">
+        {money.format(totalPendiente(mesero))}
+      </p>
+
+      <div className="grid grid-cols-2 gap-2 lg:flex lg:shrink-0">
+        <button
+          type="button"
+          className="btn-ghost min-h-11 whitespace-nowrap px-3"
+          aria-expanded={abierto}
+          aria-controls={idDetalle}
+          aria-label={`${abierto ? "Ocultar" : "Ver"} ventas de ${mesero.nombre}`}
+          onClick={onToggle}
+        >
+          {abierto ? "Ocultar" : "Ver ventas"}
+          <ChevronDown size={18} aria-hidden="true" className={`transition-transform ${abierto ? "rotate-180" : ""}`} />
+        </button>
+        <button
+          type="button"
+          className={`btn-soft min-h-11 whitespace-nowrap px-3 ${ANCHO_ACCION}`}
+          onClick={onConfirmarTodo}
+          disabled={deshabilitado}
+          aria-label={`Confirmar todo de ${mesero.nombre}`}
+        >
+          {cargandoTodo ? "Cargando…" : "Confirmar todo"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Monto({ etiqueta, valor, info = false }: { etiqueta: string; valor: number; info?: boolean }) {
+  return (
+    <div className="rounded-lg bg-pos-bg px-3 py-2 lg:bg-transparent lg:p-0">
+      <dt className="text-xs text-pos-text/80">{etiqueta}</dt>
+      <dd className={`font-semibold tabular-nums ${valor === 0 ? "font-normal text-pos-text/80" : info ? "text-pos-info" : ""}`}>
+        {money.format(valor)}
+      </dd>
     </div>
   );
 }

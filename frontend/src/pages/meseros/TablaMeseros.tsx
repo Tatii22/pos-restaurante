@@ -1,7 +1,10 @@
 import { useState } from "react";
+import { EmptyState } from "../../shared/EstadosVista";
 import type { MeseroPendientes } from "../../shared/types";
+import { normalizarTexto } from "../../shared/utils";
+import { BuscadorMesero } from "./BuscadorMesero";
 import { DetalleMesero } from "./DetalleMesero";
-import { COLUMNAS_MESEROS, FilaMesero } from "./FilaMesero";
+import { FilaMesero } from "./FilaMesero";
 import type { ConfirmacionPendiente } from "./ModalConfirmarEntrega";
 import { totalPendiente } from "./pagoMesero";
 
@@ -16,76 +19,76 @@ type Props = {
 
 /**
  * Una fila por mesero, ordenadas por total pendiente (mayor primero). Los meseros al día
- * se ocultan salvo que se active el toggle. Al tocar una fila se despliega su detalle
+ * se ocultan salvo que se active el interruptor. "Ver ventas" despliega su detalle
  * (solo uno abierto a la vez); el refresco de 30 s no lo cierra.
  */
 export function TablaMeseros({ meseros, deshabilitado, cargandoTodoDe, onConfirmarTodo, onConfirmar }: Props) {
   const [abierto, setAbierto] = useState<number | null>(null);
   const [mostrarAlDia, setMostrarAlDia] = useState(false);
+  const [busqueda, setBusqueda] = useState("");
+  const buscado = normalizarTexto(busqueda);
 
   const alDia = meseros.filter((m) => m.cantidadVentas === 0).length;
   const visibles = meseros
-    .filter((m) => mostrarAlDia || m.cantidadVentas > 0)
+    // Al buscar se incluyen los que están al día: así se ve que ese mesero no debe nada
+    .filter((m) => (buscado ? normalizarTexto(m.nombre).includes(buscado) : mostrarAlDia || m.cantidadVentas > 0))
     .sort((a, b) => totalPendiente(b) - totalPendiente(a) || a.nombre.localeCompare(b.nombre, "es"));
 
   return (
-    <section className="card overflow-hidden p-0" aria-labelledby="titulo-tabla-meseros">
-      <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
-        <h2 id="titulo-tabla-meseros" className="text-lg font-semibold text-pos-forest">
-          Por mesero
+    <section className="card overflow-clip p-0" aria-labelledby="titulo-tabla-meseros">
+      <header className="flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:gap-4">
+        <h2 id="titulo-tabla-meseros" className="shrink-0 text-lg font-semibold text-pos-forest">
+          Entregas por mesero
         </h2>
+        <BuscadorMesero valor={busqueda} onCambiar={setBusqueda} className="md:flex-1" />
         {alDia > 0 && (
-          <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm text-pos-muted">
-            <input
-              type="checkbox"
-              className="h-5 w-5 accent-pos-accent"
-              checked={mostrarAlDia}
-              onChange={(e) => setMostrarAlDia(e.target.checked)}
-            />
-            Mostrar meseros al día ({alDia})
-          </label>
+          // Al buscar no aplica: la búsqueda ya incluye a los que están al día
+          <button
+            type="button"
+            role="switch"
+            aria-checked={mostrarAlDia}
+            className="group flex min-h-11 shrink-0 items-center justify-between gap-3 rounded-xl px-1 text-sm text-pos-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest disabled:cursor-not-allowed disabled:opacity-50"
+            onClick={() => setMostrarAlDia((v) => !v)}
+            disabled={!!buscado}
+          >
+            Mostrar los que están al día ({alDia})
+            <span
+              aria-hidden="true"
+              className="flex h-6 w-11 shrink-0 items-center rounded-full bg-pos-text/50 p-0.5 transition-colors group-aria-checked:bg-pos-forest"
+            >
+              <span className="h-5 w-5 rounded-full bg-white shadow-sm transition-transform group-aria-checked:translate-x-5" />
+            </span>
+          </button>
         )}
       </header>
 
-      {visibles.length > 0 && (
-        <>
-          <div
-            className={`hidden border-t border-pos-border px-3 py-2 text-xs uppercase tracking-wide text-pos-muted md:flex md:items-center`}
-            aria-hidden="true"
-          >
-            <span className={`flex-1 pr-2 ${COLUMNAS_MESEROS}`}>
-              <span />
-              <span>Mesero</span>
-              <span className="text-right">Ventas</span>
-              <span className="text-right">Efectivo</span>
-              <span className="text-right">Transferencia</span>
-            </span>
-            <span className="w-[9.5rem]" />
-          </div>
+      {buscado && visibles.length === 0 && (
+        <EmptyState message={`Ningún mesero se llama “${busqueda.trim()}”.`} className="border-t border-pos-border" />
+      )}
 
-          <ul className="divide-y divide-pos-border border-t border-pos-border">
-            {visibles.map((m) => {
-              const estaAbierto = abierto === m.usuarioId && m.cantidadVentas > 0;
-              const idDetalle = `detalle-mesero-${m.usuarioId}`;
-              return (
-                <li key={m.usuarioId}>
-                  <FilaMesero
-                    mesero={m}
-                    abierto={estaAbierto}
-                    idDetalle={idDetalle}
-                    onToggle={() => setAbierto(estaAbierto ? null : m.usuarioId)}
-                    onConfirmarTodo={() => onConfirmarTodo(m)}
-                    cargandoTodo={cargandoTodoDe === m.usuarioId}
-                    deshabilitado={deshabilitado}
-                  />
-                  {estaAbierto && (
-                    <DetalleMesero id={idDetalle} mesero={m} deshabilitado={deshabilitado} onConfirmar={onConfirmar} />
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </>
+      {visibles.length > 0 && (
+        <ul className="divide-y divide-pos-border border-t border-pos-border">
+          {visibles.map((m) => {
+            const estaAbierto = abierto === m.usuarioId && m.cantidadVentas > 0;
+            const idDetalle = `detalle-mesero-${m.usuarioId}`;
+            return (
+              <li key={m.usuarioId}>
+                <FilaMesero
+                  mesero={m}
+                  abierto={estaAbierto}
+                  idDetalle={idDetalle}
+                  onToggle={() => setAbierto(estaAbierto ? null : m.usuarioId)}
+                  onConfirmarTodo={() => onConfirmarTodo(m)}
+                  cargandoTodo={cargandoTodoDe === m.usuarioId}
+                  deshabilitado={deshabilitado}
+                />
+                {estaAbierto && (
+                  <DetalleMesero id={idDetalle} mesero={m} deshabilitado={deshabilitado} onConfirmar={onConfirmar} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
       )}
     </section>
   );

@@ -21,7 +21,7 @@ export function ModalBase({ titulo, idTitulo, children, onClose }: Props) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex animate-aparecer items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={idTitulo}
@@ -29,7 +29,7 @@ export function ModalBase({ titulo, idTitulo, children, onClose }: Props) {
         if (onClose && e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="card max-h-[90vh] w-full max-w-md overflow-y-auto p-6">
+      <div className="card max-h-[calc(100dvh-2rem)] w-full max-w-md animate-entrar overflow-y-auto p-5 sm:p-6">
         <h2 id={idTitulo} className="text-lg font-semibold text-pos-forest">
           {titulo}
         </h2>
