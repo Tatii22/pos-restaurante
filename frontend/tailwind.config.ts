@@ -47,7 +47,12 @@ export default {
         salir: { to: { opacity: "0", transform: "translateY(-8px)" } },
         subir: { from: { transform: "translateY(100%)" } },
         bajar: { to: { transform: "translateY(100%)" } },
-        resaltar: { from: { transform: "scale(1.35)" } }
+        resaltar: { from: { transform: "scale(1.35)" } },
+        // Despedida al cerrar turno
+        brotar: { from: { opacity: "0", transform: "scale(0.4)" }, "70%": { opacity: "1", transform: "scale(1.08)" } },
+        onda: { from: { opacity: "1", transform: "scale(0.8)" }, to: { opacity: "0", transform: "scale(2)" } },
+        trazar: { from: { strokeDashoffset: "1" }, to: { strokeDashoffset: "0" } },
+        agotar: { to: { transform: "scaleX(0)" } }
       },
       animation: {
         aparecer: "aparecer var(--dur-fast) var(--ease-standard) backwards",
@@ -56,7 +61,11 @@ export default {
         salir: "salir var(--dur-base) var(--ease-exit) forwards",
         subir: "subir var(--dur-base) var(--ease-standard) backwards",
         bajar: "bajar var(--dur-base) var(--ease-exit) forwards",
-        resaltar: "resaltar var(--dur-base) var(--ease-standard)"
+        resaltar: "resaltar var(--dur-base) var(--ease-standard)",
+        brotar: "brotar 500ms var(--ease-standard) backwards",
+        onda: "onda 1200ms var(--ease-standard) both",
+        trazar: "trazar 350ms var(--ease-standard) 350ms both",
+        agotar: "agotar 8s linear forwards"
       }
     }
   },

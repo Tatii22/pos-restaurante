@@ -12,6 +12,7 @@ import { AppHeader } from "./AppHeader";
 import { FiadosMenu } from "./FiadosMenu";
 import { MenuDelDiaSetup } from "./MenuDelDiaSetup";
 import { ModalPagarDeuda } from "./ModalPagarDeuda";
+import { DespedidaTurno } from "../../pages/turnos/DespedidaTurno";
 import { useMeserosPendientes } from "../../pages/meseros/useMeserosPendientes";
 import { items } from "./navItems";
 import { useAlertasStock } from "./useAlertasStock";
@@ -22,7 +23,7 @@ export function MainLayout() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { token, role, username, setAuth, clearAuth } = useAuthStore();
-  const { turno, setTurno, clearTurno } = useTurnoStore();
+  const { turno, setTurno, clearTurno, turnoCerrado, setTurnoCerrado } = useTurnoStore();
   const { activarModoFiado } = useFiadoStore();
   const [showFiadosMenu, setShowFiadosMenu] = useState(false);
   const cerrarFiados = useCallback(() => setShowFiadosMenu(false), []);
@@ -101,7 +102,16 @@ export function MainLayout() {
   const needsMenu = hasCajaTurnoActivo && (arranque.menuSetupLocked || (menuChecked && !menuHasItems));
   const verifyingTurno = resolvedRole === "CAJA" && !turnoActivoQ.isSuccess;
   const verifyingMenu = hasCajaTurnoActivo && !arranque.menuSetupLocked && !menuChecked;
-  const blockCajaNavigation = showTurnoModal || needsMenu || verifyingTurno || verifyingMenu;
+  const blockCajaNavigation = !!turnoCerrado || showTurnoModal || needsMenu || verifyingTurno || verifyingMenu;
+
+  function salirTrasCierre() {
+    // Sin esto, el próximo ingreso arrancaría con el turno cerrado en caché
+    queryClient.removeQueries({ queryKey: ["turno-activo-layout"] });
+    clearTurno();
+    clearAuth();
+    setTurnoCerrado(null);
+    navigate("/login", { replace: true });
+  }
 
   return (
     <div className="min-h-screen overflow-x-clip">
@@ -160,7 +170,8 @@ export function MainLayout() {
             <p className="text-sm text-pos-muted">Verificando menú del día…</p>
           </div>
         )}
-        {showTurnoModal && <AperturaTurnoGate arranque={arranque} />}
+        {turnoCerrado && <DespedidaTurno turno={turnoCerrado} onSalir={salirTrasCierre} />}
+        {showTurnoModal && !turnoCerrado && <AperturaTurnoGate arranque={arranque} />}
 
         {needsMenu && !showTurnoModal && (
           <MenuDelDiaSetup

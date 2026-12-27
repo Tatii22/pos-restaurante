@@ -17,7 +17,10 @@ function loadTurno(): Turno | null {
 
 type TurnoState = {
   turno: Turno | null;
+  /** Turno recién cerrado: el layout se despide y saca a la caja de la sesión. */
+  turnoCerrado: Turno | null;
   setTurno: (turno: Turno | null) => void;
+  setTurnoCerrado: (turno: Turno | null) => void;
   clearTurno: () => void;
   isAbierto: () => boolean;
   isActivo: () => boolean;
@@ -25,6 +28,8 @@ type TurnoState = {
 
 export const useTurnoStore = create<TurnoState>((set, get) => ({
   turno: loadTurno(),
+  turnoCerrado: null,
+  setTurnoCerrado: (turnoCerrado) => set({ turnoCerrado }),
   setTurno: (turno) => {
     // Invariante: solo persis turnos ABIERTO
     // Turnos CERRADO se descartan automáticamente
