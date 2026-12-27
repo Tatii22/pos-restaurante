@@ -79,7 +79,7 @@ export function ModalCobro({
 
   if (movil) {
     return (
-      <div className="fixed inset-0 z-50 flex flex-col bg-pos-card" role="dialog" aria-modal="true" aria-labelledby="titulo-cobro">
+      <div className="fixed inset-0 z-50 flex animate-entrar flex-col bg-pos-card" role="dialog" aria-modal="true" aria-labelledby="titulo-cobro">
         <div className="flex-1 overflow-y-auto">
           <div className="space-y-3 bg-pos-bg p-4">
             <header className="flex items-center gap-2">
@@ -135,12 +135,12 @@ export function ModalCobro({
   // min-h-0: el centro hace scroll si hace falta y las acciones quedan siempre visibles.
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 flex animate-aparecer items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="titulo-cobro"
     >
-      <div className="card flex max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-hidden p-0">
+      <div className="card flex animate-entrar max-h-[calc(100dvh-2rem)] w-full max-w-4xl overflow-hidden p-0">
         {/* Izquierda: resumen */}
         <div className="flex min-h-0 w-1/2 flex-col bg-pos-bg">
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5 pb-3">

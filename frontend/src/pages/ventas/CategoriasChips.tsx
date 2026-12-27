@@ -1,5 +1,5 @@
 import { LayoutGrid } from "lucide-react";
-import { categoryIcon } from "./iconosCategoria";
+import { estiloCategoria } from "./iconosCategoria";
 
 type Props = {
   categories: string[];
@@ -14,19 +14,20 @@ export function CategoriasChips({ categories, selectedCategory, onSelect }: Prop
       <div className="flex w-max gap-2">
         {categories.map((c) => {
           const selected = c === selectedCategory;
+          const { icono: Icono, texto } = estiloCategoria(c);
           return (
             <button
               key={c}
               type="button"
               aria-pressed={selected}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition ${
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
                 selected
-                  ? "border-pos-accent bg-pos-accentSoft text-pos-forest"
+                  ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
                   : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
               }`}
               onClick={() => onSelect(c)}
             >
-              {c === "ALL" ? <LayoutGrid size={16} /> : categoryIcon(c)}
+              {c === "ALL" ? <LayoutGrid size={18} aria-hidden="true" /> : <Icono size={18} className={texto} aria-hidden="true" />}
               {c === "ALL" ? "Todas" : c}
             </button>
           );

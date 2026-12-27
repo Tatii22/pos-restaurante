@@ -35,7 +35,7 @@ export function ResumenPedido({ totalItems, subtotal, total, children, extras, a
           {totalItems} {totalItems === 1 ? "ítem" : "ítems"}
         </span>
         {onCerrar && (
-          <button type="button" className="btn-ghost ml-auto p-2" onClick={onCerrar} aria-label="Cerrar resumen del pedido">
+          <button type="button" className="btn-ghost ml-auto h-11 w-11 p-0" onClick={onCerrar} aria-label="Cerrar resumen del pedido">
             <X size={18} />
           </button>
         )}

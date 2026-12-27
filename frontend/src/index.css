@@ -3,6 +3,14 @@
 @tailwind utilities;
 
 @layer base {
+  /* Tokens de movimiento (las animaciones están en tailwind.config.ts) */
+  :root {
+    --dur-fast: 150ms;
+    --dur-base: 220ms; /* si cambia, ajustar DURACION_SALIDA_MS en useSalida.ts */
+    --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+    --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  }
+
   body {
     @apply bg-pos-bg text-pos-text antialiased;
   }
@@ -14,11 +22,11 @@
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-mint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-mint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-pos-accent text-white hover:opacity-90;
+    @apply btn bg-pos-forest text-white hover:opacity-90;
   }
 
   .btn-soft {
@@ -84,5 +92,16 @@
 
   .td-monto {
     @apply px-4 py-3 whitespace-nowrap text-right tabular-nums;
+  }
+}
+
+/* Quien pide menos movimiento ve los cambios al instante, en toda la app */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

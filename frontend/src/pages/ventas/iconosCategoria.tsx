@@ -1,33 +1,49 @@
-import { CakeSlice, Coffee, CupSoda, LayoutGrid } from "lucide-react";
+import { CakeSlice, CirclePlus, Coffee, CupSoda, LayoutGrid, Soup, Utensils, type LucideIcon } from "lucide-react";
 
-function ForkKnifeIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} fill="currentColor" className={className} viewBox="0 0 16 16">
-      <path d="M13 .5c0-.276-.226-.506-.498-.465-1.703.257-2.94 2.012-3 8.462a.5.5 0 0 0 .498.5c.56.01 1 .13 1 1.003v5.5a.5.5 0 0 0 .5.5h1a.5.5 0 0 0 .5-.5zM4.25 0a.25.25 0 0 1 .25.25v5.122a.128.128 0 0 0 .256.006l.233-5.14A.25.25 0 0 1 5.24 0h.522a.25.25 0 0 1 .25.238l.233 5.14a.128.128 0 0 0 .256-.006V.25A.25.25 0 0 1 6.75 0h.29a.5.5 0 0 1 .498.458l.423 5.07a1.69 1.69 0 0 1-1.059 1.711l-.053.022a.92.92 0 0 0-.58.884L6.47 15a.971.971 0 1 1-1.942 0l.202-6.855a.92.92 0 0 0-.58-.884l-.053-.022a1.69 1.69 0 0 1-1.059-1.712L3.462.458A.5.5 0 0 1 3.96 0z" />
-    </svg>
-  );
+export type EstiloCategoria = {
+  icono: LucideIcon;
+  /** Color del ícono suelto (chips). */
+  texto: string;
+  /** Fondo suave + color del ícono (título de sección). */
+  suave: string;
+  /** Franja lateral de la tarjeta. */
+  franja: string;
+  /** Posición en la pantalla: primero lo que más se vende. */
+  orden: number;
+};
+
+const ALMUERZO = { texto: "text-categoria-almuerzo", suave: "bg-categoria-almuerzoSoft text-categoria-almuerzo", franja: "bg-categoria-almuerzo" };
+const BEBIDA = { texto: "text-categoria-bebida", suave: "bg-categoria-bebidaSoft text-categoria-bebida", franja: "bg-categoria-bebida" };
+const POSTRE = { texto: "text-categoria-postre", suave: "bg-categoria-postreSoft text-categoria-postre", franja: "bg-categoria-postre" };
+const ADICIONAL = {
+  texto: "text-categoria-adicional",
+  suave: "bg-categoria-adicionalSoft text-categoria-adicional",
+  franja: "bg-categoria-adicional",
+};
+const OTRA = { texto: "text-categoria-otra", suave: "bg-categoria-otraSoft text-categoria-otra", franja: "bg-categoria-otra" };
+
+/** Se busca en el nombre de la categoría (sin tildes); gana la primera que coincida. */
+const TIPOS: Array<[RegExp, EstiloCategoria]> = [
+  [/cafe|coffee/, { ...BEBIDA, icono: Coffee, orden: 3 }],
+  [/bebida|beverage|jugo|gaseosa/, { ...BEBIDA, icono: CupSoda, orden: 3 }],
+  [/postre|dulce|helado|torta|\bpan|baker/, { ...POSTRE, icono: CakeSlice, orden: 4 }],
+  [/sopa|caldo/, { ...ALMUERZO, icono: Soup, orden: 2 }],
+  [/almuerzo|plato|comida|food/, { ...ALMUERZO, icono: Utensils, orden: 1 }],
+  [/adicional|extra|entrada|appetizer/, { ...ADICIONAL, icono: CirclePlus, orden: 5 }],
+];
+
+const SIN_TIPO: EstiloCategoria = { ...OTRA, icono: LayoutGrid, orden: 6 };
+
+/** Ícono, color y orden de una categoría según su nombre. */
+export function estiloCategoria(nombre: string): EstiloCategoria {
+  const clave = nombre
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+  return TIPOS.find(([patron]) => patron.test(clave))?.[1] ?? SIN_TIPO;
 }
 
-function PatchPlusIcon({ size = 16, className = "" }: { size?: number; className?: string }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} fill="currentColor" className={className} viewBox="0 0 16 16">
-      <path
-        fillRule="evenodd"
-        d="M8 5.5a.5.5 0 0 1 .5.5v1.5H10a.5.5 0 0 1 0 1H8.5V10a.5.5 0 0 1-1 0V8.5H6a.5.5 0 0 1 0-1h1.5V6a.5.5 0 0 1 .5-.5"
-      />
-      <path d="m10.273 2.513-.921-.944.715-.698.622.637.89-.011a2.89 2.89 0 0 1 2.924 2.924l-.01.89.636.622a2.89 2.89 0 0 1 0 4.134l-.637.622.011.89a2.89 2.89 0 0 1-2.924 2.924l-.89-.01-.622.636a2.89 2.89 0 0 1-4.134 0l-.622-.637-.89.011a2.89 2.89 0 0 1-2.924-2.924l.01-.89-.636-.622a2.89 2.89 0 0 1 0-4.134l.637-.622-.011-.89a2.89 2.89 0 0 1 2.924-2.924l.89.01.622-.636a2.89 2.89 0 0 1 4.134 0l-.715.698a1.89 1.89 0 0 0-2.704 0l-.92.944-1.32-.016a1.89 1.89 0 0 0-1.911 1.912l.016 1.318-.944.921a1.89 1.89 0 0 0 0 2.704l.944.92-.016 1.32a1.89 1.89 0 0 0 1.912 1.911l1.318-.016.921.944a1.89 1.89 0 0 0 2.704 0l.92-.944 1.32.016a1.89 1.89 0 0 0 1.911-1.912l-.016-1.318.944-.921a1.89 1.89 0 0 0 0-2.704l-.944-.92.016-1.32a1.89 1.89 0 0 0-1.912-1.911z" />
-    </svg>
-  );
-}
-
-/** Ícono pequeño de la categoría para los chips. */
-export function categoryIcon(name: string) {
-  const key = name.toLowerCase();
-  if (key.includes("coffee") || key.includes("cafe")) return <Coffee size={18} />;
-  if (key.includes("beverage") || key.includes("bebida")) return <CupSoda size={18} />;
-  if (key.includes("food") || key.includes("plato") || key.includes("almuerzo") || key.includes("comida")) return <ForkKnifeIcon />;
-  if (key.includes("adicional") || key.includes("extra")) return <PatchPlusIcon />;
-  if (key.includes("appetizer") || key.includes("entrada")) return <PatchPlusIcon />;
-  if (key.includes("baker") || key.includes("pan") || key.includes("bakery")) return <CakeSlice size={18} />;
-  return <LayoutGrid size={18} />;
+/** Almuerzos, sopas, bebidas, postres, adicionales y el resto; a igual tipo, alfabético. */
+export function compararCategorias(a: string, b: string): number {
+  return estiloCategoria(a).orden - estiloCategoria(b).orden || a.localeCompare(b, "es");
 }

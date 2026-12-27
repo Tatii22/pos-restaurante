@@ -31,7 +31,7 @@ export function ListaPagos({
         {pagos.map((p) => (
           <li
             key={p.metodo}
-            className={`flex items-center gap-3 rounded-xl border border-pos-border bg-pos-card px-3 ${compacta ? "py-1.5" : "py-2.5"} ${
+            className={`flex animate-entrar items-center gap-3 rounded-xl border border-pos-border bg-pos-card px-3 ${compacta ? "py-1.5" : "py-2.5"} ${
               p.metodo === "TRANSFERENCIA" ? "text-pos-info" : "text-pos-text"
             }`}
           >
@@ -65,7 +65,7 @@ export function CifraPendiente({ pendiente, className = "" }: { pendiente: numbe
 export function FranjaVueltos({ vueltos }: { vueltos: number }) {
   if (vueltos <= 0) return null;
   return (
-    <div role="status" className="flex items-center justify-between gap-3 rounded-xl bg-pos-infoSoft px-4 py-3 text-pos-info">
+    <div role="status" className="flex animate-entrar items-center justify-between gap-3 rounded-xl bg-pos-infoSoft px-4 py-3 text-pos-info">
       <span className="font-semibold">Vueltos</span>
       <span className="text-2xl font-bold tabular-nums">{money.format(vueltos)}</span>
     </div>

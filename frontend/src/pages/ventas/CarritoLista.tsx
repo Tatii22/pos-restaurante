@@ -16,13 +16,13 @@ export function CarritoLista({ cart, onRemove, onObservacionChange }: Props) {
         <EmptyState icon={ShoppingCart} message="El pedido está vacío. Toca un producto para agregarlo." className="py-4" />
       )}
       {cart.map((item) => (
-        <div key={item.id} className="rounded-xl border border-pos-border p-2">
+        <div key={item.id} className="animate-entrar rounded-xl border border-pos-border p-2">
           <div className="flex items-start justify-between gap-2">
-            <p className="min-w-0 font-medium">{item.nombre}</p>
+            <p className="min-w-0 pt-1 font-medium">{item.nombre}</p>
             <div className="flex shrink-0 items-center gap-1">
               <p className="whitespace-nowrap text-sm tabular-nums">{money.format(item.precio * item.cantidad)}</p>
               <button
-                className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
+                className="btn-ghost h-11 w-11 p-0 text-pos-danger hover:bg-pos-dangerSoft"
                 onClick={() => onRemove(item.id)}
                 title="Quitar producto"
                 aria-label={`Quitar ${item.nombre}`}
@@ -31,8 +31,12 @@ export function CarritoLista({ cart, onRemove, onObservacionChange }: Props) {
               </button>
             </div>
           </div>
-          <p className="text-xs text-pos-muted">
-            {item.cantidad} x {money.format(item.precio)}
+          <p className="text-xs tabular-nums text-pos-text/80">
+            {/* key: el número se resalta cada vez que cambia */}
+            <span key={item.cantidad} className="inline-block animate-resaltar font-semibold">
+              {item.cantidad}
+            </span>{" "}
+            x {money.format(item.precio)}
           </p>
           <input
             className="input mt-2"

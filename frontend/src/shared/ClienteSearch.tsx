@@ -266,7 +266,7 @@ export function ClienteSearch({
                   type="button"
                   onMouseDown={(e) => { e.preventDefault(); handleCrearCliente(e); }}
                   disabled={!nombreNuevo.trim() || !validarTelefono(telefonoNuevo) || creandoCliente}
-                  className="flex-1 px-2 py-1 text-xs bg-pos-accent text-white rounded hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                  className="flex-1 px-2 py-1 text-xs bg-pos-forest text-white rounded hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
                   {creandoCliente ? "Guardando…" : "Crear"}
                 </button>

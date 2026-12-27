@@ -10,6 +10,7 @@ import { AvisosVenta } from "./ventas/AvisosVenta";
 import { CarritoLista } from "./ventas/CarritoLista";
 import { AccionesCobro } from "./ventas/AccionesCobro";
 import { BarraPedidoMovil } from "./ventas/BarraPedidoMovil";
+import { compararCategorias } from "./ventas/iconosCategoria";
 import { CategoriasChips } from "./ventas/CategoriasChips";
 import { DatosClienteVenta } from "./ventas/DatosClienteVenta";
 import { ModalCobro } from "./ventas/ModalCobro";
@@ -152,7 +153,7 @@ export function VentasPage() {
 
   const categories = useMemo(() => {
     const fromProductos = products.map((p) => p.categoria);
-    const uniques = Array.from(new Set([...fromProductos])).sort();
+    const uniques = Array.from(new Set([...fromProductos])).sort(compararCategorias);
     return ["ALL", ...uniques];
   }, [products]);
 
@@ -283,7 +284,9 @@ export function VentasPage() {
     : "";
   const catalogoCargando = catalogQ.isLoading || (productsMetaEnabled && productsQ.isLoading);
   const hasUsableData = products.length > 0 || !!catalogQ.data;
-  const showInlineError = hasError && !(pageErrorMessage === "Acceso denegado" && hasUsableData);
+  // Sin catálogo, el error va donde irían los productos (en el celular el resumen está cerrado)
+  const errorCatalogo = catalogQ.isError && !catalogQ.data ? pageErrorMessage : null;
+  const showInlineError = hasError && !errorCatalogo && !(pageErrorMessage === "Acceso denegado" && hasUsableData);
 
   async function enviarDomicilio() {
     const validationMessages = getCheckoutValidationMessages(true);
@@ -319,7 +322,7 @@ export function VentasPage() {
             <ModoFiadoPanel selectedCliente={selectedCliente} setSelectedCliente={setSelectedCliente} salirModoFiado={salirModoFiado} />
           )}
           {!esMesero && !esDomi && (
-            <button className="btn-ghost w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado}>
+            <button className="btn-ghost min-h-11 w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado}>
               Descuento: {descuento}%
             </button>
           )}
@@ -361,7 +364,8 @@ export function VentasPage() {
           onSearchChange={setSearch}
           selectedCategory={selectedCategory}
           catalogoCargando={catalogoCargando}
-          catalogoError={catalogQ.isError}
+          catalogoError={errorCatalogo}
+          onReintentar={() => catalogQ.refetch()}
           filteredProducts={filteredProducts}
           cart={cart}
           bloqueado={bloqueado}
@@ -381,6 +385,7 @@ export function VentasPage() {
           onAbrir={() => setVerPedido(true)}
           onCerrar={() => setVerPedido(false)}
           onCobrar={!esDomi && !modoFiado && cart.length > 0 ? () => startCajaCheckout("SALON") : undefined}
+          modalEncima={showDiscountModal || showPayModal}
           cobrando={printKitchenPreviewM.isPending || createSale.isPending}
         >
           {resumen}
