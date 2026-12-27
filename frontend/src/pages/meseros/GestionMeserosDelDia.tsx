@@ -116,6 +116,7 @@ export function GestionMeserosDelDia() {
                     <button
                       className="btn-soft min-h-11 whitespace-nowrap px-3"
                       onClick={() => pinM.mutate(m)}
+                      aria-busy={pinM.isPending && pinM.variables?.id === m.id}
                       disabled={ocupado}
                     >
                       <KeyRound size={18} />
@@ -174,6 +175,7 @@ export function GestionMeserosDelDia() {
             <button
               className="btn-danger min-h-[44px]"
               onClick={() => desactivarM.mutate(porDesactivar)}
+              aria-busy={desactivarM.isPending}
               disabled={desactivarM.isPending}
             >
               {desactivarM.isPending ? "Guardando…" : "Sí, desactivar"}

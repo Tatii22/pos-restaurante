@@ -49,7 +49,7 @@ export function MenuAccionesVenta({ etiqueta, puedeAnular, reimprimiendo, textoR
     accion();
   }
 
-  const item = "flex w-full items-center min-h-11 gap-2 px-3 text-left text-sm hover:bg-pos-bg disabled:opacity-50";
+  const item = "flex w-full items-center min-h-11 gap-2 px-3 text-left text-sm transition hover:bg-pos-bg active:bg-pos-accentSoft disabled:opacity-50";
 
   return (
     <div ref={ref} className="relative inline-block">

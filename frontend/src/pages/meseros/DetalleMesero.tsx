@@ -132,7 +132,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, cargandoTodo, onConfi
             key={f.tipo}
             type="button"
             aria-pressed={tipo === f.tipo}
-            className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
+            className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium pulsable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
               tipo === f.tipo
                 ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
                 : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
@@ -172,6 +172,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, cargandoTodo, onConfi
               type="button"
               className="btn-primary min-h-11 whitespace-nowrap px-4 tabular-nums"
               onClick={() => (seleccionadas.length > 0 ? confirmarSeleccionadas() : onConfirmarTodo(tipo))}
+              aria-busy={cargandoTodo}
               disabled={bloqueado}
             >
               {cargandoTodo
@@ -226,6 +227,7 @@ export function DetalleMesero({ id, mesero, deshabilitado, cargandoTodo, onConfi
               type="button"
               className="btn-ghost mt-2 min-h-11 w-full text-sm"
               onClick={() => detalleQ.fetchNextPage()}
+              aria-busy={detalleQ.isFetchingNextPage}
               disabled={detalleQ.isFetchingNextPage}
             >
               {detalleQ.isFetchingNextPage ? "Cargando…" : `Ver más (${restantes} restantes)`}

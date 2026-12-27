@@ -132,7 +132,7 @@ export function ClientesPage() {
       {clientesQ.isError && (
         <div className="space-y-2">
           <ErrorState error={clientesQ.error} />
-          <button type="button" className="btn-soft min-h-11" onClick={() => clientesQ.refetch()} disabled={clientesQ.isFetching}>
+          <button type="button" className="btn-soft min-h-11" onClick={() => clientesQ.refetch()} aria-busy={clientesQ.isFetching} disabled={clientesQ.isFetching}>
             {clientesQ.isFetching ? "Cargando…" : "Reintentar"}
           </button>
         </div>

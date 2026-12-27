@@ -86,7 +86,7 @@ export function ModalPasarAFiado({ venta, guardando, error, onCancelar, onConfir
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             Volver
           </button>
-          <button type="submit" className="btn-primary min-h-11" disabled={guardando}>
+          <button type="submit" className="btn-primary min-h-11" aria-busy={guardando} disabled={guardando}>
             {guardando ? "Guardando…" : "Pasar a fiado"}
           </button>
         </div>

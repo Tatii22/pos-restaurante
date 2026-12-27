@@ -198,7 +198,7 @@ export function ProductosPage() {
           />
           <FieldError id="producto-tipo-error" message={getFieldError(createM.error, "tipoVenta")} />
         </div>
-        <button className="btn-primary h-11 border border-pos-accent" disabled={createM.isPending}>
+        <button className="btn-primary h-11 border border-pos-accent" aria-busy={createM.isPending} disabled={createM.isPending}>
           {createM.isPending ? "Guardando…" : "Crear"}
         </button>
         {(createM.isError || categoriesQ.isError) && (
@@ -242,7 +242,7 @@ export function ProductosPage() {
               <p className="text-xs">{formatTipo(p.tipoVenta)}</p>
               <div className="mt-2 flex items-center gap-4">
                 <button
-                  className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0"
+                  className="btn-ghost pulsable inline-flex h-8 w-8 items-center justify-center p-0"
                   title="Editar producto"
                   aria-label="Editar producto"
                   onClick={() => openEdit(p)}
@@ -250,7 +250,7 @@ export function ProductosPage() {
                   <SquarePen size={18} />
                 </button>
                 <button
-                  className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
+                  className="pulsable inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                   title="Eliminar producto"
                   aria-label="Eliminar producto"
                   onClick={() => deleteM.mutate(p.id)}
@@ -259,7 +259,7 @@ export function ProductosPage() {
                   <Trash2 size={18} />
                 </button>
                 <button
-                  className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
+                  className={`relative h-5 w-9 rounded-full pulsable flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                   title={p.activo ? "Desactivar producto" : "Activar producto"}
                   aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
                   onClick={() =>
@@ -305,7 +305,7 @@ export function ProductosPage() {
                 <td className="py-4 pl-4 pr-6 text-center whitespace-nowrap">
                   <div className="flex items-center justify-center gap-4">
                     <button
-                      className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0"
+                      className="btn-ghost pulsable inline-flex h-8 w-8 items-center justify-center p-0"
                       title="Editar producto"
                       aria-label="Editar producto"
                       onClick={() => openEdit(p)}
@@ -313,7 +313,7 @@ export function ProductosPage() {
                       <SquarePen size={18} />
                     </button>
                     <button
-                      className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
+                      className="pulsable inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                       title="Eliminar producto"
                       aria-label="Eliminar producto"
                       onClick={() => deleteM.mutate(p.id)}
@@ -322,7 +322,7 @@ export function ProductosPage() {
                       <Trash2 size={18} />
                     </button>
                     <button
-                      className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
+                      className={`relative h-5 w-9 rounded-full pulsable flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                       title={p.activo ? "Desactivar producto" : "Activar producto"}
                       aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
                       onClick={() =>
@@ -430,7 +430,7 @@ export function ProductosPage() {
               <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
                 Cancelar
               </button>
-              <button className="btn-primary flex-1" disabled={updateM.isPending}>
+              <button className="btn-primary flex-1" aria-busy={updateM.isPending} disabled={updateM.isPending}>
                 {updateM.isPending ? "Guardando…" : "Guardar cambios"}
               </button>
             </div>

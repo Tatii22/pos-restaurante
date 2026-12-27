@@ -164,7 +164,7 @@ export function UsuariosPage() {
         </label>
 
         <div className="flex items-end">
-          <button className="btn-primary w-full" disabled={createM.isPending || !usernameValido || !passwordValida}>
+          <button className="btn-primary w-full" aria-busy={createM.isPending} disabled={createM.isPending || !usernameValido || !passwordValida}>
             {createM.isPending ? "Guardando…" : "Crear usuario"}
           </button>
         </div>
@@ -180,7 +180,7 @@ export function UsuariosPage() {
               key={tipo}
               type="button"
               aria-pressed={tipoLista === tipo}
-              className={`min-h-[40px] rounded-lg px-3 text-sm font-semibold ${
+              className={`pulsable min-h-[40px] rounded-lg px-3 text-sm font-semibold ${
                 tipoLista === tipo ? "bg-pos-accentSoft text-pos-forest" : "text-pos-muted hover:bg-pos-bg"
               }`}
               onClick={() => setTipoLista(tipo)}
@@ -391,7 +391,7 @@ export function UsuariosPage() {
               <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
                 Cancelar
               </button>
-              <button className="btn-primary flex-1" disabled={updateM.isPending}>
+              <button className="btn-primary flex-1" aria-busy={updateM.isPending} disabled={updateM.isPending}>
                 {updateM.isPending ? "Guardando…" : "Guardar cambios"}
               </button>
             </div>

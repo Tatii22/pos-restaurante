@@ -94,11 +94,11 @@ export function CierreMesTab() {
             onChange={(v) => setAnio(Number(v))}
             options={Array.from({ length: 5 }, (_, i) => ahora.getFullYear() - 2 + i).map((y) => ({ value: String(y), label: String(y) }))}
           />
-          <button className="btn-soft inline-flex items-center gap-2" onClick={() => pdfM.mutate()} disabled={pdfM.isPending}>
+          <button className="btn-soft inline-flex items-center gap-2" onClick={() => pdfM.mutate()} aria-busy={pdfM.isPending} disabled={pdfM.isPending}>
             <FileDown size={18} />
             {pdfM.isPending ? "Generando…" : "PDF"}
           </button>
-          <button className="btn-soft inline-flex items-center gap-2" onClick={() => xlsM.mutate()} disabled={xlsM.isPending}>
+          <button className="btn-soft inline-flex items-center gap-2" onClick={() => xlsM.mutate()} aria-busy={xlsM.isPending} disabled={xlsM.isPending}>
             <FileSpreadsheet size={18} />
             {xlsM.isPending ? "Generando…" : "Excel"}
           </button>

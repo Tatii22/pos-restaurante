@@ -328,7 +328,7 @@ function ErrorConReintento({ error, cargando, onReintentar }: { error: unknown; 
   return (
     <div className="space-y-2">
       <ErrorState error={error} />
-      <button type="button" className="btn-ghost min-h-11" onClick={onReintentar} disabled={cargando}>
+      <button type="button" className="btn-ghost min-h-11" onClick={onReintentar} aria-busy={cargando} disabled={cargando}>
         {cargando ? "Cargando…" : "Reintentar"}
       </button>
     </div>

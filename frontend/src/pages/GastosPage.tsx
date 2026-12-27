@@ -183,6 +183,7 @@ export function GastosPage() {
               <button
                 type="button"
                 className="btn-ghost min-h-11"
+                aria-busy={cajaQ.isFetching || adminQ.isFetching}
                 disabled={cajaQ.isFetching || adminQ.isFetching}
                 onClick={() => {
                   cajaQ.refetch();

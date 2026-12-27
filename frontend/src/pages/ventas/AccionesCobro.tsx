@@ -25,7 +25,7 @@ export function AccionesCobro({
   if (esDomi) {
     return (
       <>
-        <button className="btn-primary min-h-11" disabled={guardando || enviandoCocina} onClick={onEnviarDomicilio}>
+        <button className="btn-primary min-h-11" aria-busy={guardando} disabled={guardando || enviandoCocina} onClick={onEnviarDomicilio}>
           {guardando ? "Guardando…" : "Enviar pedido"}
         </button>
         <p className="text-xs text-pos-muted">Para domicilio debes completar teléfono, dirección y valor del domicilio.</p>
@@ -45,10 +45,10 @@ export function AccionesCobro({
   return (
     <>
       <div className="grid grid-cols-2 gap-2">
-        <button className="btn-soft min-h-11" disabled={ocupado} onClick={() => onCobrar("LLEVAR")}>
+        <button className="btn-soft min-h-11" aria-busy={enviandoCocina && checkoutMode === "LLEVAR"} disabled={ocupado} onClick={() => onCobrar("LLEVAR")}>
           {enviandoCocina && checkoutMode === "LLEVAR" ? "Enviando…" : "Para llevar"}
         </button>
-        <button className="btn-primary min-h-11" disabled={ocupado} onClick={() => onCobrar("SALON")}>
+        <button className="btn-primary min-h-11" aria-busy={enviandoCocina && checkoutMode === "SALON"} disabled={ocupado} onClick={() => onCobrar("SALON")}>
           {enviandoCocina && checkoutMode === "SALON" ? "Enviando a cocina…" : "Cobrar"}
         </button>
       </div>

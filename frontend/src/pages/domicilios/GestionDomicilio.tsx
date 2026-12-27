@@ -165,7 +165,7 @@ function AccionesEnProceso({
             placeholder="0"
             aria-describedby="domicilio-valor-error domicilio-valor-ayuda"
           />
-          <button type="submit" className="btn-soft min-h-11 shrink-0" disabled={!sinGuardar || ocupado}>
+          <button type="submit" className="btn-soft min-h-11 shrink-0" aria-busy={guardandoValor} disabled={!sinGuardar || ocupado}>
             {guardandoValor ? "Guardando…" : "Guardar"}
           </button>
         </div>
@@ -178,11 +178,11 @@ function AccionesEnProceso({
       </form>
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn-soft min-h-11 px-2" onClick={onImprimirCocina} disabled={ocupado}>
+        <button type="button" className="btn-soft min-h-11 px-2" onClick={onImprimirCocina} aria-busy={imprimiendoCocina} disabled={ocupado}>
           <ChefHat size={18} aria-hidden="true" />
           {imprimiendoCocina ? "Enviando…" : "Comanda"}
         </button>
-        <button type="button" className="btn-soft min-h-11 px-2" onClick={onImprimirFactura} disabled={ocupado || sinGuardar}>
+        <button type="button" className="btn-soft min-h-11 px-2" onClick={onImprimirFactura} aria-busy={imprimiendoFactura} disabled={ocupado || sinGuardar}>
           <Printer size={18} aria-hidden="true" />
           {imprimiendoFactura ? "Enviando…" : "Factura"}
         </button>

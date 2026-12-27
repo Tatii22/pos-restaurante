@@ -110,7 +110,7 @@ export function MeserosPage() {
             role="tab"
             aria-selected={pestana === p.id}
             aria-controls={`panel-${p.id}`}
-            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:flex-none ${
+            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 text-sm font-semibold pulsable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:flex-none ${
               pestana === p.id ? "bg-pos-accentSoft text-pos-text" : "text-pos-text/80 hover:bg-pos-bg"
             }`}
             onClick={() => {

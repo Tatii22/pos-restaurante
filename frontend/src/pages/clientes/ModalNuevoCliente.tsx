@@ -60,7 +60,7 @@ export function ModalNuevoCliente({ nombreInicial = "", telefonoInicial = "", on
             id="cliente-nombre"
             className="input min-h-11"
             value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
+            onChange={(e) => setNombre(e.target.value)} disabled={crearM.isPending}
             maxLength={60}
             autoComplete="off"
             autoFocus
@@ -105,7 +105,7 @@ export function ModalNuevoCliente({ nombreInicial = "", telefonoInicial = "", on
           <button type="button" className="btn-ghost min-h-11" onClick={onClose} disabled={crearM.isPending}>
             Cancelar
           </button>
-          <button type="submit" className="btn-primary min-h-11" disabled={!completo || crearM.isPending}>
+          <button type="submit" className="btn-primary min-h-11" aria-busy={crearM.isPending} disabled={!completo || crearM.isPending}>
             {crearM.isPending ? "Guardando…" : "Crear cliente"}
           </button>
         </div>

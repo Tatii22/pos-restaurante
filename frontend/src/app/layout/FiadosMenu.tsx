@@ -44,7 +44,7 @@ export function FiadosMenu({ onClose, onRegistrarVentaFiada, onPagarDeuda, onVer
 
 function OpcionFiado({ icono: Icono, titulo, detalle, onClick }: { icono: LucideIcon; titulo: string; detalle: string; onClick: () => void }) {
   return (
-    <button type="button" className="btn-ghost w-full justify-start gap-3 px-3 py-3 text-left" onClick={onClick}>
+    <button type="button" className="btn-ghost group w-full justify-start gap-3 px-3 py-3 text-left" onClick={onClick}>
       <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-pos-accentSoft text-pos-forest">
         <Icono size={18} />
       </span>
@@ -52,7 +52,7 @@ function OpcionFiado({ icono: Icono, titulo, detalle, onClick }: { icono: Lucide
         <span className="block font-semibold">{titulo}</span>
         <span className="block text-xs font-normal tabular-nums text-pos-text/80">{detalle}</span>
       </span>
-      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80" />
+      <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80 transition-transform group-hover:translate-x-0.5" />
     </button>
   );
 }

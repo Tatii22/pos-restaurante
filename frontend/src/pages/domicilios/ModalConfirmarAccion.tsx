@@ -39,7 +39,7 @@ export function ModalConfirmarAccion({ venta, accion, guardando, error, onNo, on
         <button type="button" className="btn-ghost min-h-11" onClick={onNo} disabled={guardando}>
           {cancelar ? "No, conservarlo" : "Volver"}
         </button>
-        <button type="button" className={`${cancelar ? "btn-danger" : "btn-primary"} min-h-11`} onClick={onSi} disabled={guardando}>
+        <button type="button" className={`${cancelar ? "btn-danger" : "btn-primary"} min-h-11`} onClick={onSi} aria-busy={guardando} disabled={guardando}>
           {guardando ? "Guardando…" : cancelar ? "Sí, cancelar pedido" : "Despachar fiado"}
         </button>
       </div>

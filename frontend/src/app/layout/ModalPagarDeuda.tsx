@@ -140,13 +140,13 @@ function ListaDeudores({
         <ul className="grid grid-cols-1 gap-2">
           {visibles.map((c) => (
             <li key={c.id}>
-              <button type="button" className="btn-ghost w-full justify-start gap-3 px-3 py-2 text-left" onClick={() => onElegir(c.id)}>
+              <button type="button" className="btn-ghost group w-full justify-start gap-3 px-3 py-2 text-left" onClick={() => onElegir(c.id)}>
                 <span className="min-w-0 flex-1">
                   <span className="block break-words font-semibold">{c.nombre}</span>
                   <span className="block text-xs font-normal text-pos-text/80">{c.telefono}</span>
                 </span>
                 <span className="shrink-0 font-semibold tabular-nums text-pos-danger">{money.format(c.deudaTotal)}</span>
-                <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80" />
+                <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80 transition-transform group-hover:translate-x-0.5" />
               </button>
             </li>
           ))}
@@ -265,6 +265,7 @@ function FormularioAbono({ cliente, pago }: { cliente: ClienteDetalle; pago: Pag
         <button
           type="button"
           className="btn-primary min-h-12 w-full text-base font-semibold tabular-nums"
+          aria-busy={guardando}
           disabled={totalAbono <= 0 || transferenciaDeMas || guardando}
           onClick={() => abonoM.mutate()}
         >

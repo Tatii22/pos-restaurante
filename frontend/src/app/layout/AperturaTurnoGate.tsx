@@ -47,7 +47,7 @@ export function AperturaTurnoGate({ arranque }: { arranque: ArranqueCajaState })
               : getFieldError(openTurnoM.error, "montoInicial")
           }
         />
-        <button type="submit" className="btn-primary mt-4 min-h-12 w-full text-base" disabled={openTurnoM.isPending || !montoInicialValido}>
+        <button type="submit" className="btn-primary mt-4 min-h-12 w-full text-base" aria-busy={openTurnoM.isPending} disabled={openTurnoM.isPending || !montoInicialValido}>
           {openTurnoM.isPending ? "Abriendo…" : "Abrir turno"}
         </button>
         {openTurnoM.isError && <ErrorState className="mt-3" message={getErrorMessageExcept(openTurnoM.error, ["montoInicial"])} />}

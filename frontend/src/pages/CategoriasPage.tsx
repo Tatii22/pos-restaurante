@@ -72,7 +72,7 @@ export function CategoriasPage() {
           />
           <FieldError id="categoria-nombre-error" message={getFieldError(crearM.error, "nombre")} />
         </div>
-        <button className="btn-primary h-11 border border-pos-accent" disabled={crearM.isPending || !nombre.trim()}>
+        <button className="btn-primary h-11 border border-pos-accent" aria-busy={crearM.isPending} disabled={crearM.isPending || !nombre.trim()}>
           {crearM.isPending ? "Guardando…" : "Crear categoría"}
         </button>
       </form>
@@ -115,6 +115,7 @@ export function CategoriasPage() {
                 <button
                   className="btn-soft"
                   onClick={() => actualizarM.mutate({ id: c.id, nombre: nombreEditar, activa: c.activa })}
+                  aria-busy={actualizarM.isPending}
                   disabled={actualizarM.isPending || !nombreEditar.trim()}
                 >
                   {actualizarM.isPending ? "Guardando…" : "Guardar"}
@@ -122,7 +123,7 @@ export function CategoriasPage() {
               ) : (
                 <div className="flex items-center gap-4">
                   <button
-                    className="btn-ghost inline-flex h-8 w-8 items-center justify-center p-0"
+                    className="btn-ghost pulsable inline-flex h-8 w-8 items-center justify-center p-0"
                     title="Editar categoría"
                     aria-label="Editar categoría"
                     onClick={() => {
@@ -133,7 +134,7 @@ export function CategoriasPage() {
                     <SquarePen size={18} />
                   </button>
                   <button
-                    className="inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
+                    className="pulsable inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
                     title="Eliminar categoría"
                     aria-label="Eliminar categoría"
                     onClick={() => eliminarM.mutate(c.id)}
@@ -142,7 +143,7 @@ export function CategoriasPage() {
                     <Trash2 size={18} />
                   </button>
                   <button
-                    className={`relative h-5 w-9 rounded-full transition-colors flex-shrink-0 ${c.activa ? "bg-pos-accent" : "bg-pos-muted/40"}`}
+                    className={`relative h-5 w-9 rounded-full pulsable flex-shrink-0 ${c.activa ? "bg-pos-accent" : "bg-pos-muted/40"}`}
                     title={c.activa ? "Desactivar categoría" : "Activar categoría"}
                     aria-label={c.activa ? "Desactivar categoría" : "Activar categoría"}
                     onClick={() => actualizarM.mutate({ id: c.id, nombre: c.nombre, activa: !c.activa })}

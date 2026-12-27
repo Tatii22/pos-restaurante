@@ -130,7 +130,7 @@ export function HistorialVentasPage() {
       {listQ.isError && (
         <div className="space-y-2">
           <ErrorState error={listQ.error} />
-          <button type="button" className="btn-ghost min-h-11" onClick={() => listQ.refetch()} disabled={listQ.isFetching}>
+          <button type="button" className="btn-ghost min-h-11" onClick={() => listQ.refetch()} aria-busy={listQ.isFetching} disabled={listQ.isFetching}>
             {listQ.isFetching ? "Cargando…" : "Reintentar"}
           </button>
         </div>

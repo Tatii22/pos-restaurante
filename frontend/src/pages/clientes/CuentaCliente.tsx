@@ -37,7 +37,7 @@ export function CuentaCliente({ cliente, aviso, onAbonar, onAnular }: PropsCuent
       {cuentaQ.isError && (
         <div className="mt-3 space-y-2">
           <ErrorState error={cuentaQ.error} />
-          <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => cuentaQ.refetch()} disabled={cuentaQ.isFetching}>
+          <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => cuentaQ.refetch()} aria-busy={cuentaQ.isFetching} disabled={cuentaQ.isFetching}>
             {cuentaQ.isFetching ? "Cargando…" : "Reintentar"}
           </button>
         </div>

@@ -48,7 +48,7 @@ export function BarraPedidoMovil({ totalItems, total, abierto, onAbrir, onCerrar
           <button
             ref={botonAbrirRef}
             type="button"
-            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition hover:bg-pos-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest"
+            className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-left transition hover:bg-pos-bg active:bg-pos-accentSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest"
             onClick={onAbrir}
             aria-haspopup="dialog"
             aria-expanded={abierto}
@@ -62,7 +62,7 @@ export function BarraPedidoMovil({ totalItems, total, abierto, onAbrir, onCerrar
             </span>
           </button>
           {onCobrar && (
-            <button type="button" className="btn-primary min-h-11 shrink-0 px-6" onClick={onCobrar} disabled={cobrando || totalItems === 0}>
+            <button type="button" className="btn-primary min-h-11 shrink-0 px-6" onClick={onCobrar} aria-busy={cobrando} disabled={cobrando || totalItems === 0}>
               {cobrando ? "Enviando…" : "Cobrar"}
             </button>
           )}

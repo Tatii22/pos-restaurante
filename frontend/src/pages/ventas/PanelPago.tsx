@@ -41,9 +41,9 @@ export function PanelPago({ cobro, disabled, conTeclado }: Props) {
               key={m}
               type="button"
               aria-pressed={activo}
-              className={`inline-flex h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
+              className={`pulsable inline-flex h-12 items-center justify-center gap-2 rounded-xl px-3 font-semibold ${
                 activo
-                  ? "border-2 border-pos-forest bg-pos-accentSoft text-pos-forest"
+                  ? "border border-pos-forest bg-pos-accentSoft text-pos-forest ring-1 ring-pos-forest"
                   : "border border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
               }`}
               onClick={() => cobro.setMetodo(m)}

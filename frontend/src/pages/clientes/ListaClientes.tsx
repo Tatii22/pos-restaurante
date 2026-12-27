@@ -21,8 +21,8 @@ export function ListaClientes({ clientes, seleccionadoId, onVer }: Props) {
             <button
               type="button"
               aria-pressed={seleccionado}
-              className={`flex w-full items-center gap-3 border-l-4 py-3 pl-3 pr-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
-                seleccionado ? "border-pos-forest bg-pos-accentSoft" : "border-transparent hover:bg-pos-bg"
+              className={`group flex w-full items-center gap-3 border-l-4 py-3 pl-3 pr-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
+                seleccionado ? "border-pos-forest bg-pos-accentSoft" : "border-transparent hover:bg-pos-bg active:bg-pos-accentSoft"
               }`}
               onClick={() => onVer(c)}
             >
@@ -45,7 +45,7 @@ export function ListaClientes({ clientes, seleccionadoId, onVer }: Props) {
               ) : (
                 <span className="shrink-0 text-sm font-semibold text-pos-forest">Al día</span>
               )}
-              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80" />
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80 transition-transform group-hover:translate-x-0.5" />
             </button>
           </li>
         );

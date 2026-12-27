@@ -20,7 +20,7 @@ export function CategoriasChips({ categories, selectedCategory, onSelect }: Prop
               key={c}
               type="button"
               aria-pressed={selected}
-              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium transition active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
+              className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-sm font-medium pulsable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
                 selected
                   ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
                   : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"

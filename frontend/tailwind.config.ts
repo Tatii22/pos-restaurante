@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 export default {
+  // En pantallas táctiles el hover se queda "pegado" tras tocar: solo aplica con mouse
+  future: { hoverOnlyWhenSupported: true },
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     extend: {
@@ -14,6 +16,9 @@ export default {
           accent: "#3EB489",
           accentSoft: "#D8EDE4",
           forest: "#2A7B5E",
+          forestDark: "#226650",
+          accentMedium: "#C2E2D5",
+          dangerDark: "#B91C1C",
           mint: "#3EB489",
           danger: "#DC2626",
           dangerSoft: "#FDECEC",
@@ -48,6 +53,9 @@ export default {
         subir: { from: { transform: "translateY(100%)" } },
         bajar: { to: { transform: "translateY(100%)" } },
         resaltar: { from: { transform: "scale(1.35)" } },
+        // Botón ocupado: una línea cruza la base y sube hasta llenarlo; si tarda más, late
+        llenar: { from: { transform: "scale(0, 0.12)" }, "35%": { transform: "scale(1, 0.12)" } },
+        latir: { to: { opacity: "0.6" } },
         // Despedida al cerrar turno
         brotar: { from: { opacity: "0", transform: "scale(0.4)" }, "70%": { opacity: "1", transform: "scale(1.08)" } },
         onda: { from: { opacity: "1", transform: "scale(0.8)" }, to: { opacity: "0", transform: "scale(2)" } },
@@ -62,6 +70,7 @@ export default {
         subir: "subir var(--dur-base) var(--ease-standard) backwards",
         bajar: "bajar var(--dur-base) var(--ease-exit) forwards",
         resaltar: "resaltar var(--dur-base) var(--ease-standard)",
+        llenar: "llenar 400ms var(--ease-standard) backwards, latir 700ms ease-in-out 600ms infinite alternate",
         brotar: "brotar 500ms var(--ease-standard) backwards",
         onda: "onda 1200ms var(--ease-standard) both",
         trazar: "trazar 350ms var(--ease-standard) 350ms both",

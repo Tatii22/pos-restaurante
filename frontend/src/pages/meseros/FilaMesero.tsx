@@ -35,7 +35,7 @@ export function FilaMesero({ mesero, abierto, idDetalle, onToggle }: Props) {
   return (
     <button
       type="button"
-      className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-pos-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest"
+      className="flex w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-pos-bg active:bg-pos-accentSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest"
       aria-expanded={abierto}
       aria-controls={idDetalle}
       onClick={onToggle}

@@ -150,9 +150,9 @@ function TarjetaProducto({
   return (
     <button
       type="button"
-      className={`relative flex min-h-[96px] flex-col overflow-hidden rounded-2xl border bg-pos-card p-3 pl-4 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest ${
+      className={`relative flex min-h-[96px] flex-col overflow-hidden rounded-2xl border bg-pos-card p-3 pl-4 text-left shadow-sm pulsable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest ${
         cantidad > 0 ? "border-pos-accent ring-1 ring-pos-accent/40" : "border-pos-border"
-      } ${canAddMore ? "hover:border-pos-accent active:scale-[0.98]" : "opacity-60"}`}
+      } ${canAddMore ? "hover:border-pos-accent" : "opacity-60"}`}
       onClick={() => onAdd(p)}
       disabled={!canAddMore}
       aria-label={`${p.nombre}, ${money.format(p.precio)}${cantidad > 0 ? `, ${cantidad} en el pedido` : ""}`}

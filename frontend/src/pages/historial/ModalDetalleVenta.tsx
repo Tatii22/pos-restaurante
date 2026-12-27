@@ -41,7 +41,7 @@ export function ModalDetalleVenta({ venta, reimprimiendo, avisoImpresion, errorI
       {detalleQ.isError && (
         <div className="mt-4 space-y-2">
           <ErrorState error={detalleQ.error} />
-          <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => detalleQ.refetch()} disabled={detalleQ.isFetching}>
+          <button type="button" className="btn-ghost min-h-11 w-full" onClick={() => detalleQ.refetch()} aria-busy={detalleQ.isFetching} disabled={detalleQ.isFetching}>
             {detalleQ.isFetching ? "Cargando…" : "Reintentar"}
           </button>
         </div>
@@ -56,7 +56,7 @@ export function ModalDetalleVenta({ venta, reimprimiendo, avisoImpresion, errorI
       {!!errorImpresion && <ErrorState className="mt-4" error={errorImpresion} />}
 
       <div className="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
-        <button type="button" className="btn-primary min-h-11 sm:flex-1" onClick={onReimprimir} disabled={reimprimiendo}>
+        <button type="button" className="btn-primary min-h-11 sm:flex-1" onClick={onReimprimir} aria-busy={reimprimiendo} disabled={reimprimiendo}>
           <Printer size={18} aria-hidden="true" />
           {reimprimiendo ? "Reimprimiendo…" : "Reimprimir factura"}
         </button>

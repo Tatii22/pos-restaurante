@@ -137,7 +137,7 @@ export function FormularioGasto({ conFecha, tipos, cargandoTipos, errorTipos, on
 
       {!!error && <ErrorState message={getErrorMessageExcept(error, CAMPOS_GASTO)} />}
 
-      <button type="submit" className="btn-primary min-h-12 w-full text-base font-semibold tabular-nums" disabled={!completo || guardando}>
+      <button type="submit" className="btn-primary min-h-12 w-full text-base font-semibold tabular-nums" aria-busy={guardando} disabled={!completo || guardando}>
         {guardando ? "Guardando…" : total > 0 ? `Registrar gasto · ${money.format(total)}` : "Registrar gasto"}
       </button>
     </form>

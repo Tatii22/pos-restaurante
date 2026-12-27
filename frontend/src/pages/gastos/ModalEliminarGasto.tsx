@@ -31,7 +31,7 @@ export function ModalEliminarGasto({ gasto, eliminando, error, onCancelar, onEli
         <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={eliminando}>
           Conservar
         </button>
-        <button type="button" className="btn-danger min-h-11" onClick={onEliminar} disabled={eliminando}>
+        <button type="button" className="btn-danger min-h-11" onClick={onEliminar} aria-busy={eliminando} disabled={eliminando}>
           {eliminando ? "Eliminando…" : "Eliminar gasto"}
         </button>
       </div>

@@ -69,7 +69,7 @@ export function ModalElegirCliente({ busquedaInicial = "", onElegir, onClose }: 
               <li key={c.id}>
                 <button
                   type="button"
-                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-pos-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest"
+                  className="flex min-h-14 w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition hover:bg-pos-bg active:bg-pos-accentSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest"
                   onClick={() =>
                     onElegir({
                       id: c.id,

@@ -45,7 +45,7 @@ export function ModalAgregarMesero({ guardando, error, onCancelar, onAgregar }: 
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             Cancelar
           </button>
-          <button type="submit" className="btn-primary min-h-11" disabled={guardando || !nombre.trim()}>
+          <button type="submit" className="btn-primary min-h-11" aria-busy={guardando} disabled={guardando || !nombre.trim()}>
             {guardando ? "Guardando…" : "Agregar mesero"}
           </button>
         </div>

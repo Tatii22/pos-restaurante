@@ -28,7 +28,7 @@ export function ListaDomicilios({ pedidos, seleccionadoId, onVer }: Props) {
             <button
               type="button"
               aria-pressed={seleccionado}
-              className={`card flex h-full w-full flex-col p-4 text-left text-sm transition hover:bg-pos-bg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest ${
+              className={`card flex h-full w-full flex-col p-4 text-left text-sm transition hover:bg-pos-bg active:bg-pos-accentSoft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest ${
                 seleccionado ? "lg:border-pos-forest lg:ring-1 lg:ring-pos-forest" : ""
               }`}
               onClick={() => onVer(v)}

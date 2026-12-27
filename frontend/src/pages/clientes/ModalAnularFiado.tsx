@@ -51,7 +51,7 @@ export function ModalAnularFiado({ registro, cliente, guardando, error, onCancel
           <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
             No anular
           </button>
-          <button type="submit" className="btn-danger min-h-11" disabled={!motivo.trim() || guardando}>
+          <button type="submit" className="btn-danger min-h-11" aria-busy={guardando} disabled={!motivo.trim() || guardando}>
             {guardando ? "Anulando…" : esVenta ? "Anular pedido" : "Anular abono"}
           </button>
         </div>

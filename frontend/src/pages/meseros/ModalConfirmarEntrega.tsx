@@ -72,7 +72,7 @@ export function ModalConfirmarEntrega({ confirmacion, guardando, error, onCancel
         <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
           Cancelar
         </button>
-        <button type="button" className="btn-primary min-h-11" onClick={onConfirmar} disabled={guardando}>
+        <button type="button" className="btn-primary min-h-11" onClick={onConfirmar} aria-busy={guardando} disabled={guardando}>
           {guardando ? "Guardando…" : "Sí, lo recibí"}
         </button>
       </div>

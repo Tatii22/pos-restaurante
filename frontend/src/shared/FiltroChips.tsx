@@ -19,7 +19,7 @@ export function FiltroChips<T extends string>({ etiqueta, opciones, valor, onCam
           key={o.id}
           type="button"
           aria-pressed={valor === o.id}
-          className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
+          className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium pulsable focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
             valor === o.id
               ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
               : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"

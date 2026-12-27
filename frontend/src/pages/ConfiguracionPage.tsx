@@ -173,7 +173,7 @@ export function ConfiguracionPage() {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={save} disabled={saveM.isPending}>
+        <button className="btn-primary" onClick={save} aria-busy={saveM.isPending} disabled={saveM.isPending}>
           {saveM.isPending ? "Guardando…" : "Guardar configuración"}
         </button>
         <button className="btn-ghost" onClick={reset} disabled={saveM.isPending}>

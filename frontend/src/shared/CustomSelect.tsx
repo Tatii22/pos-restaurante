@@ -47,7 +47,7 @@ export function CustomSelect({ value, onChange, options, placeholder, required, 
       <button
         type="button"
         disabled={disabled}
-        className={`flex h-11 w-full items-center justify-between rounded-xl border px-3 py-2 text-sm outline-none focus:border-pos-mint ${
+        className={`pulsable flex h-11 w-full items-center justify-between rounded-xl border px-3 py-2 text-sm outline-none focus:border-pos-mint ${
           disabled
             ? "cursor-not-allowed border-pos-border/50 bg-pos-bg text-pos-muted"
             : "border-pos-border bg-pos-card"
@@ -61,7 +61,7 @@ export function CustomSelect({ value, onChange, options, placeholder, required, 
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 z-50 mt-1 overflow-hidden rounded-xl border border-pos-border bg-pos-card shadow-lg">
+        <div className="absolute left-0 right-0 z-50 mt-1 animate-entrar overflow-hidden rounded-xl border border-pos-border bg-pos-card shadow-lg">
           {options.map((opt) => (
             <button
               key={opt.value}

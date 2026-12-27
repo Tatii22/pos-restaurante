@@ -21,6 +21,7 @@ export function BotonCobro({ boton, onClick, guardando, bloqueado = false, conAy
         type="button"
         className="btn-primary min-h-12 w-full whitespace-nowrap px-4 text-base font-semibold"
         onClick={onClick}
+        aria-busy={guardando}
         disabled={guardando || bloqueado || !boton.habilitado}
         aria-describedby={boton.ayuda ? ayudaId : undefined}
       >

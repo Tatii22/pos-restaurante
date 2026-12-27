@@ -79,7 +79,7 @@ export function DespedidaTurno({ turno, onSalir }: { turno: Turno; onSalir: () =
           )}
           <div className="grid gap-2">
             {!imprimirM.isSuccess && (
-              <button type="button" className="btn-primary min-h-12 gap-2" disabled={imprimirM.isPending || saliendo} onClick={() => imprimirM.mutate()}>
+              <button type="button" className="btn-primary min-h-12 gap-2" aria-busy={imprimirM.isPending} disabled={imprimirM.isPending || saliendo} onClick={() => imprimirM.mutate()}>
                 <Printer size={18} aria-hidden="true" />
                 {imprimirM.isPending ? "Imprimiendo…" : imprimirM.isError ? "Reintentar impresión" : "Imprimir cierre"}
               </button>

@@ -85,7 +85,7 @@ export function ModalConfirmarCierre({ simulacion: s, cerrando, error, onVolver,
           <button type="button" className="btn-ghost min-h-11" onClick={onVolver} disabled={cerrando}>
             Volver a contar
           </button>
-          <button type="submit" className="btn-primary min-h-11" disabled={cerrando || falta}>
+          <button type="submit" className="btn-primary min-h-11" aria-busy={cerrando} disabled={cerrando || falta}>
             {cerrando ? "Cerrando…" : "Cerrar turno"}
           </button>
         </div>

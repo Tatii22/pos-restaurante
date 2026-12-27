@@ -77,7 +77,7 @@ export function LoginPage() {
             />
             <FieldError id="login-password-error" message={getFieldError(mutation.error, "password")} />
           </label>
-          <button className="btn-primary mt-2" disabled={mutation.isPending}>
+          <button className="btn-primary mt-2" aria-busy={mutation.isPending} disabled={mutation.isPending}>
             {mutation.isPending ? "Ingresando…" : "Ingresar"}
           </button>
         </form>

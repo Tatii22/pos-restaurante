@@ -86,7 +86,7 @@ export function ConteoCaja(p: Props) {
       {!!p.error && (
         <ErrorState message={getErrorMessageExcept(p.error, ["efectivoContado", "transferenciasVerificadas"])} />
       )}
-      <button type="submit" className="btn-primary min-h-12 w-full text-base" disabled={p.revisando || p.bloqueado || !p.efectivo.isValid}>
+      <button type="submit" className="btn-primary min-h-12 w-full text-base" aria-busy={p.revisando} disabled={p.revisando || p.bloqueado || !p.efectivo.isValid}>
         {p.revisando ? "Revisando…" : "Revisar cierre"}
       </button>
     </form>

@@ -28,24 +28,55 @@
     right: max(1rem, calc((100vw - 80rem) / 2 + 1.5rem));
   }
 
+  /*
+   * Respuesta al toque: se hunde al instante y vuelve con suavidad.
+   * Los .btn ya la traen; para chips, pestañas o tarjetas, usar .pulsable.
+   */
+  .pulsable {
+    transition: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: var(--dur-fast);
+    transition-timing-function: var(--ease-standard);
+  }
+
+  .pulsable:active:where(:not(:disabled)) {
+    @apply scale-[0.96];
+    transition-duration: 50ms;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition enabled:active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-mint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply pulsable inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-mint focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-primary {
-    @apply btn bg-pos-forest text-white hover:opacity-90;
+    --llenado: #17493A;
+    @apply btn bg-pos-forest text-white hover:bg-pos-forestDark active:bg-pos-forestDark disabled:bg-pos-forest;
   }
 
   .btn-soft {
-    @apply btn bg-pos-accentSoft text-pos-text hover:bg-pos-accentSoft hover:opacity-80;
+    --llenado: #97CFB9;
+    @apply btn bg-pos-accentSoft text-pos-text hover:bg-pos-accentMedium active:bg-pos-accentMedium disabled:bg-pos-accentSoft;
   }
 
   .btn-ghost {
-    @apply btn border border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg;
+    @apply btn border border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg active:bg-pos-accentSoft disabled:bg-pos-card;
   }
 
   .btn-danger {
-    @apply btn bg-pos-danger text-white hover:opacity-90;
+    --llenado: #8F1515;
+    @apply btn bg-pos-danger text-white hover:bg-pos-dangerDark active:bg-pos-dangerDark disabled:bg-pos-danger;
+  }
+
+  /*
+   * Guardando, imprimiendo…: <button aria-busy={pendiente}> se va llenando como un líquido.
+   * http.ts espera a que el llenado termine (LLENADO_MS): si cambia su duración, ajustar los dos.
+   */
+  .btn[aria-busy="true"] {
+    @apply relative isolate cursor-progress overflow-hidden opacity-100;
+  }
+
+  .btn[aria-busy="true"]::before {
+    @apply absolute inset-0 -z-10 origin-bottom-left animate-llenar content-[''];
+    background-color: var(--llenado, theme("colors.pos.accentMedium"));
   }
 
   .input {

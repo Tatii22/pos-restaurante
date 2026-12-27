@@ -81,7 +81,7 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
               <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
             </div>
             {/* mt-6: a la altura de los campos, no de sus etiquetas */}
-            <button type="submit" className="btn-soft min-h-11 text-pos-forest sm:mt-6" disabled={!completo || guardando}>
+            <button type="submit" className="btn-soft min-h-11 text-pos-forest sm:mt-6" aria-busy={guardando} disabled={!completo || guardando}>
               <Plus size={18} aria-hidden="true" />
               {guardando ? "Agregando…" : "Agregar"}
             </button>
