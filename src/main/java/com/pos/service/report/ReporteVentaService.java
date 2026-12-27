@@ -1,5 +1,6 @@
 package com.pos.service.report;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.pos.dto.report.ReporteVentaDTO;
 import com.pos.dto.venta.VentaResponseDTO;
 import com.pos.entity.AbonoFiado;
@@ -38,6 +39,7 @@ public class ReporteVentaService {
         this.calculosFinancierosService = calculosFinancierosService;
     }
 
+    @Transactional(readOnly = true)
     public ReporteVentaDTO generarReporteVentas(LocalDate fechaInicio, LocalDate fechaFin) {
         LocalDateTime inicio = fechaInicio.atStartOfDay();
         LocalDateTime fin = fechaFin.atTime(23, 59, 59);
@@ -81,9 +83,7 @@ public class ReporteVentaService {
         BigDecimal totalEfectivo = calculosFinancierosService.sumarRecaudoPorPeriodo(inicio, fin, MedioFinanciero.EFECTIVO);
         BigDecimal totalTransferencia = calculosFinancierosService.sumarRecaudoPorPeriodo(inicio, fin, MedioFinanciero.TRANSFERENCIA);
 
-        List<VentaResponseDTO> ventasDTO = ventas.stream()
-                .map(ventaService::construirRespuesta)
-                .toList();
+        List<VentaResponseDTO> ventasDTO = ventaService.construirRespuestas(ventas);
 
         List<AbonoFiado> abonosPeriodo = abonoFiadoRepository.findByFechaBetweenAndFechaAnulacionIsNullOrderByFechaAsc(inicio, fin);
         for (AbonoFiado a : abonosPeriodo) {

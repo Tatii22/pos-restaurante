@@ -1,5 +1,6 @@
 package com.pos.service.report;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.pos.dto.report.ReporteCierreTurnoDTO;
 import com.pos.dto.turno.GastoCajaResponseDTO;
 import com.pos.dto.venta.VentaResponseDTO;
@@ -47,6 +48,7 @@ public class ReporteTurnoService {
         this.calculosFinancierosService = calculosFinancierosService;
     }
 
+    @Transactional(readOnly = true)
     public ReporteCierreTurnoDTO generarReporteTurno(Long turnoId) {
         if (turnoId == null) {
             throw new IllegalArgumentException("Turno ID no puede ser nulo");
@@ -140,7 +142,7 @@ public class ReporteTurnoService {
     }
 
     private List<VentaResponseDTO> mapVentas(List<Venta> ventas) {
-        return ventas.stream().map(ventaService::construirRespuesta).toList();
+        return ventaService.construirRespuestas(ventas);
     }
 
     private List<GastoCajaResponseDTO> mapGastos(List<GastoCaja> gastos) {

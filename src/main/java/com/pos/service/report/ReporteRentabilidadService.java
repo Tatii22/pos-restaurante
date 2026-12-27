@@ -1,5 +1,6 @@
 package com.pos.service.report;
 
+import org.springframework.transaction.annotation.Transactional;
 import com.pos.dto.gasto.GastoResponseDTO;
 import com.pos.dto.report.DescuadreReporteDTO;
 import com.pos.dto.report.ReporteRentabilidadDTO;
@@ -56,6 +57,7 @@ public class ReporteRentabilidadService {
         this.calculosFinancierosService = calculosFinancierosService;
     }
 
+    @Transactional(readOnly = true)
     public ReporteRentabilidadDTO generarReporte(LocalDate fechaInicio, LocalDate fechaFin) {
         validarFechas(fechaInicio, fechaFin);
 
@@ -163,7 +165,7 @@ public class ReporteRentabilidadService {
     }
 
     private List<VentaResponseDTO> mapVentas(List<Venta> ventas) {
-        return ventas.stream().map(ventaService::construirRespuesta).toList();
+        return ventaService.construirRespuestas(ventas);
     }
 
     private List<GastoResponseDTO> mapGastos(List<GastoCaja> caja, List<GastoAdmin> admin) {

@@ -58,17 +58,17 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
     );
 
     @Override
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})
     Page<Venta> findAll(Specification<Venta> spec, Pageable pageable);
 
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})
     List<Venta> findByFechaBetweenAndEstadoIn(
             LocalDateTime inicio,
             LocalDateTime fin,
             List<EstadoVenta> estados
     );
 
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})
     List<Venta> findByTurnoAndEstadoAndFechaBetween(
             TurnoCaja turno,
             EstadoVenta estado,
@@ -82,7 +82,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
             EstadoVenta estado
     );
 
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})
     List<Venta> findByClienteAndEstadoAndSaldoPendienteGreaterThanOrderByFechaAsc(
             Cliente cliente,
             EstadoVenta estado,
@@ -171,7 +171,7 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
 
     // ─── Ventas de mesero ───────────────────────────────────────────
 
-    @EntityGraph(attributePaths = "usuario")
+    @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})
     List<Venta> findByTurnoAndCanalVentaAndUsuarioOrderByFechaDesc(
             TurnoCaja turno,
             CanalVenta canalVenta,

@@ -252,6 +252,8 @@ public class TurnoCajaService {
                 usuario, turno, null);
     }
 
+    // Solo lectura: decorarMetricasCierre toca campos @Column (esperado) que no deben guardarse.
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public List<TurnoCaja> listarPorRango(LocalDate fechaInicio, LocalDate fechaFin,
             String username) {
         Usuario usuario = usuarioRepository.findByUsername(username)

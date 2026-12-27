@@ -1,5 +1,8 @@
 package com.pos.service;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.util.Collection;
 import com.pos.dto.venta.VentaPagoDetalleDTO;
 import com.pos.entity.Venta;
 import com.pos.entity.VentaPagoDetalle;
@@ -66,6 +69,23 @@ public class VentaPagoDetalleService {
                         detalle.getCambioEfectivo()
                 ))
                 .orElse(null);
+    }
+
+    /** Pagos de varias ventas en una sola consulta (evita una consulta por venta en listados). */
+    public Map<Long, VentaPagoDetalleDTO> obtenerVarios(Collection<Long> ventaIds) {
+        if (ventaIds == null || ventaIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, VentaPagoDetalleDTO> porVenta = new HashMap<>();
+        for (VentaPagoDetalle detalle : ventaPagoDetalleRepository.findAllById(ventaIds)) {
+            porVenta.put(detalle.getVentaId(), new VentaPagoDetalleDTO(
+                    detalle.getPagoEfectivo(),
+                    detalle.getPagoTransferencia(),
+                    detalle.getRecibidoEfectivo(),
+                    detalle.getRecibidoTransferencia(),
+                    detalle.getCambioEfectivo()));
+        }
+        return porVenta;
     }
 
     private BigDecimal nonNegative(BigDecimal value) {

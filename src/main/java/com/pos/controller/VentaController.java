@@ -144,10 +144,10 @@ public class VentaController {
             tipoVenta = TipoVenta.DOMICILIO;
             turnoId = turnoDomi.get();
         }
-        Page<VentaResponseDTO> ventas = ventaService
-                .listarOperativas(estado, tipoVenta, turnoId, fechaInicio, fechaFin, clienteNombre, telefono, page, size)
-                .map(ventaService::construirRespuesta);
-        return ResponseEntity.ok(ventas);
+        Page<Venta> pagina = ventaService
+                .listarOperativas(estado, tipoVenta, turnoId, fechaInicio, fechaFin, clienteNombre, telefono, page, size);
+        return ResponseEntity.ok(new PageImpl<>(
+                ventaService.construirRespuestas(pagina.getContent()), pagina.getPageable(), pagina.getTotalElements()));
     }
 
     @PreAuthorize("hasAnyRole('CAJA','DOMI')")

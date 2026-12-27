@@ -120,6 +120,17 @@ public class VentaService {
         VentaPagoDetalleDTO pago = venta.getId() != null
                 ? ventaPagoDetalleService.obtener(venta.getId())
                 : null;
+        return construirRespuesta(venta, pago);
+    }
+
+    /** Listados y reportes: los pagos de todas las ventas en una sola consulta. */
+    public List<com.pos.dto.venta.VentaResponseDTO> construirRespuestas(List<Venta> ventas) {
+        java.util.Map<Long, VentaPagoDetalleDTO> pagos = ventaPagoDetalleService.obtenerVarios(
+                ventas.stream().map(Venta::getId).filter(java.util.Objects::nonNull).toList());
+        return ventas.stream().map(v -> construirRespuesta(v, pagos.get(v.getId()))).toList();
+    }
+
+    private com.pos.dto.venta.VentaResponseDTO construirRespuesta(Venta venta, VentaPagoDetalleDTO pago) {
         FormaPago formaPago = pagoCalculo.resolverFormaPago(
                 venta.getFormaPago(),
                 pago != null ? pago.pagoEfectivo() : BigDecimal.ZERO,
