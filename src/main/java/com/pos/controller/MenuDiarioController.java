@@ -6,6 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -16,8 +17,10 @@ import com.pos.exception.BadRequestException;
 import com.pos.mapper.MenuDiarioMapper;
 import com.pos.repository.UsuarioRepository;
 
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import com.pos.dto.menu.ArmarMenuDTO;
 import com.pos.dto.menu.MenuDiarioResponseDTO;
 import com.pos.entity.MenuDiario;
 
@@ -54,6 +57,19 @@ public class MenuDiarioController {
         return menuDiarioService.buscarMenuActivo()
                 .map(menu -> ResponseEntity.ok(MenuDiarioMapper.toDTO(menu)))
                 .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    /** Guarda de una vez los platos elegidos y deja el menú listo para vender. */
+    @PostMapping("/armar")
+    @PreAuthorize("hasRole('CAJA')")
+    public ResponseEntity<MenuDiarioResponseDTO> armar(
+            @Valid @RequestBody ArmarMenuDTO dto,
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Usuario usuario = usuarioRepository
+                .findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
+        return ResponseEntity.ok(MenuDiarioMapper.toDTO(menuDiarioService.armar(dto.platos(), usuario)));
     }
 
     /** "Empezar a vender": el menú queda listo y la caja sale del armado. */

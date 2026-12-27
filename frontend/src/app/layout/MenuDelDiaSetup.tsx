@@ -1,171 +1,195 @@
-import type { UseQueryResult } from "@tanstack/react-query";
-import { Plus, Utensils } from "lucide-react";
-import { ErrorState, FieldError } from "../../shared/EstadosVista";
-import type { InventarioDiario, Producto } from "../../shared/types";
-import { getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
-import type { ArranqueCajaState } from "./useArranqueCaja";
+import { useEffect, useMemo, useState } from "react";
+import type { UseMutationResult, UseQueryResult } from "@tanstack/react-query";
+import { Search, Utensils } from "lucide-react";
+import { compararCategorias, estiloCategoria } from "../../pages/ventas/iconosCategoria";
+import { Buscador } from "../../shared/Buscador";
+import { EmptyState, ErrorConReintento, ErrorState, LoadingState } from "../../shared/EstadosVista";
+import { FiltroChips } from "../../shared/FiltroChips";
+import type { InventarioDiario, MenuDiaActivo, PlatoMenu, Producto } from "../../shared/types";
+import { normalizarTexto } from "../../shared/utils";
+import { FilaPlato, idPorciones } from "./menuDelDia/FilaPlato";
+import { useSeleccionMenu } from "./menuDelDia/useSeleccionMenu";
 
 type Props = {
-  arranque: ArranqueCajaState;
+  turnoId: number;
+  armarMenuM: UseMutationResult<MenuDiaActivo, Error, PlatoMenu[]>;
   inventarioQ: UseQueryResult<InventarioDiario[]>;
   productosQ: UseQueryResult<Producto[]>;
-  onFinalizar: () => void;
+  onListo: () => void;
 };
 
-/** Bloqueo de inicio de jornada: armar el menú del día con su stock inicial. */
-export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar }: Props) {
-  const { productoId, setProductoId, stockInicial, setStockInicial, addMenuItemM, productosDisponiblesMenu } = arranque;
-  const platos = inventarioQ.data ?? [];
-  const guardando = addMenuItemM.isPending;
-  const elegido = productosDisponiblesMenu.find((p) => p.id === productoId);
-  // Sopas y demás platos sin conteo: solo se eligen
-  const sinPorciones = elegido?.contarPorciones === false;
-  const completo = !!productoId && (sinPorciones || Number(stockInicial) > 0);
-  const grupos = agruparPorCategoria(productosDisponiblesMenu);
-  const sinMasPlatos = productosQ.isSuccess && productosDisponiblesMenu.length === 0;
-  const errorCarga = inventarioQ.error || productosQ.error;
+const TODOS = "TODOS";
+const ELEGIDOS = "ELEGIDOS";
+const SIN_PLATOS: Producto[] = [];
+const SIN_INVENTARIO: InventarioDiario[] = [];
+
+const categoriaDe = (p: Producto) => p.categoriaNombre || "Sin categoría";
+
+/** Inicio de jornada: la caja toca los platos de hoy y pone cuántas porciones hay de cada uno. */
+export function MenuDelDiaSetup({ turnoId, armarMenuM, inventarioQ, productosQ, onListo }: Props) {
+  const platos = useMemo(
+    () =>
+      productosQ.data
+        ?.filter((p) => p.activo && p.tipoVenta === "MENU_DIARIO")
+        .sort((a, b) => compararCategorias(categoriaDe(a), categoriaDe(b)) || a.nombre.localeCompare(b.nombre, "es")) ?? SIN_PLATOS,
+    [productosQ.data]
+  );
+  const menu = useSeleccionMenu(turnoId, platos, inventarioQ.data ?? SIN_INVENTARIO);
+  const [busqueda, setBusqueda] = useState("");
+  const [filtro, setFiltro] = useState(TODOS);
+  /** Cada intento de empezar con porciones sin poner: lleva al primer plato que falta. */
+  const [intentos, setIntentos] = useState(0);
+
+  const consulta = normalizarTexto(busqueda);
+  const visibles = platos.filter((p) => {
+    // Al buscar se mira en todo el menú, sin importar el filtro puesto
+    if (consulta) return normalizarTexto(p.nombre).includes(consulta);
+    if (filtro === ELEGIDOS) return menu.seleccion[p.id] !== undefined;
+    return filtro === TODOS || categoriaDe(p) === filtro;
+  });
+  const categorias = [...new Set(platos.map(categoriaDe))];
+  const grupos = categorias.map((c) => [c, visibles.filter((p) => categoriaDe(p) === c)] as const).filter(([, lista]) => lista.length > 0);
+
+  const cargando = inventarioQ.isLoading || productosQ.isLoading;
+  const conError = inventarioQ.isError ? inventarioQ : productosQ.isError ? productosQ : null;
+  const guardando = armarMenuM.isPending;
+  const total = menu.elegidos.length;
+  const faltantes = menu.sinCantidad.length;
+
+  useEffect(() => {
+    if (intentos > 0) document.querySelector<HTMLInputElement>('input[aria-invalid="true"]')?.focus();
+  }, [intentos]);
+
+  function empezar() {
+    if (faltantes > 0) {
+      setBusqueda("");
+      setFiltro(ELEGIDOS);
+      setIntentos((n) => n + 1);
+      return;
+    }
+    armarMenuM.mutate(menu.platosParaGuardar, {
+      onSuccess: () => {
+        menu.olvidarBorrador();
+        onListo();
+      }
+    });
+  }
+
+  /** Enter en el buscador: si queda un solo plato, lo elige y pasa a sus porciones. */
+  function elegirUnico() {
+    if (!consulta || visibles.length !== 1) return;
+    const [plato] = visibles;
+    menu.elegir(plato.id);
+    requestAnimationFrame(() => document.getElementById(idPorciones(plato.id))?.focus());
+  }
 
   return (
-    <div className="grid min-h-[70vh] place-items-center">
-      <div className="card w-full max-w-xl animate-entrar p-5 sm:p-6">
-        <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-xl bg-pos-accentSoft text-pos-forest">
-          <Utensils size={24} />
-        </span>
-        <h1 className="mt-4 text-2xl font-semibold text-pos-forest">Arma el menú del día</h1>
-        <p className="mt-1 text-sm text-pos-text/80">
-          Agrega los platos de hoy y cuántas porciones hay de cada uno. La sopa solo se elige, sin cantidad.
-        </p>
+    <div className="animate-entrar">
+      <header>
+        <h1 className="text-2xl font-semibold text-pos-forest">Arma el menú del día</h1>
+        <p className="text-sm text-pos-text/80">Toca los platos que hay hoy y ajusta sus porciones.</p>
+      </header>
 
-        {sinMasPlatos ? (
-          <p className="mt-5 rounded-xl bg-pos-bg p-3 text-sm">
-            {platos.length > 0
-              ? "Ya agregaste todos los platos del menú diario."
-              : "No hay platos de menú diario activos. Pídele al administrador que los cree en Productos."}
-          </p>
-        ) : (
+      {cargando && <LoadingState className="mt-4" label="Cargando platos…" rows={6} />}
+      {!cargando && conError && (
+        <ErrorConReintento className="mt-4" error={conError.error} onReintentar={() => conError.refetch()} cargando={conError.isFetching} />
+      )}
+      {!cargando && !conError && platos.length === 0 && (
+        <div className="card mt-4">
+          <EmptyState icon={Utensils} message="No hay platos de menú del día activos. Pídele al administrador que los cree en Productos." />
+        </div>
+      )}
+
+      {!cargando && !conError && platos.length > 0 && (
+        <>
           <form
-            className="mt-5 grid gap-3 sm:grid-cols-[minmax(0,1fr)_7rem_auto] sm:items-start"
+            className="sticky z-10 -mx-1 bg-pos-bg px-1 py-3"
+            style={{ top: "var(--header-h, 4rem)" }}
             onSubmit={(e) => {
               e.preventDefault();
-              if (completo && !guardando) addMenuItemM.mutate();
+              elegirUnico();
             }}
           >
-            <div>
-              <label className="label" htmlFor="layout-producto">
-                Plato
-              </label>
-              <select
-                id="layout-producto"
-                className="input min-h-11"
-                aria-describedby="layout-producto-error"
-                disabled={productosQ.isLoading}
-                value={productoId}
-                onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
-              >
-                <option value="">{productosQ.isLoading ? "Cargando platos…" : "Elige un plato"}</option>
-                {grupos.map(([categoria, productos]) => (
-                  <optgroup key={categoria} label={categoria}>
-                    {productos.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.nombre} · {money.format(Number(p.precio))}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </select>
-              <FieldError id="layout-producto-error" message={getFieldError(addMenuItemM.error, "productoId")} />
-            </div>
-            {sinPorciones ? (
-              <div>
-                <p className="label">Porciones</p>
-                <p className="flex min-h-11 items-center text-sm text-pos-text/80">No se cuentan</p>
-              </div>
-            ) : (
-            <div>
-              <label className="label" htmlFor="layout-stock">
-                Porciones
-              </label>
-              <input
-                id="layout-stock"
-                className="input min-h-11 tabular-nums"
-                inputMode="numeric"
-                autoComplete="off"
-                aria-describedby="layout-stock-error"
-                value={stockInicial}
-                onChange={(e) => setStockInicial(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              />
-              <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
-            </div>
-            )}
-            {/* mt-6: a la altura de los campos, no de sus etiquetas */}
-            <button type="submit" className="btn-soft min-h-11 text-pos-forest sm:mt-6" aria-busy={guardando} disabled={!completo || guardando}>
-              <Plus size={18} aria-hidden="true" />
-              {guardando ? "Agregando…" : "Agregar"}
-            </button>
+            <Buscador valor={busqueda} onCambiar={setBusqueda} etiqueta="Buscar plato" placeholder="Buscar plato…" />
           </form>
-        )}
 
-        {addMenuItemM.isError && (
-          <ErrorState className="mt-3" message={getErrorMessageExcept(addMenuItemM.error, ["productoId", "stockInicial"])} />
-        )}
-        {!!errorCarga && (
-          <div className="mt-3 space-y-2">
-            <ErrorState error={errorCarga} />
-            <button
-              type="button"
-              className="btn-ghost min-h-11 w-full"
-              onClick={() => {
-                if (inventarioQ.isError) inventarioQ.refetch();
-                if (productosQ.isError) productosQ.refetch();
-              }}
-            >
-              Reintentar
-            </button>
+          {!consulta && (
+            <FiltroChips
+              etiqueta="Filtrar platos"
+              opciones={[
+                { id: TODOS, etiqueta: "Todos", cantidad: platos.length },
+                { id: ELEGIDOS, etiqueta: "Elegidos", cantidad: total },
+                ...(categorias.length > 1
+                  ? categorias.map((c) => ({ id: c, etiqueta: c, cantidad: platos.filter((p) => categoriaDe(p) === c).length }))
+                  : [])
+              ]}
+              valor={filtro}
+              onCambiar={setFiltro}
+            />
+          )}
+
+          <div className="mt-4 space-y-5">
+            {grupos.length === 0 && (
+              <EmptyState
+                icon={consulta ? Search : Utensils}
+                message={consulta ? `Ningún plato coincide con "${busqueda.trim()}".` : "Todavía no has elegido platos."}
+              />
+            )}
+            {grupos.map(([categoria, lista]) => {
+              const { icono: Icono, suave } = estiloCategoria(categoria);
+              return (
+                <section key={categoria} aria-label={categoria}>
+                  <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold">
+                    <span aria-hidden="true" className={`grid h-7 w-7 place-items-center rounded-lg ${suave}`}>
+                      <Icono size={16} />
+                    </span>
+                    {categoria}
+                  </h2>
+                  <ul className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    {lista.map((p) => (
+                      <FilaPlato
+                        key={p.id}
+                        plato={p}
+                        porciones={menu.seleccion[p.id]}
+                        marcarFaltante={intentos > 0}
+                        disabled={guardando}
+                        onElegir={() => menu.elegir(p.id)}
+                        onQuitar={() => menu.quitar(p.id)}
+                        onPorciones={(n) => menu.cambiarPorciones(p.id, n)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
           </div>
-        )}
 
-        {platos.length > 0 && (
-          <section className="mt-5" aria-labelledby="titulo-platos-hoy">
-            <h2 id="titulo-platos-hoy" className="text-sm font-semibold">
-              Platos de hoy ({platos.length})
-            </h2>
-            <ul className="mt-1 divide-y divide-pos-border border-y border-pos-border text-sm">
-              {platos.map((i) => (
-                <li key={i.id} className="flex animate-entrar items-baseline justify-between gap-3 py-2.5">
-                  <span className="min-w-0 break-words font-medium">{i.producto}</span>
-                  <span className="shrink-0 tabular-nums text-pos-text/80">
-                    {i.contarPorciones === false ? "Sin contar porciones" : `${i.stockActual} ${i.stockActual === 1 ? "porción" : "porciones"}`}
+          <div className="sticky bottom-0 z-10 -mx-4 mt-5 border-t border-pos-border bg-pos-card px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:-mx-6 md:px-6">
+            {armarMenuM.isError && <ErrorState className="mb-3" error={armarMenuM.error} />}
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-sm" aria-live="polite">
+                <span className="block font-semibold tabular-nums">
+                  {total === 0 ? "Elige al menos un plato" : `${total} ${total === 1 ? "plato elegido" : "platos elegidos"}`}
+                </span>
+                {faltantes > 0 && (
+                  <span className="block text-pos-danger">
+                    {faltantes === 1 ? "A 1 le faltan las porciones" : `A ${faltantes} les faltan las porciones`}
                   </span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-
-        {arranque.marcarListoM.isError && <ErrorState className="mt-3" error={arranque.marcarListoM.error} />}
-        <button
-          type="button"
-          className="btn-primary mt-5 min-h-12 w-full text-base"
-          aria-busy={arranque.marcarListoM.isPending}
-          disabled={platos.length === 0 || arranque.marcarListoM.isPending}
-          onClick={onFinalizar}
-        >
-          {arranque.marcarListoM.isPending ? "Abriendo ventas…" : "Empezar a vender"}
-        </button>
-        {platos.length === 0 && !sinMasPlatos && (
-          <p className="mt-2 text-center text-xs text-pos-text/80">Agrega al menos un plato para continuar.</p>
-        )}
-      </div>
+                )}
+              </p>
+              <button
+                type="button"
+                className="btn-primary min-h-12 shrink-0 text-base sm:px-8"
+                aria-busy={guardando}
+                disabled={total === 0 || guardando}
+                onClick={empezar}
+              >
+                {guardando ? "Abriendo ventas…" : "Empezar a vender"}
+              </button>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
-}
-
-/** Platos agrupados por categoría (Almuerzos, Sopas…) para elegirlos más rápido. */
-function agruparPorCategoria(productos: Producto[]): [string, Producto[]][] {
-  const grupos = new Map<string, Producto[]>();
-  for (const p of productos) {
-    const categoria = p.categoriaNombre || "Sin categoría";
-    grupos.set(categoria, [...(grupos.get(categoria) ?? []), p]);
-  }
-  return [...grupos.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
 }

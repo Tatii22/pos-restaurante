@@ -298,6 +298,9 @@ export type MenuDiaActivo = {
   listo: boolean;
 };
 
+/** Plato elegido para el menú del día; sin `porciones` si no se cuentan (sopas). */
+export type PlatoMenu = { productoId: number; porciones?: number };
+
 export type InventarioDiario = {
   id: number;
   fecha: string;

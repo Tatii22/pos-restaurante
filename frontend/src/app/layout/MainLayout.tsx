@@ -89,7 +89,7 @@ export function MainLayout() {
 
   const meserosPendientes = useMeserosPendientes(isCajaSessionReady);
 
-  const arranque = useArranqueCaja({ resolvedRole, inventarioQ, productosQ });
+  const arranque = useArranqueCaja({ resolvedRole, inventarioQ });
   const alertas = useAlertasStock({ inventario: inventarioQ.data, role, resolvedRole, turno });
   const pago = usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole });
 
@@ -177,22 +177,14 @@ export function MainLayout() {
         {turnoCerrado && <DespedidaTurno turno={turnoCerrado} onSalir={salirTrasCierre} />}
         {showTurnoModal && !turnoCerrado && <AperturaTurnoGate arranque={arranque} />}
 
-        {needsMenu && !showTurnoModal && (
+        {needsMenu && !showTurnoModal && !turnoCerrado && turno && (
           <MenuDelDiaSetup
-            arranque={arranque}
+            key={turno.id}
+            turnoId={turno.id}
+            armarMenuM={arranque.armarMenuM}
             inventarioQ={inventarioQ}
             productosQ={productosQ}
-            onFinalizar={() =>
-              arranque.marcarListoM.mutate(undefined, {
-                onSuccess: () => {
-                  queryClient.invalidateQueries({ queryKey: ["catalogo-hoy"] });
-                  queryClient.invalidateQueries({ queryKey: ["inventario-ventas"] });
-                  queryClient.refetchQueries({ queryKey: ["catalogo-hoy"], type: "active" });
-                  queryClient.refetchQueries({ queryKey: ["inventario-ventas"], type: "active" });
-                  navigate("/ventas");
-                }
-              })
-            }
+            onListo={() => navigate("/ventas")}
           />
         )}
 
