@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../../shared/api/posApi";
 import { useTurnoStore } from "../../shared/store/turnoStore";
 import { aplicarTeclaMonto } from "../../shared/TecladoMonto";
-import type { Role } from "../../shared/types";
+import type { AbonoFiado, Role } from "../../shared/types";
 import { parseCurrencyInput } from "../../shared/utils";
 
 type Params = {
@@ -22,6 +22,8 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
   const [abonoEfectivo, setAbonoEfectivo] = useState("0");
   const [abonoTransferencia, setAbonoTransferencia] = useState("0");
   const [abonoObservacion, setAbonoObservacion] = useState("");
+  /** Abono recién guardado: el modal muestra los vueltos y lo que queda debiendo. */
+  const [resultado, setResultado] = useState<{ abono: AbonoFiado; cliente: string; quedaDebiendo: number } | null>(null);
   const [activeDebtField, setActiveDebtField] = useState<"TRANSFERENCIA" | "EFECTIVO">("EFECTIVO");
 
   const clientesQ = useQuery({
@@ -42,14 +44,20 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
         montoTransferencia: parseCurrencyInput(abonoTransferencia),
         observacion: abonoObservacion.trim() || undefined
       }),
-    onSuccess: async () => {
-      setShowPagoDeuda(false);
-      setSelectedClienteId(null);
+    onSuccess: async (abono) => {
+      const cliente = clienteDetalleQ.data;
+      setResultado({
+        abono,
+        cliente: cliente?.nombre ?? "",
+        quedaDebiendo: Math.max(0, Number(cliente?.deudaTotal ?? abono.monto) - Number(abono.monto))
+      });
       limpiarAbono();
       await queryClient.invalidateQueries({ queryKey: ["fiados-clientes-menu"] });
       await queryClient.invalidateQueries({ queryKey: ["fiado-cliente-detalle-layout"] });
       await queryClient.invalidateQueries({ queryKey: ["turno-activo-layout"] });
       await queryClient.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
+      await queryClient.invalidateQueries({ queryKey: ["clientes-page"] });
+      await queryClient.invalidateQueries({ queryKey: ["cliente-detalle"] });
       if (resolvedRole === "CAJA") {
         posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
       }
@@ -81,18 +89,22 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
     else setAbonoEfectivo(aplicar);
   }
 
-  function abrir() {
-    abonoM.reset();
+  /** Con cliente entra directo a su abono; sin él, a la lista de deudores. */
+  function abrir(clienteId: number | null = null) {
+    elegirCliente(clienteId);
+    setResultado(null);
     setShowPagoDeuda(true);
   }
 
   function cerrar() {
     setShowPagoDeuda(false);
     elegirCliente(null);
+    setResultado(null);
   }
 
   return {
     showPagoDeuda,
+    resultado,
     selectedClienteId,
     elegirCliente,
     montoEfectivo,

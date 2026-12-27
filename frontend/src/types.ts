@@ -181,6 +181,12 @@ export type AbonoFiado = {
   turnoId: number | null;
   /** Efectivo que el cajero debe devolver al cliente. Cero si no aplica. */
   cambioEfectivo?: number;
+  /** Se recibió al registrar una venta fiada: se anula junto con la venta. */
+  inicial: boolean;
+  fechaAnulacion: string | null;
+  motivoAnulacion: string | null;
+  /** Este usuario puede anularlo (la caja, solo los del turno abierto). */
+  anulable: boolean;
 };
 
 export type ClienteDetalle = {
@@ -193,6 +199,8 @@ export type ClienteDetalle = {
   deudaTotal: number;
   ventasPendientes: Venta[];
   abonos: AbonoFiado[];
+  /** Ids de las ventas pendientes que este usuario puede anular. */
+  ventasAnulables: number[];
 };
 
 export type PageResponse<T> = {

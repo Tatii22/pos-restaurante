@@ -2,6 +2,7 @@ package com.pos.controller;
 
 import com.pos.dto.fiado.AbonoFiadoCreateDTO;
 import com.pos.dto.fiado.AbonoFiadoResponseDTO;
+import com.pos.dto.fiado.AnularAbonoDTO;
 import com.pos.dto.fiado.ClienteSearchDTO;
 import com.pos.dto.fiado.ClienteCreateDTO;
 import com.pos.dto.fiado.ClienteDetalleDTO;
@@ -60,8 +61,10 @@ public class FiadoController {
 
     @PreAuthorize("hasAnyRole('CAJA','DOMI','ADMIN')")
     @GetMapping("/clientes/{id}")
-    public ResponseEntity<ClienteDetalleDTO> obtenerCliente(@PathVariable Long id) {
-        return ResponseEntity.ok(fiadoService.obtenerDetalle(id));
+    public ResponseEntity<ClienteDetalleDTO> obtenerCliente(
+            @PathVariable Long id,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(fiadoService.obtenerDetalle(id, usuarioActual(userDetails)));
     }
 
     @PreAuthorize("hasAnyRole('CAJA','DOMI','ADMIN')")
@@ -75,8 +78,21 @@ public class FiadoController {
     public ResponseEntity<AbonoFiadoResponseDTO> registrarAbono(
             @Valid @RequestBody AbonoFiadoCreateDTO dto,
             @AuthenticationPrincipal UserDetails userDetails) {
-        Usuario usuario = usuarioRepository.findByUsername(userDetails.getUsername())
+        return ResponseEntity.ok(fiadoService.registrarAbono(dto, usuarioActual(userDetails)));
+    }
+
+    /** CAJA: solo abonos del turno abierto. ADMIN: cualquiera. */
+    @PreAuthorize("hasAnyRole('CAJA','ADMIN')")
+    @PostMapping("/abonos/{id}/anular")
+    public ResponseEntity<AbonoFiadoResponseDTO> anularAbono(
+            @PathVariable Long id,
+            @Valid @RequestBody AnularAbonoDTO dto,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        return ResponseEntity.ok(fiadoService.anularAbono(id, dto.motivo(), usuarioActual(userDetails)));
+    }
+
+    private Usuario usuarioActual(UserDetails userDetails) {
+        return usuarioRepository.findByUsername(userDetails.getUsername())
                 .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-        return ResponseEntity.ok(fiadoService.registrarAbono(dto, usuario));
     }
 }

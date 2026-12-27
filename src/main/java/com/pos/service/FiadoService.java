@@ -31,6 +31,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -44,6 +45,7 @@ public class FiadoService {
     private final VentaPagoDetalleService ventaPagoDetalleService;
     private final MovimientoFinancieroService movimientoFinancieroService;
     private final AuditService auditService;
+    private final FiadoAnulacionService anulaciones;
 
     // ─────────────────────────────────────────────────────────────────
     // CONSULTAS
@@ -123,20 +125,26 @@ public class FiadoService {
     }
 
     @Transactional
-    public ClienteDetalleDTO obtenerDetalle(Long clienteId) {
+    public ClienteDetalleDTO obtenerDetalle(Long clienteId, Usuario usuario) {
         Cliente cliente = obtenerCliente(clienteId);
         BigDecimal deudaTotal = calcularDeudaTotal(cliente);
 
+        Set<Long> abonosADeuda = abonoFiadoRepository.findIdsAbonosADeuda(cliente);
         List<AbonoFiadoResponseDTO> abonos = abonoFiadoRepository
                 .findByClienteOrderByFechaDesc(cliente)
                 .stream()
-                .map(a -> toAbonoDto(a, BigDecimal.ZERO))
+                .map(a -> toAbonoDto(a, BigDecimal.ZERO, !abonosADeuda.contains(a.getId()), usuario))
                 .toList();
 
-        List<com.pos.dto.venta.VentaResponseDTO> ventasPendientes = ventaRepository
+        List<Venta> pendientes = ventaRepository
                 .findByClienteAndEstadoAndSaldoPendienteGreaterThanOrderByFechaAsc(
-                        cliente, EstadoVenta.DESPACHADA, BigDecimal.ZERO)
-                .stream()
+                        cliente, EstadoVenta.DESPACHADA, BigDecimal.ZERO);
+        List<Long> ventasAnulables = pendientes.stream()
+                .filter(v -> anulaciones.puedeAnular(usuario, v.getTurno()))
+                .filter(v -> anulaciones.abonadoDespues(v).signum() <= 0)
+                .map(Venta::getId)
+                .toList();
+        List<com.pos.dto.venta.VentaResponseDTO> ventasPendientes = pendientes.stream()
                 .map(v -> {
                     var pago = ventaPagoDetalleService.obtener(v.getId());
                     return new com.pos.dto.venta.VentaResponseDTO(
@@ -161,7 +169,7 @@ public class FiadoService {
                 cliente.getId(), cliente.getNombre(), cliente.getTelefono(),
                 cliente.getDireccionPredeterminada(), cliente.getNotas(),
                 deudaTotal.compareTo(BigDecimal.ZERO) > 0,
-                deudaTotal, ventasPendientes, abonos);
+                deudaTotal, ventasPendientes, abonos, ventasAnulables);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -287,7 +295,12 @@ public class FiadoService {
                 auditService.change("transferenciaAplicada", null, pago.transferenciaAplicada()),
                 auditService.change("cambioEfectivo", null, pago.cambioEfectivo()));
 
-        return toAbonoDto(abono, pago.cambioEfectivo());
+        return toAbonoDto(abono, pago.cambioEfectivo(), false, usuario);
+    }
+
+    @Transactional
+    public AbonoFiadoResponseDTO anularAbono(Long abonoId, String motivo, Usuario usuario) {
+        return toAbonoDto(anulaciones.anularAbono(abonoId, motivo, usuario), BigDecimal.ZERO, false, usuario);
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -409,14 +422,19 @@ public class FiadoService {
                 c.getActivo(), tieneDeuda, deuda, conteo);
     }
 
-    private AbonoFiadoResponseDTO toAbonoDto(AbonoFiado abono, BigDecimal cambio) {
+    private AbonoFiadoResponseDTO toAbonoDto(AbonoFiado abono, BigDecimal cambio, boolean inicial, Usuario usuario) {
         return new AbonoFiadoResponseDTO(
                 abono.getId(), abono.getFecha(),
                 abono.getMonto(), abono.getMontoEfectivo(), abono.getMontoTransferencia(),
                 abono.getFormaPago(), abono.getObservacion(),
                 abono.getUsuario() != null ? abono.getUsuario().getUsername() : "-",
                 abono.getTurno() != null ? abono.getTurno().getId() : null,
-                cambio != null ? cambio : BigDecimal.ZERO);
+                cambio != null ? cambio : BigDecimal.ZERO,
+                inicial,
+                abono.getFechaAnulacion(),
+                abono.getMotivoAnulacion(),
+                !inicial && abono.getFechaAnulacion() == null
+                        && anulaciones.puedeAnular(usuario, abono.getTurno()));
     }
 
     // ─────────────────────────────────────────────────────────────────

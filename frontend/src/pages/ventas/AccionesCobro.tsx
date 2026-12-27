@@ -2,7 +2,6 @@ type Props = {
   esDomi: boolean;
   esMesero: boolean;
   modoFiado: boolean;
-  hayCliente: boolean;
   guardando: boolean;
   enviandoCocina: boolean;
   checkoutMode: "SALON" | "LLEVAR";
@@ -16,7 +15,6 @@ export function AccionesCobro({
   esDomi,
   esMesero,
   modoFiado,
-  hayCliente,
   guardando,
   enviandoCocina,
   checkoutMode,
@@ -37,12 +35,7 @@ export function AccionesCobro({
 
   if (modoFiado) {
     return (
-      <button
-        className="btn-primary min-h-11"
-        disabled={guardando || !hayCliente}
-        onClick={onRegistrarFiado}
-        title={!hayCliente ? "Selecciona un cliente para continuar" : ""}
-      >
+      <button className="btn-primary min-h-11" disabled={guardando} onClick={onRegistrarFiado}>
         Registrar fiado
       </button>
     );

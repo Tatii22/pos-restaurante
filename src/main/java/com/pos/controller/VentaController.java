@@ -85,7 +85,8 @@ public class VentaController {
 
     /* ===================== ANULAR ===================== */
     // 💰 Ya estaba despachada → devuelve dinero + inventario
-    @PreAuthorize("hasRole('CAJA')")
+    // El ADMIN solo puede anular ventas fiadas (lo valida VentaAnulacionService)
+    @PreAuthorize("hasAnyRole('CAJA','ADMIN')")
     @PostMapping("/{id}/anular")
     @Operation(summary = "Anular venta despachada")
     public ResponseEntity<VentaResponseDTO> anular(

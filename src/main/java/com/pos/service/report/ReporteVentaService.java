@@ -85,7 +85,7 @@ public class ReporteVentaService {
                 .map(ventaService::construirRespuesta)
                 .toList();
 
-        List<AbonoFiado> abonosPeriodo = abonoFiadoRepository.findByFechaBetweenOrderByFechaAsc(inicio, fin);
+        List<AbonoFiado> abonosPeriodo = abonoFiadoRepository.findByFechaBetweenAndFechaAnulacionIsNullOrderByFechaAsc(inicio, fin);
         for (AbonoFiado a : abonosPeriodo) {
             BigDecimal monto = a.getMonto() != null ? a.getMonto() : BigDecimal.ZERO;
             BigDecimal montoE = a.getMontoEfectivo() != null ? a.getMontoEfectivo() : BigDecimal.ZERO;

@@ -65,6 +65,18 @@ public class MovimientoFinancieroService {
                 abono.getTurno(), null, abono, null, null, abono.getUsuario(), "Reduccion cartera por abono");
     }
 
+    /** Reverso con el mismo tipo y dirección contraria: los netos de recaudo lo descuentan solos. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarAnulacionAbono(AbonoFiado abono, Usuario usuario) {
+        LocalDateTime ahora = LocalDateTime.now();
+        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.EFECTIVO, abono.getMontoEfectivo(), -1,
+                abono.getTurno(), null, abono, null, null, usuario, "Anulacion abono fiado efectivo");
+        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.TRANSFERENCIA, abono.getMontoTransferencia(), -1,
+                abono.getTurno(), null, abono, null, null, usuario, "Anulacion abono fiado transferencia");
+        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.CARTERA, abono.getMonto(), 1,
+                abono.getTurno(), null, abono, null, null, usuario, "La deuda vuelve por anulacion de abono");
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarGastoCaja(GastoCaja gasto) {
         registrar(gasto.getFecha(), MovimientoFinancieroTipo.GASTO_CAJA, MedioFinanciero.EFECTIVO, gasto.getMontoEfectivo(), -1,

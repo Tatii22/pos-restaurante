@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Banknote, ChevronLeft, ChevronRight, Search, Smartphone, X, type LucideIcon } from "lucide-react";
+import { Banknote, CheckCircle2, ChevronLeft, ChevronRight, Search, Smartphone, X, type LucideIcon } from "lucide-react";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../../shared/EstadosVista";
 import { TecladoMonto } from "../../shared/TecladoMonto";
 import type { Cliente, ClienteDetalle } from "../../types";
@@ -10,7 +10,7 @@ const MAX_DIGITOS = 9;
 
 /** Abono a la deuda de un cliente fiado: elegir cliente y registrar el pago. */
 export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
-  const { selectedClienteId, elegirCliente, clientesQ, clienteDetalleQ, abonoM, cerrar } = pago;
+  const { resultado, selectedClienteId, elegirCliente, clientesQ, clienteDetalleQ, abonoM, cerrar } = pago;
   const guardando = abonoM.isPending;
 
   useEffect(() => {
@@ -23,14 +23,14 @@ export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-aparecer items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 !mt-0 flex animate-aparecer items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="titulo-pagar-deuda"
     >
       <div className="card flex max-h-[calc(100dvh-2rem)] w-full max-w-md animate-entrar flex-col overflow-hidden">
         <header className="flex shrink-0 items-center gap-1 border-b border-pos-border px-3 py-2">
-          {selectedClienteId && (
+          {selectedClienteId && !resultado && (
             <button
               type="button"
               aria-label="Volver a la lista de clientes"
@@ -42,14 +42,16 @@ export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
             </button>
           )}
           <h2 id="titulo-pagar-deuda" className="px-1 text-lg font-semibold text-pos-forest">
-            Pagar deuda
+            {resultado ? "Abono registrado" : "Pagar deuda"}
           </h2>
           <button type="button" aria-label="Cerrar" className="btn ml-auto h-11 w-11 p-0 hover:bg-pos-bg" onClick={cerrar} disabled={guardando}>
             <X size={18} />
           </button>
         </header>
 
-        {!selectedClienteId ? (
+        {resultado ? (
+          <AbonoRegistrado resultado={resultado} onListo={cerrar} />
+        ) : !selectedClienteId ? (
           <ListaDeudores clientes={clientesQ.data} cargando={clientesQ.isLoading} error={clientesQ.error} onElegir={elegirCliente} />
         ) : clienteDetalleQ.data ? (
           <FormularioAbono cliente={clienteDetalleQ.data} pago={pago} />
@@ -59,6 +61,34 @@ export function ModalPagarDeuda({ pago }: { pago: PagoDeudaState }) {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function AbonoRegistrado({ resultado, onListo }: { resultado: NonNullable<PagoDeudaState["resultado"]>; onListo: () => void }) {
+  const { abono, cliente, quedaDebiendo } = resultado;
+  const vueltos = Number(abono.cambioEfectivo ?? 0);
+  return (
+    <div className="animate-entrar space-y-4 p-4" role="status">
+      <p className="flex items-center gap-3 rounded-xl bg-pos-accentSoft p-3 text-sm font-semibold text-pos-forest">
+        <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
+        <span className="min-w-0 break-words">
+          {cliente} abonó <span className="whitespace-nowrap tabular-nums">{money.format(abono.monto)}</span>
+        </span>
+      </p>
+      {vueltos > 0 && (
+        <div className="flex items-center justify-between rounded-xl bg-pos-infoSoft px-3 py-3 text-pos-info">
+          <span className="font-semibold">Entrega de vueltos</span>
+          <span className="text-2xl font-bold tabular-nums">{money.format(vueltos)}</span>
+        </div>
+      )}
+      <div className="flex items-center justify-between px-3">
+        <span className="text-sm">{quedaDebiendo > 0 ? "Queda debiendo" : "Quedó a paz y salvo"}</span>
+        {quedaDebiendo > 0 && <span className="text-xl font-bold tabular-nums text-pos-danger">{money.format(quedaDebiendo)}</span>}
+      </div>
+      <button type="button" className="btn-primary min-h-12 w-full text-base" onClick={onListo} autoFocus>
+        Listo
+      </button>
     </div>
   );
 }

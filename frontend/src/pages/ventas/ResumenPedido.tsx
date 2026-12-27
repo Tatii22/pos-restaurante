@@ -9,7 +9,7 @@ type Props = {
   total: number;
   /** Datos del cliente y líneas del pedido: la zona que hace scroll. */
   children: ReactNode;
-  /** Panel de fiado, descuento, etc., encima del total. */
+  /** Descuento, encima del total. Solo cosas de una línea: el pie le quita alto a los productos. */
   extras?: ReactNode;
   /** Botones de cobro, siempre visibles al pie. */
   acciones: ReactNode;

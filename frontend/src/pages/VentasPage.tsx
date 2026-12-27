@@ -11,11 +11,12 @@ import { CarritoLista } from "./ventas/CarritoLista";
 import { AccionesCobro } from "./ventas/AccionesCobro";
 import { BarraPedidoMovil } from "./ventas/BarraPedidoMovil";
 import { compararCategorias } from "./ventas/iconosCategoria";
+import { ClienteFiado } from "./ventas/ClienteFiado";
 import { CategoriasChips } from "./ventas/CategoriasChips";
 import { DatosClienteVenta } from "./ventas/DatosClienteVenta";
 import { ModalCobro } from "./ventas/ModalCobro";
 import { ModalDescuento } from "./ventas/ModalDescuento";
-import { ModoFiadoPanel } from "./ventas/ModoFiadoPanel";
+import { ModalElegirCliente } from "./ventas/ModalElegirCliente";
 import { ProductGrid } from "./ventas/ProductGrid";
 import { ResumenPedido } from "./ventas/ResumenPedido";
 import { MEDIA_ESCRITORIO, useMediaQuery } from "../shared/hooks/useMediaQuery";
@@ -85,7 +86,8 @@ export function VentasPage() {
 
   const fiadoStore = useFiadoStore();
   const { selectedCliente, salirModoFiado, setSelectedCliente } = fiadoStore;
-  const modoFiado = fiadoStore.modoFiado && !esMesero;
+  const modoFiado = fiadoStore.modoFiado && !esMesero && !esDomi;
+  const [eligiendoCliente, setEligiendoCliente] = useState(false);
 
   const createSale = useMutation({
     // Nota sobre fechas en BD: Las columnas DATETIME(6) almacenan microsegundos (hasta 6 decimales).
@@ -215,7 +217,8 @@ export function VentasPage() {
       formaPago,
       pagoEfectivo: esFiadoSinPago ? 0 : cashValue,
       pagoTransferencia: esFiadoSinPago ? 0 : transferValue,
-      clienteNombre: clienteNombre.trim() ? clienteNombre.trim() : undefined,
+      // En fiado el nombre es el del cliente elegido (lo pone el backend)
+      clienteNombre: modoFiado ? undefined : clienteNombre.trim() || undefined,
       telefono: esDomi ? telefono.trim() : undefined,
       direccion: esDomi ? direccion.trim() : undefined,
       valorDomicilio: esDomi ? valorDomicilioNumero : undefined,
@@ -298,12 +301,12 @@ export function VentasPage() {
   }
 
   function abrirCobroFiado() {
-    if (!selectedCliente) {
-      setValidationWarns(["Debes seleccionar un cliente para registrar una venta fiada"]);
-      return;
-    }
     if (cart.length === 0) {
       setValidationWarns(["Agrega al menos un producto al pedido"]);
+      return;
+    }
+    if (!selectedCliente) {
+      setEligiendoCliente(true);
       return;
     }
     createSale.reset();
@@ -317,23 +320,17 @@ export function VentasPage() {
       total={total}
       onCerrar={esEscritorio ? undefined : () => setVerPedido(false)}
       extras={
-        <>
-          {modoFiado && (
-            <ModoFiadoPanel selectedCliente={selectedCliente} setSelectedCliente={setSelectedCliente} salirModoFiado={salirModoFiado} />
-          )}
-          {!esMesero && !esDomi && (
-            <button className="btn-ghost min-h-11 w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado}>
-              Descuento: {descuento}%
-            </button>
-          )}
-        </>
+        !esMesero && !esDomi ? (
+          <button className="btn-ghost min-h-11 w-full" onClick={() => setShowDiscountModal(true)} disabled={bloqueado}>
+            Descuento: {descuento}%
+          </button>
+        ) : null
       }
       acciones={
         <AccionesCobro
           esDomi={esDomi}
           esMesero={esMesero}
           modoFiado={modoFiado}
-          hayCliente={!!selectedCliente}
           guardando={createSale.isPending}
           enviandoCocina={printKitchenPreviewM.isPending}
           checkoutMode={checkoutMode}
@@ -344,7 +341,11 @@ export function VentasPage() {
       }
       error={showInlineError && !showPayModal ? <ErrorState message={pageErrorMessage} /> : null}
     >
-      <DatosClienteVenta datos={datos} esDomi={esDomi} valorDomicilioValido={valorDomicilioValido} error={createSale.error} />
+      {modoFiado ? (
+        <ClienteFiado cliente={selectedCliente} onElegir={() => setEligiendoCliente(true)} onSalir={salirModoFiado} />
+      ) : (
+        <DatosClienteVenta datos={datos} esDomi={esDomi} valorDomicilioValido={valorDomicilioValido} error={createSale.error} />
+      )}
       <CarritoLista cart={cart} onRemove={removeItem} onObservacionChange={cambiarObservacion} />
     </ResumenPedido>
   );
@@ -385,11 +386,22 @@ export function VentasPage() {
           onAbrir={() => setVerPedido(true)}
           onCerrar={() => setVerPedido(false)}
           onCobrar={!esDomi && !modoFiado && cart.length > 0 ? () => startCajaCheckout("SALON") : undefined}
-          modalEncima={showDiscountModal || showPayModal}
+          modalEncima={showDiscountModal || showPayModal || eligiendoCliente}
           cobrando={printKitchenPreviewM.isPending || createSale.isPending}
         >
           {resumen}
         </BarraPedidoMovil>
+      )}
+
+      {eligiendoCliente && (
+        <ModalElegirCliente
+          busquedaInicial={selectedCliente ? "" : clienteNombre}
+          onElegir={(cliente) => {
+            setSelectedCliente(cliente);
+            setEligiendoCliente(false);
+          }}
+          onClose={() => setEligiendoCliente(false)}
+        />
       )}
 
       {showDiscountModal && (

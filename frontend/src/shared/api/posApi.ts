@@ -169,6 +169,10 @@ export const posApi = {
     const { data } = await http.post<AbonoFiado>("/api/v1/fiados/abonos", payload);
     return data;
   },
+  anularAbonoFiado: async (id: number, motivo: string) => {
+    const { data } = await http.post<AbonoFiado>(`/api/v1/fiados/abonos/${id}/anular`, { motivo });
+    return data;
+  },
   catalogoHoy: async () => {
     const { data } = await http.get<CatalogoHoy>("/api/v1/ventas/catalogo-hoy");
     return data;

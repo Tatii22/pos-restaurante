@@ -154,6 +154,10 @@ export function MainLayout() {
             setShowFiadosMenu(false);
             pago.abrir();
           }}
+          onVerCuentas={() => {
+            setShowFiadosMenu(false);
+            navigate("/clientes");
+          }}
         />
       )}
 

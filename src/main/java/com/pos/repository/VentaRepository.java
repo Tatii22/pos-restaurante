@@ -106,6 +106,18 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
 
     List<Venta> findByClienteOrderByFechaDesc(Cliente cliente);
 
+    /** Ventas fiadas vigentes del cliente, de la más reciente a la más antigua. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("""
+        select v
+        from Venta v
+        where v.cliente = :cliente
+          and v.condicionPago = com.pos.entity.CondicionPago.FIADO
+          and v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+        order by v.fecha desc, v.id desc
+    """)
+    List<Venta> findFiadasVigentesByClienteForUpdate(@Param("cliente") Cliente cliente);
+
     @Query("""
         SELECT COALESCE(SUM(v.saldoPendiente), 0)
         FROM Venta v

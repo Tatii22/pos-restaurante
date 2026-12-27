@@ -37,7 +37,7 @@ export function DatosClienteVenta({ datos, esDomi, valorDomicilioValido, error }
 
   return (
     <div className="mb-3 grid grid-cols-1 gap-2">
-      {/* Nombre con autocomplete dropdown (siempre visible y editable) */}
+      {/* Nombre con autocomplete dropdown (en modo fiado lo reemplaza ClienteFiado) */}
       <div className="relative">
         <label className="label">
           Nombre {esDomi ? "(para domicilio)" : "(opcional)"}

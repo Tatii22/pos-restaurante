@@ -14,6 +14,8 @@ public record ClienteDetalleDTO(
         Boolean tieneDeuda,
         BigDecimal deudaTotal,
         List<VentaResponseDTO> ventasPendientes,
-        List<AbonoFiadoResponseDTO> abonos
+        List<AbonoFiadoResponseDTO> abonos,
+        /** Ventas pendientes que el usuario que consulta puede anular. */
+        List<Long> ventasAnulables
 ) {
 }

@@ -157,6 +157,7 @@ public class VentaFiadoService {
                         .montoTransferencia(transferenciaAplicada)
                         .formaPago(formaPagoAbono)
                         .cliente(ventaGuardada.getCliente())
+                        .venta(ventaGuardada)
                         .usuario(usuario)
                         .turno(turno)
                         .build());

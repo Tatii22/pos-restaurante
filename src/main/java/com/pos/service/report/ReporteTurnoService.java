@@ -78,7 +78,7 @@ public class ReporteTurnoService {
         BigDecimal totalAbonos = BigDecimal.ZERO;
         BigDecimal totalAbonosEfectivo = BigDecimal.ZERO;
         BigDecimal totalAbonosTransferencia = BigDecimal.ZERO;
-        List<AbonoFiado> abonosTurno = abonoFiadoRepository.findByTurnoOrderByFechaAsc(turno);
+        List<AbonoFiado> abonosTurno = abonoFiadoRepository.findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(turno);
         for (AbonoFiado a : abonosTurno) {
             BigDecimal monto = a.getMonto() != null ? a.getMonto() : BigDecimal.ZERO;
             BigDecimal montoE = a.getMontoEfectivo() != null ? a.getMontoEfectivo() : BigDecimal.ZERO;

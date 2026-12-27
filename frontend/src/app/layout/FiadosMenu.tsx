@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { ChevronRight, HandCoins, Wallet, X } from "lucide-react";
+import { BookUser, ChevronRight, HandCoins, Wallet, X } from "lucide-react";
 import type { Cliente } from "../../shared/types";
 import { money } from "../../shared/utils";
 import { usePanelFlotante } from "./usePanelFlotante";
@@ -8,12 +8,13 @@ type Props = {
   onClose: () => void;
   onRegistrarVentaFiada: () => void;
   onPagarDeuda: () => void;
+  onVerCuentas: () => void;
   /** Clientes con deuda; undefined mientras carga. */
   deudores: Cliente[] | undefined;
 };
 
-/** Menú flotante de fiados de la caja: registrar venta fiada o pagar una deuda. */
-export function FiadosMenu({ onClose, onRegistrarVentaFiada, onPagarDeuda, deudores }: Props) {
+/** Menú flotante de fiados de la caja: registrar venta fiada, pagar una deuda o ver las cuentas. */
+export function FiadosMenu({ onClose, onRegistrarVentaFiada, onPagarDeuda, onVerCuentas, deudores }: Props) {
   const ref = usePanelFlotante<HTMLDivElement>(onClose);
   const deudaTotal = (deudores ?? []).reduce((suma, c) => suma + c.deudaTotal, 0);
   const resumenDeuda = !deudores
@@ -35,6 +36,7 @@ export function FiadosMenu({ onClose, onRegistrarVentaFiada, onPagarDeuda, deudo
       <div className="grid gap-2">
         <OpcionFiado icono={HandCoins} titulo="Registrar venta fiada" detalle="Vender ahora y cobrar después" onClick={onRegistrarVentaFiada} />
         <OpcionFiado icono={Wallet} titulo="Pagar deuda" detalle={resumenDeuda} onClick={onPagarDeuda} />
+        <OpcionFiado icono={BookUser} titulo="Ver cuentas" detalle="Pedidos, abonos y anulaciones por cliente" onClick={onVerCuentas} />
       </div>
     </div>
   );

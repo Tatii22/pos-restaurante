@@ -1,6 +1,7 @@
 package com.pos.service.venta;
 
 import com.pos.dto.venta.VentaPagoDetalleDTO;
+import com.pos.entity.CondicionPago;
 import com.pos.entity.EstadoVenta;
 import com.pos.entity.TipoVenta;
 import com.pos.entity.TurnoCaja;
@@ -10,6 +11,7 @@ import com.pos.exception.BadRequestException;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.VentaRepository;
 import com.pos.service.AuditService;
+import com.pos.service.FiadoAnulacionService;
 import com.pos.service.MovimientoFinancieroService;
 import com.pos.service.VentaPagoDetalleService;
 import jakarta.transaction.Transactional;
@@ -33,6 +35,7 @@ public class VentaAnulacionService {
     private final MovimientoFinancieroService movimientoFinancieroService;
     private final AuditService auditService;
     private final VentaInventarioService inventario;
+    private final FiadoAnulacionService fiados;
 
     @Transactional
     public Venta cancelarVenta(Long ventaId, Usuario usuario) {
@@ -76,9 +79,13 @@ public class VentaAnulacionService {
             throw new BadRequestException("Solo se pueden anular ventas despachadas");
         }
 
-        if (!"CAJA".equals(usuario.getRol().getNombre())) {
+        // El ADMIN solo anula fiados; el resto de ventas las anula la caja
+        String rol = usuario.getRol().getNombre();
+        boolean esFiado = venta.getCondicionPago() == CondicionPago.FIADO;
+        if (!"CAJA".equals(rol) && !("ADMIN".equals(rol) && esFiado)) {
             throw new BadRequestException("Solo CAJA puede anular ventas");
         }
+        fiados.validarAnulacionVenta(venta, usuario);
 
         TurnoCaja turno = venta.getTurno();
         VentaPagoDetalleDTO pago = ventaPagoDetalleService.obtener(venta.getId());
@@ -90,6 +97,7 @@ public class VentaAnulacionService {
         turnoCajaRepository.save(turno);
 
         inventario.devolverInventario(venta);
+        fiados.anularAbonoInicial(venta);
 
         venta.setEstado(EstadoVenta.ANULADA);
         venta.setFechaAnulacion(LocalDateTime.now());

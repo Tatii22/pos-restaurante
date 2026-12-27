@@ -60,7 +60,7 @@ export const router = createBrowserRouter([
       { path: "gastos", element: <Protected roles={["CAJA", "ADMIN"]}><GastosPage /></Protected> },
       { path: "productos", element: <Protected roles={["ADMIN"]}><ProductosPage /></Protected> },
       { path: "categorias", element: <Protected roles={["ADMIN"]}><CategoriasPage /></Protected> },
-      { path: "clientes", element: <Protected roles={["ADMIN"]}><ClientesPage /></Protected> },
+      { path: "clientes", element: <Protected roles={["ADMIN", "CAJA"]}><ClientesPage /></Protected> },
       { path: "usuarios", element: <Protected roles={["ADMIN"]}><UsuariosPage /></Protected> },
       { path: "configuracion", element: <Protected roles={["ADMIN"]}><ConfiguracionPage /></Protected> }
     ]

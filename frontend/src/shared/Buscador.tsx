@@ -7,10 +7,11 @@ type Props = {
   etiqueta: string;
   placeholder: string;
   className?: string;
+  autoFocus?: boolean;
 };
 
 /** Campo de búsqueda con botón para borrar; la lista la filtra quien lo usa. */
-export function Buscador({ valor, onCambiar, etiqueta, placeholder, className = "" }: Props) {
+export function Buscador({ valor, onCambiar, etiqueta, placeholder, className = "", autoFocus }: Props) {
   return (
     <div className={`relative ${className}`}>
       <Search size={18} aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-pos-muted" />
@@ -25,6 +26,7 @@ export function Buscador({ valor, onCambiar, etiqueta, placeholder, className = 
         }}
         maxLength={60}
         autoComplete="off"
+        autoFocus={autoFocus}
       />
       {valor && (
         <button

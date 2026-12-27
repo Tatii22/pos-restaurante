@@ -16,6 +16,12 @@ public record AbonoFiadoResponseDTO(
         String usuario,
         Long turnoId,
         /** Efectivo que debe devolverse al cliente. Cero si no aplica. */
-        BigDecimal cambioEfectivo
+        BigDecimal cambioEfectivo,
+        /** Se recibió al registrar una venta fiada: se cancela junto con la venta. */
+        boolean inicial,
+        LocalDateTime fechaAnulacion,
+        String motivoAnulacion,
+        /** El usuario que consulta puede anularlo. */
+        boolean anulable
 ) {
 }

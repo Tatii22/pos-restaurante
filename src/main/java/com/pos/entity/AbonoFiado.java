@@ -47,4 +47,16 @@ public class AbonoFiado {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "turno_id")
     private TurnoCaja turno;
+
+    /** Venta fiada que se registró con este abono inicial; null en los abonos a la deuda. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "venta_id")
+    private Venta venta;
+
+    /** Con fecha, el abono está anulado: no cuenta en reportes y su deuda volvió al cliente. */
+    @Column(name = "fecha_anulacion")
+    private LocalDateTime fechaAnulacion;
+
+    @Column(name = "motivo_anulacion", length = 255)
+    private String motivoAnulacion;
 }

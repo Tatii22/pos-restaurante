@@ -146,7 +146,7 @@ class VentaFiadoIntegrationTest {
 
         assertThat(turnoCajaRepository.findById(turno.getId()).orElseThrow().getTotalVentas())
                 .isEqualByComparingTo("0");
-        assertThat(abonoFiadoRepository.findByTurnoOrderByFechaAsc(turno)).isEmpty();
+        assertThat(abonoFiadoRepository.findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(turno)).isEmpty();
 
         List<MovimientoFinanciero> movimientos = movimientoFinancieroRepository.findByTurnoOrderByFechaAsc(turno);
         assertThat(movimientos).hasSize(1);
@@ -172,7 +172,7 @@ class VentaFiadoIntegrationTest {
         assertThat(turnoCajaRepository.findById(turno.getId()).orElseThrow().getTotalVentas())
                 .isEqualByComparingTo("5000");
 
-        List<AbonoFiado> abonos = abonoFiadoRepository.findByTurnoOrderByFechaAsc(turno);
+        List<AbonoFiado> abonos = abonoFiadoRepository.findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(turno);
         assertThat(abonos).hasSize(1);
         assertThat(abonos.get(0).getMonto()).isEqualByComparingTo("5000");
         assertThat(abonos.get(0).getMontoEfectivo()).isEqualByComparingTo("5000");
@@ -224,7 +224,7 @@ class VentaFiadoIntegrationTest {
 
         assertThat(turnoCajaRepository.findById(turno.getId()).orElseThrow().getTotalVentas())
                 .isEqualByComparingTo("0");
-        assertThat(abonoFiadoRepository.findByTurnoOrderByFechaAsc(turno)).isEmpty();
+        assertThat(abonoFiadoRepository.findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(turno)).isEmpty();
 
         List<MovimientoFinanciero> movimientos = movimientoFinancieroRepository.findByTurnoOrderByFechaAsc(turno);
         assertThat(movimientos).hasSize(1);
@@ -256,7 +256,7 @@ class VentaFiadoIntegrationTest {
         assertThat(turnoCajaRepository.findById(turno.getId()).orElseThrow().getTotalVentas())
                 .isEqualByComparingTo("8000");
 
-        List<AbonoFiado> abonos = abonoFiadoRepository.findByTurnoOrderByFechaAsc(turno);
+        List<AbonoFiado> abonos = abonoFiadoRepository.findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(turno);
         assertThat(abonos).hasSize(1);
         assertThat(abonos.get(0).getMonto()).isEqualByComparingTo("8000");
         assertThat(abonos.get(0).getFormaPago()).isEqualTo(FormaPago.TRANSFERENCIA);

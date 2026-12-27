@@ -154,8 +154,9 @@ function AbonosCliente({ clienteId }: { clienteId: number }) {
                 </p>
                 <p className="text-xs text-pos-text/80">Recibió: {a.usuario}</p>
                 {a.observacion && <p className="text-xs text-pos-text/80">{a.observacion}</p>}
+                {a.fechaAnulacion && <p className="text-xs font-semibold text-pos-danger">Anulado: {a.motivoAnulacion}</p>}
               </div>
-              <span className="shrink-0 font-semibold tabular-nums">{money.format(a.monto)}</span>
+              <span className={`shrink-0 font-semibold tabular-nums ${a.fechaAnulacion ? "text-pos-text/80 line-through" : ""}`}>{money.format(a.monto)}</span>
             </li>
           ))}
         </ul>
