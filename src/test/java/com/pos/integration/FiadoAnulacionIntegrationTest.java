@@ -103,6 +103,32 @@ class FiadoAnulacionIntegrationTest {
     }
 
     @Test
+    void laCuentaDiceDesdeCuandoDebeYQuePidio() throws Exception {
+        long venta = ventaFiada(0);
+        long cliente = clienteDe(venta);
+        ventaFiada(0);
+
+        verDetalle(caja, "CAJA", cliente)
+                .andExpect(jsonPath("$.productosPorVenta['%d'][0].cantidad".formatted(venta)).value(1))
+                .andExpect(jsonPath("$.productosPorVenta['%d'][0].nombre".formatted(venta)).isNotEmpty());
+        mockMvc.perform(get("/api/v1/fiados/clientes?soloConDeuda=true").with(user(caja).roles("CAJA")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].ventasPendientes").value(2))
+                .andExpect(jsonPath("$[0].deudaDesde").isNotEmpty());
+
+        // Crear un cliente con un teléfono ya registrado devuelve lo que debe
+        mockMvc.perform(post("/api/v1/fiados/clientes").with(user(caja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{ \"nombre\": \"Ana Gomez\", \"telefono\": \"3001112233\" }"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deudaTotal").value(24000));
+
+        abonar(cliente, 24000, 0);
+        mockMvc.perform(get("/api/v1/fiados/clientes").with(user(caja).roles("CAJA")))
+                .andExpect(jsonPath("$[0].deudaDesde").isEmpty());
+    }
+
+    @Test
     void anularUnAbonoConservaLosDemas() throws Exception {
         long cliente = clienteDe(ventaFiada(4000));
         long primero = abonar(cliente, 3000, 0);

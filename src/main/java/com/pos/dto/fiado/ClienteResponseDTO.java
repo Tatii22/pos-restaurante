@@ -1,6 +1,7 @@
 package com.pos.dto.fiado;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 public record ClienteResponseDTO(
         Long id,
@@ -11,6 +12,8 @@ public record ClienteResponseDTO(
         Boolean activo,
         Boolean tieneDeuda,
         BigDecimal deudaTotal,
-        long ventasPendientes
+        long ventasPendientes,
+        /** Fecha de la venta sin pagar más antigua; null si no debe. */
+        LocalDateTime deudaDesde
 ) {
 }

@@ -40,7 +40,7 @@ export function ModalNuevoCliente({ nombreInicial = "", telefonoInicial = "", on
             className="input min-h-11"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            maxLength={100}
+            maxLength={60}
             autoComplete="off"
             autoFocus
             aria-describedby="cliente-nombre-error"

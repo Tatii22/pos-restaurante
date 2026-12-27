@@ -6,6 +6,7 @@ import com.pos.dto.fiado.ClienteCreateDTO;
 import com.pos.dto.fiado.ClienteDetalleDTO;
 import com.pos.dto.fiado.ClienteResponseDTO;
 import com.pos.dto.fiado.ClienteSearchDTO;
+import com.pos.dto.venta.ProductoPedidoDTO;
 import com.pos.entity.AbonoFiado;
 import com.pos.entity.Cliente;
 import com.pos.entity.CondicionPago;
@@ -19,6 +20,7 @@ import com.pos.exception.BadRequestException;
 import com.pos.repository.AbonoFiadoRepository;
 import com.pos.repository.ClienteRepository;
 import com.pos.repository.TurnoCajaRepository;
+import com.pos.repository.VentaDetalleRepository;
 import com.pos.repository.VentaRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -32,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -40,6 +43,7 @@ public class FiadoService {
 
     private final ClienteRepository clienteRepository;
     private final VentaRepository ventaRepository;
+    private final VentaDetalleRepository ventaDetalleRepository;
     private final AbonoFiadoRepository abonoFiadoRepository;
     private final TurnoCajaRepository turnoCajaRepository;
     private final VentaPagoDetalleService ventaPagoDetalleService;
@@ -56,18 +60,9 @@ public class FiadoService {
      * Una sola query agregada elimina el problema N+1.
      */
     public List<ClienteResponseDTO> listarClientes(boolean soloConDeuda) {
-        Map<Long, BigDecimal> deudaMap = new HashMap<>();
-        Map<Long, Long> conteoMap = new HashMap<>();
-        for (Object[] row : ventaRepository.sumarDeudaAgrupadaPorCliente()) {
-            Long clienteId = (Long) row[0];
-            BigDecimal deuda = (BigDecimal) row[1];
-            Long conteo = (Long) row[2];
-            deudaMap.put(clienteId, deuda);
-            conteoMap.put(clienteId, conteo);
-        }
-
+        Map<Long, ResumenDeuda> deudas = deudasPorCliente();
         return clienteRepository.findAllByOrderByNombreAsc().stream()
-                .map(c -> toResumenDTO(c, deudaMap, conteoMap))
+                .map(c -> toResumenDTO(c, deudas.getOrDefault(c.getId(), ResumenDeuda.CERO)))
                 .filter(dto -> !soloConDeuda || dto.deudaTotal().compareTo(BigDecimal.ZERO) > 0)
                 .toList();
     }
@@ -84,15 +79,9 @@ public class FiadoService {
         if (query.isBlank())
             return List.of();
 
-        Map<Long, BigDecimal> deudaMap = new HashMap<>();
-        Map<Long, Long> conteoMap = new HashMap<>();
-        for (Object[] row : ventaRepository.sumarDeudaAgrupadaPorCliente()) {
-            deudaMap.put((Long) row[0], (BigDecimal) row[1]);
-            conteoMap.put((Long) row[0], (Long) row[2]);
-        }
-
+        Map<Long, ResumenDeuda> deudas = deudasPorCliente();
         return clienteRepository.buscarPorTexto(query).stream()
-                .map(c -> toResumenDTO(c, deudaMap, conteoMap))
+                .map(c -> toResumenDTO(c, deudas.getOrDefault(c.getId(), ResumenDeuda.CERO)))
                 .toList();
     }
 
@@ -107,14 +96,10 @@ public class FiadoService {
         if (query.isBlank())
             return List.of();
 
-        Map<Long, BigDecimal> deudaMap = new HashMap<>();
-        for (Object[] row : ventaRepository.sumarDeudaAgrupadaPorCliente()) {
-            deudaMap.put((Long) row[0], (BigDecimal) row[1]);
-        }
-
+        Map<Long, ResumenDeuda> deudas = deudasPorCliente();
         return clienteRepository.buscarPorTexto(query).stream()
                 .map(c -> {
-                    BigDecimal deuda = deudaMap.getOrDefault(c.getId(), BigDecimal.ZERO);
+                    BigDecimal deuda = deudas.getOrDefault(c.getId(), ResumenDeuda.CERO).total();
                     return new ClienteSearchDTO(
                             c.getId(), c.getNombre(), c.getTelefono(),
                             c.getDireccionPredeterminada(),
@@ -169,7 +154,7 @@ public class FiadoService {
                 cliente.getId(), cliente.getNombre(), cliente.getTelefono(),
                 cliente.getDireccionPredeterminada(), cliente.getNotas(),
                 deudaTotal.compareTo(BigDecimal.ZERO) > 0,
-                deudaTotal, ventasPendientes, abonos, ventasAnulables);
+                deudaTotal, ventasPendientes, abonos, ventasAnulables, productosPorVenta(pendientes));
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -192,7 +177,8 @@ public class FiadoService {
                     }
                     existente.setFechaActualizacion(LocalDateTime.now());
                     Cliente guardado = clienteRepository.save(existente);
-                    return toResumenDTO(guardado, BigDecimal.ZERO, 0L);
+                    // El teléfono ya existía: puede tener deuda
+                    return toResumenDTO(guardado, deudasPorCliente().getOrDefault(guardado.getId(), ResumenDeuda.CERO));
                 })
                 .orElseGet(() -> {
                     LocalDateTime ahora = LocalDateTime.now();
@@ -210,7 +196,7 @@ public class FiadoService {
                                     .fechaCreacion(ahora)
                                     .fechaActualizacion(ahora)
                                     .build());
-                    return toResumenDTO(nuevo, BigDecimal.ZERO, 0L);
+                    return toResumenDTO(nuevo, ResumenDeuda.CERO);
                 });
     }
 
@@ -406,20 +392,37 @@ public class FiadoService {
     // HELPERS PRIVADOS
     // ─────────────────────────────────────────────────────────────────
 
-    private ClienteResponseDTO toResumenDTO(Cliente c,
-            Map<Long, BigDecimal> deudaMap,
-            Map<Long, Long> conteoMap) {
-        return toResumenDTO(c,
-                deudaMap.getOrDefault(c.getId(), BigDecimal.ZERO),
-                conteoMap.getOrDefault(c.getId(), 0L));
+    /** Lo que debe un cliente, en cuántas ventas y desde cuándo. */
+    private record ResumenDeuda(BigDecimal total, long ventas, LocalDateTime desde) {
+        static final ResumenDeuda CERO = new ResumenDeuda(BigDecimal.ZERO, 0L, null);
     }
 
-    private ClienteResponseDTO toResumenDTO(Cliente c, BigDecimal deuda, long conteo) {
-        boolean tieneDeuda = deuda.compareTo(BigDecimal.ZERO) > 0;
+    private Map<Long, ResumenDeuda> deudasPorCliente() {
+        Map<Long, ResumenDeuda> deudas = new HashMap<>();
+        for (Object[] row : ventaRepository.sumarDeudaAgrupadaPorCliente()) {
+            deudas.put((Long) row[0], new ResumenDeuda((BigDecimal) row[1], (Long) row[2], (LocalDateTime) row[3]));
+        }
+        return deudas;
+    }
+
+    private Map<Long, List<ProductoPedidoDTO>> productosPorVenta(List<Venta> ventas) {
+        if (ventas.isEmpty()) {
+            return Map.of();
+        }
+        return ventaDetalleRepository.findConProductoByVentaIdIn(ventas.stream().map(Venta::getId).toList()).stream()
+                .collect(Collectors.groupingBy(
+                        d -> d.getVenta().getId(),
+                        Collectors.mapping(
+                                d -> new ProductoPedidoDTO(d.getProducto().getNombre(), d.getCantidad(), d.getObservacion()),
+                                Collectors.toList())));
+    }
+
+    private ClienteResponseDTO toResumenDTO(Cliente c, ResumenDeuda deuda) {
+        boolean tieneDeuda = deuda.total().compareTo(BigDecimal.ZERO) > 0;
         return new ClienteResponseDTO(
                 c.getId(), c.getNombre(), c.getTelefono(),
                 c.getDireccionPredeterminada(), c.getNotas(),
-                c.getActivo(), tieneDeuda, deuda, conteo);
+                c.getActivo(), tieneDeuda, deuda.total(), deuda.ventas(), deuda.desde());
     }
 
     private AbonoFiadoResponseDTO toAbonoDto(AbonoFiado abono, BigDecimal cambio, boolean inicial, Usuario usuario) {

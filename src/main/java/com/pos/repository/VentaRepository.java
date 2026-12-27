@@ -139,11 +139,13 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
      *   [0] = cliente.id (Long)
      *   [1] = SUM(saldoPendiente) (BigDecimal)
      *   [2] = COUNT(*) (Long)
+     *   [3] = MIN(fecha) (LocalDateTime): la venta sin pagar más antigua
      */
     @Query("""
         SELECT v.cliente.id,
                COALESCE(SUM(v.saldoPendiente), 0),
-               COUNT(v)
+               COUNT(v),
+               MIN(v.fecha)
         FROM Venta v
         WHERE v.condicionPago = com.pos.entity.CondicionPago.FIADO
           AND v.estado       = com.pos.entity.EstadoVenta.DESPACHADA

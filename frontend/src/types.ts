@@ -57,6 +57,9 @@ export type CanalVenta = "CAJA" | "MESERO";
 export type EstadoEntregaCaja = "PENDIENTE" | "ENTREGADO";
 
 /** Venta de mesero con lo que la caja debe recibir (efectivo) o verificar (transferencia). */
+/** Un producto de un pedido, para reconocerlo en una lista. */
+export type ProductoPedido = { nombre: string; cantidad: number; observacion: string | null };
+
 export type VentaMesero = {
   id: number;
   fecha: string;
@@ -68,7 +71,7 @@ export type VentaMesero = {
   estadoEntregaCaja: EstadoEntregaCaja | null;
   paraLlevar: boolean | null;
   numeroEnTurno: number | null;
-  productos: { nombre: string; cantidad: number; observacion: string | null }[];
+  productos: ProductoPedido[];
 };
 
 /** Resumen de un mesero en el turno (sin ventas; el detalle va paginado). */
@@ -154,6 +157,8 @@ export type Cliente = {
   tieneDeuda?: boolean;
   deudaTotal: number;
   ventasPendientes: number;
+  /** Fecha del pedido sin pagar más antiguo. */
+  deudaDesde?: string | null;
 };
 
 /**
@@ -201,6 +206,8 @@ export type ClienteDetalle = {
   abonos: AbonoFiado[];
   /** Ids de las ventas pendientes que este usuario puede anular. */
   ventasAnulables: number[];
+  /** Productos de cada venta pendiente, por id de venta. */
+  productosPorVenta?: Record<string, ProductoPedido[]>;
 };
 
 export type PageResponse<T> = {

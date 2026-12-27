@@ -1,56 +1,55 @@
-import { ChevronRight, Wallet } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import type { Cliente } from "../../shared/types";
 import { money } from "../../shared/utils";
+import { haceCuanto } from "./cuenta";
 
 type Props = {
   clientes: Cliente[];
-  onVerCuenta: (cliente: Cliente) => void;
-  onAbonar: (cliente: Cliente) => void;
+  seleccionadoId: number | null;
+  onVer: (cliente: Cliente) => void;
 };
 
-export function ListaClientes({ clientes, onVerCuenta, onAbonar }: Props) {
+/** Tocar un cliente abre su cuenta (al lado en escritorio, en un modal en el celular). */
+export function ListaClientes({ clientes, seleccionadoId, onVer }: Props) {
   return (
     <ul className="card divide-y divide-pos-border overflow-hidden">
-      {clientes.map((c) => (
-        <li key={c.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
-          <div className="flex min-w-0 flex-1 items-start justify-between gap-3 sm:items-center">
-            <div className="min-w-0">
-              <p className="truncate font-semibold">{c.nombre}</p>
-              <p className="text-sm tabular-nums text-pos-text/80">
-                {c.telefono}
-                {c.ventasPendientes > 0 && (
-                  <span className="whitespace-nowrap">
-                    {" · "}
-                    {c.ventasPendientes === 1 ? "1 pedido sin pagar" : `${c.ventasPendientes} pedidos sin pagar`}
-                  </span>
-                )}
-              </p>
-            </div>
-            {c.deudaTotal > 0 ? (
-              <p className="shrink-0 text-lg font-bold tabular-nums text-pos-danger">{money.format(c.deudaTotal)}</p>
-            ) : (
-              <p className="shrink-0 text-sm font-semibold text-pos-forest">Al día</p>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-2 sm:w-[19rem] sm:shrink-0">
+      {clientes.map((c) => {
+        const seleccionado = c.id === seleccionadoId;
+        const debe = c.deudaTotal > 0;
+        return (
+          <li key={c.id}>
             <button
               type="button"
-              className={`btn-ghost min-h-11 px-3 ${c.deudaTotal > 0 ? "" : "col-span-2 sm:col-span-1 sm:col-start-2"}`}
-              onClick={() => onVerCuenta(c)}
-              aria-label={`Ver cuenta de ${c.nombre}`}
+              aria-pressed={seleccionado}
+              className={`flex w-full items-center gap-3 border-l-4 py-3 pl-3 pr-3 text-left transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pos-forest ${
+                seleccionado ? "border-pos-forest bg-pos-accentSoft" : "border-transparent hover:bg-pos-bg"
+              }`}
+              onClick={() => onVer(c)}
             >
-              Ver cuenta
-              <ChevronRight size={18} aria-hidden="true" />
+              <span className="min-w-0 flex-1">
+                <span className="block break-words font-semibold">{c.nombre}</span>
+                <span className="block text-sm tabular-nums text-pos-text/80">{c.telefono}</span>
+                {debe && (
+                  <span className="block text-sm tabular-nums text-pos-text/80">
+                    <span className="whitespace-nowrap">
+                      {c.ventasPendientes} {c.ventasPendientes === 1 ? "pedido" : "pedidos"}
+                      {c.deudaDesde && " ·"}
+                    </span>{" "}
+                    {/* `deudaDesde` falta si el backend aún no se ha actualizado */}
+                    {c.deudaDesde && <span className="whitespace-nowrap">desde {haceCuanto(c.deudaDesde)}</span>}
+                  </span>
+                )}
+              </span>
+              {debe ? (
+                <span className="shrink-0 text-lg font-bold tabular-nums text-pos-danger">{money.format(c.deudaTotal)}</span>
+              ) : (
+                <span className="shrink-0 text-sm font-semibold text-pos-forest">Al día</span>
+              )}
+              <ChevronRight size={18} aria-hidden="true" className="shrink-0 text-pos-text/80" />
             </button>
-            {c.deudaTotal > 0 && (
-              <button type="button" className="btn-soft min-h-11 px-3" onClick={() => onAbonar(c)} aria-label={`Registrar abono de ${c.nombre}`}>
-                <Wallet size={18} aria-hidden="true" />
-                Abonar
-              </button>
-            )}
-          </div>
-        </li>
-      ))}
+          </li>
+        );
+      })}
     </ul>
   );
 }
