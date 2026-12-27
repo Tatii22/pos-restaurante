@@ -18,7 +18,7 @@ export function ListaDomicilios({ pedidos, onVer }: Props) {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full bg-pos-text px-2 py-1 text-[11px] font-semibold text-white">
+                    <span className="rounded-full bg-pos-forest px-2 py-1 text-[11px] font-semibold text-white">
                       #{numeroPedido(v)}
                     </span>
                     <p className="truncate font-semibold">{v.clienteNombre || "Cliente sin nombre"}</p>
@@ -29,8 +29,8 @@ export function ListaDomicilios({ pedidos, onVer }: Props) {
               </div>
 
               <div className="mt-3 grid gap-2 rounded-xl bg-pos-card/80 p-3 text-sm">
-                <p className="break-words"><span className="text-pos-muted">Direccion:</span> {v.direccion || "-"}</p>
-                <p><span className="text-pos-muted">Telefono:</span> {v.telefono || "-"}</p>
+                <p className="break-words"><span className="text-pos-muted">Dirección:</span> {v.direccion || "-"}</p>
+                <p><span className="text-pos-muted">Teléfono:</span> {v.telefono || "-"}</p>
                 <p className="font-semibold"><span className="font-normal text-pos-muted">Total:</span> {money.format(v.total)}</p>
               </div>
 
@@ -47,31 +47,31 @@ export function ListaDomicilios({ pedidos, onVer }: Props) {
         </div>
       </section>
 
-      <section className="card hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[680px] table-fixed text-sm">
+      <section className="card hidden overflow-x-auto p-0 md:block">
+        <table className="w-full min-w-[720px] table-fixed text-sm">
           <thead>
-            <tr className="border-b border-pos-border">
-              <th className="w-16 p-3 text-left">N</th>
-              <th className="w-32 p-3 text-left">Cliente</th>
-              <th className="p-3 text-left">Direccion</th>
-              <th className="w-28 p-3 text-left">Telefono</th>
-              <th className="w-28 p-3 text-left">Estado</th>
-              <th className="w-24 p-3 text-left">Total</th>
-              <th className="w-24 p-3 text-left">Acciones</th>
+            <tr>
+              <th className="th w-16">N.º</th>
+              <th className="th w-36">Cliente</th>
+              <th className="th">Dirección</th>
+              <th className="th w-32">Teléfono</th>
+              <th className="th w-32">Estado</th>
+              <th className="th-num w-28">Total</th>
+              <th className="th w-24"><span className="sr-only">Acciones</span></th>
             </tr>
           </thead>
           <tbody>
             {pedidos.map((v) => (
-              <tr key={v.id} className="border-b border-pos-border/70">
-                <td className="p-3 font-semibold">{numeroPedido(v)}</td>
-                <td className="truncate p-3" title={v.clienteNombre || "-"}>{v.clienteNombre || "-"}</td>
-                <td className="truncate p-3" title={v.direccion || "-"}>{v.direccion || "-"}</td>
-                <td className="truncate p-3" title={v.telefono || "-"}>{v.telefono || "-"}</td>
-                <td className="p-3">
+              <tr key={v.id} className="border-t border-pos-border">
+                <td className="td font-semibold">#{numeroPedido(v)}</td>
+                <td className="td truncate" title={v.clienteNombre || "-"}>{v.clienteNombre || "-"}</td>
+                <td className="td truncate" title={v.direccion || "-"}>{v.direccion || "-"}</td>
+                <td className="td truncate" title={v.telefono || "-"}>{v.telefono || "-"}</td>
+                <td className="td">
                   <span className={`${estadoClass(v.estado)} font-semibold`}>{v.estado}</span>
                 </td>
-                <td className="p-3">{money.format(v.total)}</td>
-                <td className="p-3 whitespace-nowrap">
+                <td className="td-monto font-semibold">{money.format(v.total)}</td>
+                <td className="td whitespace-nowrap">
                   <button className="btn-ghost" onClick={() => onVer(v)}>
                     Ver
                   </button>

@@ -1,4 +1,4 @@
-import { Boxes, ClipboardList, HandCoins, History, LayoutDashboard, Settings, ShoppingCart, Truck, UserCheck, Users, Wallet } from "lucide-react";
+import { Boxes, ClipboardList, HandCoins, History, LayoutDashboard, PackageOpen, Settings, ShoppingCart, Truck, UserCheck, Users, Wallet } from "lucide-react";
 import type { Role } from "../../shared/types";
 
 export type MenuItem = {
@@ -18,6 +18,7 @@ export const items: MenuItem[] = [
   { to: "/domicilios", label: "Domicilios", roles: ["CAJA", "DOMI"], icon: <Truck size={16} /> },
   { to: "/gastos", label: "Gastos", roles: ["CAJA", "ADMIN"], icon: <Wallet size={16} /> },
   { to: "/reportes", label: "Reportes", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },
+  { to: "/inventario", label: "Inventario", roles: ["ADMIN"], icon: <PackageOpen size={16} /> },
   { to: "/clientes", label: "Clientes", roles: ["ADMIN"], icon: <HandCoins size={16} /> },
   { to: "/categorias", label: "Categorias", roles: ["ADMIN"], icon: <Boxes size={16} /> },
   { to: "/productos", label: "Productos", roles: ["ADMIN"], icon: <LayoutDashboard size={16} /> },

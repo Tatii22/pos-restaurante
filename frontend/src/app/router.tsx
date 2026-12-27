@@ -10,7 +10,6 @@ import { TurnosPage } from "../pages/TurnosPage";
 import { ReportesPage } from "../pages/ReportesPage";
 import { InventarioPage } from "../pages/InventarioPage";
 import { ProductosPage } from "../pages/ProductosPage";
-import { MenuDiaPage } from "../pages/MenuDiaPage";
 import { UsuariosPage } from "../pages/UsuariosPage";
 import { ConfiguracionPage } from "../pages/ConfiguracionPage";
 import { GastosPage } from "../pages/GastosPage";
@@ -62,7 +61,6 @@ export const router = createBrowserRouter([
       { path: "productos", element: <Protected roles={["ADMIN"]}><ProductosPage /></Protected> },
       { path: "categorias", element: <Protected roles={["ADMIN"]}><CategoriasPage /></Protected> },
       { path: "clientes", element: <Protected roles={["ADMIN"]}><ClientesPage /></Protected> },
-      { path: "menu-dia", element: <Protected roles={["ADMIN"]}><MenuDiaPage /></Protected> },
       { path: "usuarios", element: <Protected roles={["ADMIN"]}><UsuariosPage /></Protected> },
       { path: "configuracion", element: <Protected roles={["ADMIN"]}><ConfiguracionPage /></Protected> }
     ]

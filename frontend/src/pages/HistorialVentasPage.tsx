@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
-import { Eye, Filter, Printer, ReceiptText, Search, X } from "lucide-react";
+import { Filter, ReceiptText, Search, X } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
 import { EtiquetaMesero } from "./meseros/EtiquetaMesero";
 import type { Venta, VentaDetalle } from "../shared/types";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessageExcept, getFieldError, money, numeroPedido } from "../shared/utils";
+import { ETIQUETA_METODO, fechaHoraCorta, getErrorMessageExcept, getFieldError, metodoPagoVenta, money, numeroPedido, numeroTurno } from "../shared/utils";
+import { Atendio } from "./historial/Atendio";
+import { MenuAccionesVenta } from "./historial/MenuAccionesVenta";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 
 type FiltroTipo = "ALL" | "LOCAL" | "DOMICILIO" | "PARA_LLEVAR";
@@ -13,10 +15,17 @@ type FiltroEstado = "ALL" | "EN_PROCESO" | "DESPACHADA" | "CANCELADA" | "ANULADA
 type FiltroPago = "ALL" | "EFECTIVO" | "TRANSFERENCIA" | "MIXTO";
 
 function tipoVentaLabel(venta: Venta): string {
-  if (venta.tipoVenta === "LOCAL" && venta.paraLlevar) return "PARA LLEVAR";
-  if (venta.tipoVenta === "DOMICILIO") return "DOMICILIO";
-  return "LOCAL";
+  if (venta.tipoVenta === "LOCAL" && venta.paraLlevar) return "Para llevar";
+  if (venta.tipoVenta === "DOMICILIO") return "Domicilio";
+  return "Local";
 }
+
+const ETIQUETA_ESTADO: Record<Venta["estado"], string> = {
+  EN_PROCESO: "En proceso",
+  DESPACHADA: "Despachada",
+  CANCELADA: "Cancelada",
+  ANULADA: "Anulada"
+};
 
 function estadoClass(estado: Venta["estado"]): string {
   if (estado === "DESPACHADA") return "badge-success";
@@ -25,19 +34,6 @@ function estadoClass(estado: Venta["estado"]): string {
   return "badge-warning";
 }
 
-function pagoLabel(venta: Pick<Venta, "formaPago" | "pagoEfectivo" | "pagoTransferencia" | "condicionPago">): string {
-  // Mostrar FIADO con prioridad si la condicionPago o la formaPago lo indican
-  if (venta.condicionPago === "FIADO" || venta.formaPago === "FIADO") return "FIADO";
-
-  const pagoEfectivo = Number(venta.pagoEfectivo ?? 0);
-  const pagoTransferencia = Number(venta.pagoTransferencia ?? 0);
-
-  if (pagoEfectivo > 0 && pagoTransferencia > 0) return "MIXTO";
-  if (pagoTransferencia > 0) return "TRANSFERENCIA";
-  if (pagoEfectivo > 0) return "EFECTIVO";
-  if (venta.formaPago === "MIXTO") return "MIXTO";
-  return venta.formaPago === "TRANSFERENCIA" ? "TRANSFERENCIA" : "EFECTIVO";
-}
 
 function fechaHora(value?: string | null): string {
   if (!value) return "-";
@@ -68,7 +64,7 @@ function coincideBusqueda(venta: Venta, term: string): boolean {
     venta.clienteNombre || "",
     venta.telefono || "",
     venta.estado,
-    pagoLabel(venta),
+    metodoPagoVenta(venta),
     tipoVentaLabel(venta)
   ]
     .join(" ")
@@ -138,7 +134,7 @@ export function HistorialVentasPage() {
         return venta.tipoVenta === filtroTipo && !venta.paraLlevar;
       })
       .filter((venta) => (filtroEstado === "ALL" ? true : venta.estado === filtroEstado))
-      .filter((venta) => (filtroPago === "ALL" ? true : pagoLabel(venta) === filtroPago));
+      .filter((venta) => (filtroPago === "ALL" ? true : metodoPagoVenta(venta) === filtroPago));
   }, [filtroEstado, filtroPago, filtroTipo, listQ.data?.content, search]);
 
   const selectedVenta = useMemo(
@@ -177,8 +173,8 @@ export function HistorialVentasPage() {
       <section className="card p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <h1 className="text-xl font-semibold">Historial de Ventas del Turno</h1>
-            <p className="text-sm text-pos-muted">Turno #{turno.numeroTurno ?? turno.id}. Total Ventas: <span className="font-semibold text-pos-text">{ventas.length}</span></p>
+            <h1 className="text-2xl font-semibold text-pos-forest">Historial de ventas del turno</h1>
+            <p className="text-sm text-pos-muted">Turno #{numeroTurno(turno)} · <span className="font-semibold text-pos-text">{ventas.length}</span> {ventas.length === 1 ? "venta" : "ventas"}</p>
           </div>
           <div className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-pos-muted">
             <Filter size={18} />
@@ -193,7 +189,7 @@ export function HistorialVentasPage() {
               className="input mt-1"
               value={search}
               onChange={(e) => setSearch(e.target.value.slice(0, 80))}
-              placeholder="ID, cliente, telefono..."
+              placeholder="Número, cliente, teléfono…"
               maxLength={80}
             />
           </label>
@@ -241,106 +237,89 @@ export function HistorialVentasPage() {
           {ventas.map((venta) => (
             <div key={venta.id} className="rounded-xl border border-pos-border p-3">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold">Venta {numeroPedido(venta)} {venta.clienteNombre || "-"}</p>
-                  <p className="text-xs text-pos-muted">{fechaHora(venta.fecha)}</p>
-                  <EtiquetaMesero venta={venta} />
+                <div className="min-w-0">
+                  <p className="font-semibold">
+                    #{numeroPedido(venta)} <span className="font-normal text-pos-muted">· {fechaHoraCorta(venta.fecha)}</span>
+                  </p>
+                  {venta.clienteNombre && <p className="truncate text-sm">{venta.clienteNombre}</p>}
                 </div>
-                <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
+                <div className="flex shrink-0 items-center gap-1">
+                  <span className={estadoClass(venta.estado)}>{ETIQUETA_ESTADO[venta.estado]}</span>
+                  <MenuAccionesVenta
+                    etiqueta={`venta #${numeroPedido(venta)}`}
+                    puedeAnular={venta.estado === "DESPACHADA"}
+                    reimprimiendo={reimprimirM.isPending}
+                    textoReimprimir={reimprimirLabel(venta.id)}
+                    onDetalle={() => setSelectedVentaId(venta.id)}
+                    onReimprimir={() => reimprimirM.mutate(venta.id)}
+                    onAnular={() => abrirAnulacion(venta.id)}
+                  />
+                </div>
               </div>
-              <div className="mt-2 space-y-1 text-sm">
-                <p><span className="text-pos-muted">Tipo:</span> {tipoVentaLabel(venta)}</p>
-                <p><span className="text-pos-muted">Pago:</span> {pagoLabel(venta)}</p>
-                <p><span className="text-pos-muted">Total:</span> {money.format(venta.total)}</p>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <button className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg" onClick={() => setSelectedVentaId(venta.id)}>
-                  Ver detalle
-                </button>
-                {venta.estado === "DESPACHADA" && (
-                  <button
-                    className="btn-danger rounded-lg px-2 py-1 text-xs"
-                    onClick={() => abrirAnulacion(venta.id)}
-                  >
-                    Anular
-                  </button>
-                )}
-                <button
-                  className="rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
-                  disabled={reimprimirM.isPending}
-                  onClick={() => reimprimirM.mutate(venta.id)}
-                >
-                  {reimprimirLabel(venta.id)}
-                </button>
-              </div>
+              <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <dt className="text-pos-muted">Atendió</dt>
+                <dd><Atendio venta={venta} /></dd>
+                <dt className="text-pos-muted">Tipo</dt>
+                <dd>{tipoVentaLabel(venta)}</dd>
+                <dt className="text-pos-muted">Pago</dt>
+                <dd>{ETIQUETA_METODO[metodoPagoVenta(venta)]}</dd>
+                <dt className="text-pos-muted">Total</dt>
+                <dd className="font-semibold tabular-nums">{money.format(venta.total)}</dd>
+              </dl>
             </div>
           ))}
           {!ventas.length && emptyVentas}
         </div>
       </section>
 
-      <section className="card hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[860px] table-fixed text-sm">
+      <section className="card hidden overflow-x-auto p-0 md:block">
+        <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-pos-border">
-              <th className="w-16 p-3 text-left">N</th>
-              <th className="w-36 p-3 text-left">Fecha</th>
-              <th className="w-32 p-3 text-left">Cliente</th>
-              <th className="w-28 p-3 text-left">Tipo</th>
-              <th className="w-28 p-3 text-left">Estado</th>
-              <th className="w-24 p-3 text-left">Pago</th>
-              <th className="w-24 p-3 text-left">Total</th>
-              <th className="w-28 p-3 text-left">Acciones</th>
+            <tr>
+              <th className="th">N.º</th>
+              <th className="th">Fecha</th>
+              <th className="th">Cliente</th>
+              <th className="th">Atendió</th>
+              <th className="th">Tipo</th>
+              <th className="th">Estado</th>
+              <th className="th">Pago</th>
+              <th className="th-num">Total</th>
+              <th className="th text-right">
+                <span className="sr-only">Acciones</span>
+              </th>
             </tr>
           </thead>
           <tbody>
             {ventas.map((venta) => (
-              <tr key={venta.id} className="border-b border-pos-border/70">
-                <td className="p-3 font-semibold">{numeroPedido(venta)}</td>
-                <td className="p-3">{fechaHora(venta.fecha)}</td>
-                <td className="truncate p-3" title={venta.clienteNombre || "-"}>
-                  {venta.clienteNombre || "-"}
-                  <EtiquetaMesero venta={venta} className="mt-0.5 flex" />
+              <tr key={venta.id} className="border-t border-pos-border">
+                <td className="td whitespace-nowrap font-semibold">#{numeroPedido(venta)}</td>
+                <td className="td whitespace-nowrap tabular-nums">{fechaHoraCorta(venta.fecha)}</td>
+                <td className="td max-w-[10rem] truncate" title={venta.clienteNombre || ""}>
+                  {venta.clienteNombre || <span className="text-pos-muted">—</span>}
                 </td>
-                <td className="p-3">{tipoVentaLabel(venta)}</td>
-                <td className="p-3">
-                  <span className={`${estadoClass(venta.estado)} font-semibold`}>{venta.estado}</span>
+                <td className="td"><Atendio venta={venta} /></td>
+                <td className="td whitespace-nowrap">{tipoVentaLabel(venta)}</td>
+                <td className="td">
+                  <span className={estadoClass(venta.estado)}>{ETIQUETA_ESTADO[venta.estado]}</span>
                 </td>
-                <td className="p-3">{pagoLabel(venta)}</td>
-                <td className="p-3 font-semibold">{money.format(venta.total)}</td>
-                <td className="p-3">
-                  <div className="flex flex-wrap gap-1">
-                    <button
-                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
-                      onClick={() => setSelectedVentaId(venta.id)}
-                    >
-                      <Eye size={18} />
-                      Detalle
-                    </button>
-                    {venta.estado === "DESPACHADA" && (
-                      <button
-                        className="btn-danger rounded-lg px-2 py-1 text-xs"
-                        onClick={() => abrirAnulacion(venta.id)}
-                      >
-                        Anular
-                      </button>
-                    )}
-                    <button
-                      className="inline-flex items-center gap-1 rounded-lg border border-pos-border px-2 py-1 text-xs font-medium text-pos-text hover:bg-pos-bg"
-                      disabled={reimprimirM.isPending}
-                      onClick={() => reimprimirM.mutate(venta.id)}
-                      title="Reimprimir factura"
-                    >
-                      <Printer size={18} />
-                      {reimprimirLabel(venta.id)}
-                    </button>
-                  </div>
+                <td className="td">{ETIQUETA_METODO[metodoPagoVenta(venta)]}</td>
+                <td className="td-monto font-semibold">{money.format(venta.total)}</td>
+                <td className="px-2 py-1 text-right">
+                  <MenuAccionesVenta
+                    etiqueta={`venta #${numeroPedido(venta)}`}
+                    puedeAnular={venta.estado === "DESPACHADA"}
+                    reimprimiendo={reimprimirM.isPending}
+                    textoReimprimir={reimprimirLabel(venta.id)}
+                    onDetalle={() => setSelectedVentaId(venta.id)}
+                    onReimprimir={() => reimprimirM.mutate(venta.id)}
+                    onAnular={() => abrirAnulacion(venta.id)}
+                  />
                 </td>
               </tr>
             ))}
             {!ventas.length && (
               <tr>
-                <td colSpan={8}>{emptyVentas}</td>
+                <td colSpan={9}>{emptyVentas}</td>
               </tr>
             )}
           </tbody>
@@ -464,7 +443,7 @@ function DetalleVentaPanel({ detalle }: { detalle: VentaDetalle }) {
         <div className="rounded-xl border border-pos-border p-4 text-sm">
           <h3 className="mb-3 font-semibold">Pago</h3>
           <div className="space-y-2">
-            <p><span className="text-pos-muted">Forma de pago:</span> {pagoLabel(detalle)}</p>
+            <p><span className="text-pos-muted">Forma de pago:</span> {ETIQUETA_METODO[metodoPagoVenta(detalle)]}</p>
             {hasPositiveNumber(detalle.pagoEfectivo) && <p><span className="text-pos-muted">Pago efectivo:</span> {money.format(detalle.pagoEfectivo)}</p>}
             {hasPositiveNumber(detalle.pagoTransferencia) && <p><span className="text-pos-muted">Pago transferencia:</span> {money.format(detalle.pagoTransferencia)}</p>}
             {hasPositiveNumber(detalle.valorDomicilio) && <p><span className="text-pos-muted">Valor domicilio:</span> {money.format(detalle.valorDomicilio ?? 0)}</p>}

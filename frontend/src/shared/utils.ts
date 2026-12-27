@@ -1,4 +1,4 @@
-import type { ApiError, Role } from "./types";
+import type { ApiError, Role, Venta } from "./types";
 
 export const TOKEN_KEY = "pos_token";
 
@@ -123,6 +123,57 @@ export function handleCurrencyInput(
 /** Número del pedido en el turno, el mismo en historial, domicilios, meseros y comanda. */
 export function numeroPedido(venta: { numeroEnTurno?: number | null }): string {
   return venta.numeroEnTurno != null ? String(venta.numeroEnTurno) : "-";
+}
+
+type VentaEtiquetas = Pick<Venta, "formaPago" | "condicionPago" | "pagoEfectivo" | "pagoTransferencia" | "tipoVenta" | "canalVenta">;
+
+export type MetodoPago = "EFECTIVO" | "TRANSFERENCIA" | "MIXTO" | "FIADO";
+
+/** Método de pago real de una venta (los montos mandan sobre formaPago en ventas antiguas). */
+export function metodoPagoVenta(venta: Pick<VentaEtiquetas, "formaPago" | "condicionPago" | "pagoEfectivo" | "pagoTransferencia">): MetodoPago {
+  if (venta.condicionPago === "FIADO" || venta.formaPago === "FIADO") return "FIADO";
+  const efectivo = Number(venta.pagoEfectivo ?? 0);
+  const transferencia = Number(venta.pagoTransferencia ?? 0);
+  if (efectivo > 0 && transferencia > 0) return "MIXTO";
+  if (transferencia > 0) return "TRANSFERENCIA";
+  if (efectivo > 0) return "EFECTIVO";
+  return venta.formaPago;
+}
+
+export const ETIQUETA_METODO: Record<MetodoPago, string> = {
+  EFECTIVO: "Efectivo",
+  TRANSFERENCIA: "Transferencia",
+  MIXTO: "Mixto",
+  FIADO: "Fiado"
+};
+
+export type CanalVista = "CAJA" | "MESERO" | "DOMICILIO";
+
+/** Por dónde entró la venta: domicilio, mesero o caja. */
+export function canalVenta(venta: Pick<VentaEtiquetas, "tipoVenta" | "canalVenta">): CanalVista {
+  if (venta.tipoVenta === "DOMICILIO") return "DOMICILIO";
+  return venta.canalVenta === "MESERO" ? "MESERO" : "CAJA";
+}
+
+export const ETIQUETA_CANAL: Record<CanalVista, string> = {
+  CAJA: "Caja",
+  MESERO: "Mesero",
+  DOMICILIO: "Domicilio"
+};
+
+/** Fecha y hora en una línea: 20/12 14:35. */
+export function fechaHoraCorta(iso: string): string {
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm} ${hh}:${mi}`;
+}
+
+/** Número del turno para mostrar (numeroTurno; el id solo si es un turno antiguo sin número). */
+export function numeroTurno(turno: { id: number; numeroTurno?: number | null }): string {
+  return String(turno.numeroTurno ?? turno.id);
 }
 
 const ESCALONES_BILLETES = [5000, 10000, 20000, 50000, 100000];

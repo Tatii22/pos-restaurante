@@ -43,7 +43,7 @@ export function MeserosTemporalesLista({ usuarios, buscando }: { usuarios: Usuar
                 <span className="badge-neutral">temporal</span>
               </td>
               <td className="px-4 py-3 text-pos-muted">
-                #{u.turnoId ?? "-"} · {fechaTurno(u.turnoFechaApertura)}
+                Turno #{u.turnoNumero ?? u.turnoId ?? "-"} · {fechaTurno(u.turnoFechaApertura)}
               </td>
               <td className="px-4 py-3 text-center">
                 {u.activo ? <span className="badge-success">Activo</span> : <span className="badge-neutral">Inactivo</span>}

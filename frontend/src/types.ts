@@ -174,7 +174,7 @@ export type AbonoFiado = {
   monto: number;
   montoEfectivo: number;
   montoTransferencia: number;
-  formaPago: "EFECTIVO" | "TRANSFERENCIA";
+  formaPago: "EFECTIVO" | "TRANSFERENCIA" | "MIXTO";
   observacion: string | null;
   usuario: string;
   turnoId: number | null;
@@ -242,6 +242,8 @@ export type Usuario = {
   temporal?: boolean;
   nombreVisible?: string | null;
   turnoId?: number | null;
+  /** Número del turno para mostrar (turnoId es interno). */
+  turnoNumero?: number | null;
   turnoFechaApertura?: string | null;
 };
 
@@ -335,6 +337,13 @@ export type ReporteVentas = {
   ventas: Venta[];
 };
 
+/** Un día de la gráfica del dashboard (GET /reportes/serie-diaria). */
+export type SerieDiaria = {
+  fecha: string;
+  ventasNetas: number;
+  gastos: number;
+};
+
 export type GastoReporte = {
   id: number;
   fecha: string;
@@ -358,6 +367,10 @@ export type ReporteRentabilidad = {
   totalGastosEfectivo?: number;
   totalGastosTransferencia?: number;
   gananciaNeta: number;
+  /** Suma de diferencias de caja de los turnos cerrados del período. */
+  diferenciaAcumulada?: number;
+  /** Ganancia + diferencias de caja. */
+  resultadoRealAjustado?: number;
   ventas: Venta[];
   gastos: GastoReporte[];
 };

@@ -191,8 +191,9 @@ export function DomiciliosPage() {
         </div>
       )}
 
-      <ListaDomicilios pedidos={pedidos} onVer={verPedido} />
+      {pedidos.length > 0 && <ListaDomicilios pedidos={pedidos} onVer={verPedido} />}
 
+      {pedidos.length > 0 && (
       <section className="card hidden p-4 xl:block">
         <h2 className="mb-2 text-xl font-semibold">Domicilio {selected ? `#${numeroPedido(selected)}` : ""}</h2>
         {!selected && <p className="text-sm text-pos-muted">Selecciona un pedido para gestionar.</p>}
@@ -202,6 +203,7 @@ export function DomiciliosPage() {
           </div>
         )}
       </section>
+      )}
 
       {confirm && (
         <ModalConfirmarAccion

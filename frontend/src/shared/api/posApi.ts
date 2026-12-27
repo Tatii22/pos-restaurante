@@ -28,7 +28,8 @@ import type {
   MisPedidos,
   MeseroTemporal,
   MeseroTemporalCreado,
-  MeseroLoginOpcion
+  MeseroLoginOpcion,
+  SerieDiaria
 } from "../types";
 
 export const posApi = {
@@ -219,6 +220,12 @@ export const posApi = {
   },
   getReporteVentas: async (fechaInicio: string, fechaFin: string) => {
     const { data } = await http.get<ReporteVentas>("/api/v1/reportes/ventas", {
+      params: { fechaInicio, fechaFin }
+    });
+    return data;
+  },
+  getSerieDiaria: async (fechaInicio: string, fechaFin: string) => {
+    const { data } = await http.get<SerieDiaria[]>("/api/v1/reportes/serie-diaria", {
       params: { fechaInicio, fechaFin }
     });
     return data;

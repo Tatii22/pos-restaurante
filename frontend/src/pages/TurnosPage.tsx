@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { Printer, UserCheck, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessageExcept, getFieldError, money } from "../shared/utils";
+import { getErrorMessageExcept, getFieldError, money, numeroTurno } from "../shared/utils";
 import { ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import { useCurrencyInput } from "../shared/hooks";
 import { useTurnoStore } from "../shared/store/turnoStore";
@@ -31,6 +31,7 @@ export function TurnosPage() {
   const [observacionCierre, setObservacionCierre] = useState("");
   const obsInputRef = useRef<HTMLTextAreaElement>(null);
   const [cierreExitosoId, setCierreExitosoId] = useState<number | null>(null);
+  const [cierreNumero, setCierreNumero] = useState("");
 
   const meserosPendientes = useMeserosPendientes();
   const turnoActivoQ = useQuery({
@@ -85,6 +86,7 @@ export function TurnosPage() {
     onSuccess: (data) => {
       if (data.estado === "CERRADO") {
         setCierreExitosoId(data.id);
+        setCierreNumero(numeroTurno(data));
         setShowSimModal(false);
         setSimResult(null);
         setValoresArqueo(null);
@@ -216,7 +218,7 @@ export function TurnosPage() {
                 </span>
               </div>
                <div className="text-[52px] font-medium tracking-tighter text-pos-text mt-1">
-                  #{turnoActual.numeroTurno ?? turnoActual.id}
+                  #{numeroTurno(turnoActual)}
                </div>
             </div>
 
@@ -412,7 +414,7 @@ export function TurnosPage() {
           <div className="card w-full max-w-sm p-5 text-center">
             <div className="mb-2 text-4xl">✅</div>
             <h3 className="text-lg font-semibold">Cierre realizado correctamente</h3>
-            <p className="mt-1 text-sm text-pos-muted">Turno #{cierreExitosoId} cerrado.</p>
+            <p className="mt-1 text-sm text-pos-muted">Turno #{cierreNumero} cerrado.</p>
             <div className="mt-5 grid grid-cols-2 gap-2">
               <button
                 className="btn-soft"
@@ -467,7 +469,7 @@ export function TurnosPage() {
               </button>
             </div>
             <div className="grid gap-2 rounded-xl border border-pos-border bg-pos-bg p-3 text-sm">
-               <p>Turno: <span className="font-semibold">#{simResult.numeroTurno ?? simResult.id}</span></p>
+               <p>Turno: <span className="font-semibold">#{numeroTurno(simResult)}</span></p>
               <p>Estado: <span className="font-semibold">{simResult.estado}</span></p>
 
               <div className="mt-2">

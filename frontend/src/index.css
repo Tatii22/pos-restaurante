@@ -68,4 +68,21 @@
   .badge-neutral {
     @apply badge bg-pos-bg text-pos-muted;
   }
+
+  /* Tablas: un solo estilo de encabezado en toda la app; montos a la derecha sin partirse */
+  .th {
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-pos-muted;
+  }
+
+  .th-num {
+    @apply th text-right;
+  }
+
+  .td {
+    @apply px-4 py-3;
+  }
+
+  .td-monto {
+    @apply px-4 py-3 whitespace-nowrap text-right tabular-nums;
+  }
 }

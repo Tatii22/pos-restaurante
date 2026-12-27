@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, UserRound, X } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
-import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, parseCurrencyInput } from "../shared/utils";
+import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, numeroPedido, parseCurrencyInput } from "../shared/utils";
 import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
 import type { Cliente, ClienteDetalle, AbonoFiado } from "../types";
 
@@ -356,7 +356,7 @@ export function ClientesPage() {
                         <div key={v.id} className="rounded-lg border border-pos-border p-3">
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="font-semibold">Venta #{v.id}</p>
+                              <p className="font-semibold">Pedido #{numeroPedido(v)}</p>
                               <p className="text-xs text-pos-muted">{formatDate(v.fecha)}</p>
                             </div>
                             <div className="text-right">

@@ -18,6 +18,8 @@ public class UsuarioResponseDTO {
     private Boolean temporal;
     private String nombreVisible;
     private Long turnoId;
+    /** Número del turno para mostrar (el id es interno). */
+    private Integer turnoNumero;
     private LocalDateTime turnoFechaApertura;
 
     /** Debe llamarse dentro de una transacción si el usuario es temporal (turno es LAZY). */
@@ -30,6 +32,7 @@ public class UsuarioResponseDTO {
                 u.esTemporal(),
                 u.getNombreVisible(),
                 u.getTurno() != null ? u.getTurno().getId() : null,
+                u.getTurno() != null ? u.getTurno().getNumeroTurno() : null,
                 u.getTurno() != null ? u.getTurno().getFechaApertura() : null);
     }
 }

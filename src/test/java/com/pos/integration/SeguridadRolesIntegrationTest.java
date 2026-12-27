@@ -120,6 +120,16 @@ class SeguridadRolesIntegrationTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void adminVeElInventarioDelDiaPeroNoLoModifica() throws Exception {
+        mockMvc.perform(get("/api/v1/inventario-diario").header("Authorization", bearer(admin)))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/v1/inventario-diario")
+                        .param("productoId", String.valueOf(productoId)).param("stockInicial", "10")
+                        .header("Authorization", bearer(admin)))
+                .andExpect(status().isForbidden());
+    }
+
     // ─── 404 ────────────────────────────────────────────────────────
 
     @Test
