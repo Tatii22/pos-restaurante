@@ -6,6 +6,8 @@ import type { TipoGasto } from "../../shared/types";
 import { getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
 
 const CAMPOS_GASTO = ["fecha", "tipoGastoId", "montoEfectivo", "montoTransferencia", "descripcion"];
+/** Largo de la columna `descripcion` en gastos_admin y gastos_caja. */
+const MAX_DESCRIPCION = { admin: 150, caja: 255 };
 const MONTO = { maxDigits: 9, allowZero: true };
 
 export type NuevoGasto = {
@@ -116,7 +118,7 @@ export function FormularioGasto({ conFecha, tipos, cargandoTipos, errorTipos, on
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder="Ej.: verduras para el almuerzo"
-          maxLength={500}
+          maxLength={conFecha ? MAX_DESCRIPCION.admin : MAX_DESCRIPCION.caja}
           autoComplete="off"
           aria-describedby="gasto-descripcion-error"
         />
