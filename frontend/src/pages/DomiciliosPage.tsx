@@ -1,35 +1,41 @@
 import { useMemo, useState } from "react";
-import { Bike, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bike, CheckCircle2, MousePointerClick, Plus, Search } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
+import { cargarVentasTurno } from "../shared/api/ventasTurno";
+import { Buscador } from "../shared/Buscador";
+import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
+import { MEDIA_ESCRITORIO, useMediaQuery } from "../shared/hooks/useMediaQuery";
+import { ModalBase } from "../shared/ModalBase";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
-import { getErrorMessageExcept, numeroPedido } from "../shared/utils";
-import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
-import { useCurrencyInput } from "../shared/hooks";
-import { aplicarTeclaMonto } from "../shared/TecladoMonto";
+import { getErrorMessageExcept, numeroPedido, resolverFormaPago } from "../shared/utils";
 import type { Venta } from "../types";
-import { parseAmount } from "./domicilios/estadoDomicilio";
-import { GestionDomicilio } from "./domicilios/GestionDomicilio";
+import { coincideDomicilio, FILTROS_DOMICILIO, pasaFiltro, type FiltroDomicilio } from "./domicilios/filtroDomicilio";
+import { GestionDomicilio, useDetalleDomicilio } from "./domicilios/GestionDomicilio";
 import { ListaDomicilios } from "./domicilios/ListaDomicilios";
-import { ModalCobroDomicilio } from "./domicilios/ModalCobroDomicilio";
-import { ModalConfirmarAccion, type AccionDomicilio } from "./domicilios/ModalConfirmarAccion";
-import { ModalPasarAFiado, type ConfirmacionFiado } from "./domicilios/ModalPasarAFiado";
+import { ModalConfirmarAccion } from "./domicilios/ModalConfirmarAccion";
+import { ModalPasarAFiado } from "./domicilios/ModalPasarAFiado";
 import { useDomicilioMutations } from "./domicilios/useDomicilioMutations";
+import { ModalAnularVenta } from "./historial/ModalAnularVenta";
+import { ModalCobro } from "./ventas/ModalCobro";
+import { ID_CARGO, type CartItem } from "./ventas/tipos";
+import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 
+/** Paso abierto sobre el pedido seleccionado (uno a la vez). */
+type Paso = "cobrar" | "despachar-fiado" | "cancelar" | "anular" | "fiado";
+
+/** Domicilios del turno: la caja cobra y despacha; el domiciliario ajusta el valor, imprime o pasa a fiado. */
 export function DomiciliosPage() {
-  const { role } = useAuthStore();
+  const { role, username } = useAuthStore();
   const { turno, isAbierto } = useTurnoStore();
+  const escritorio = useMediaQuery(MEDIA_ESCRITORIO);
+  const [filtro, setFiltro] = useState<FiltroDomicilio>("EN_PROCESO");
+  const [busqueda, setBusqueda] = useState("");
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [nuevoDomicilio, setNuevoDomicilio] = useState<string>("0");
-  const [confirm, setConfirm] = useState<AccionDomicilio | null>(null);
-  const [confirmFiado, setConfirmFiado] = useState<ConfirmacionFiado | null>(null);
-  const fiadoEfectivo = useCurrencyInput("", { maxDigits: 9, allowZero: true });
-  const fiadoTransferencia = useCurrencyInput("", { maxDigits: 9, allowZero: true });
-  const [showCobro, setShowCobro] = useState(false);
-  const [pagoEfectivo, setPagoEfectivo] = useState<string>("");
-  const [pagoTransferencia, setPagoTransferencia] = useState<string>("");
-  const [activeCalcField, setActiveCalcField] = useState<"TRANSFERENCIA" | "EFECTIVO">("EFECTIVO");
+  const [paso, setPaso] = useState<Paso | null>(null);
+  const aviso = useAvisoTemporal<string | null>(null, 6000);
 
   const turnoActivoDomiQ = useQuery({
     queryKey: ["turno-activo-domi-domicilios", role],
@@ -37,254 +43,316 @@ export function DomiciliosPage() {
     enabled: role === "DOMI",
     retry: false
   });
-
-  const turnoIdFiltro = role === "CAJA" ? turno?.id : turnoActivoDomiQ.data?.id;
+  const turnoId = role === "CAJA" ? (isAbierto() ? turno?.id : undefined) : turnoActivoDomiQ.data?.id;
 
   const listQ = useQuery({
-    queryKey: ["domicilios-list", role, turnoIdFiltro],
-    enabled: !!turnoIdFiltro,
-    queryFn: () =>
-      posApi.getVentas({
-        tipoVenta: "DOMICILIO",
-        turnoId: turnoIdFiltro,
-        page: 0,
-        size: 80
-      })
+    queryKey: ["domicilios-list", role, turnoId],
+    enabled: !!turnoId,
+    queryFn: () => cargarVentasTurno(turnoId as number, "DOMICILIO"),
+    // Los domicilios los registra otra persona desde otro equipo: aparecen solos
+    refetchInterval: 30_000
   });
 
+  const { dispatchM, cancelM, anularM, domicilioM, printCocinaM, printFacturaM, marcarFiadoM } = useDomicilioMutations(role);
 
-  const selected = useMemo(
-    () => (listQ.data?.content || []).find((v) => v.id === selectedId) ?? null,
-    [listQ.data, selectedId]
+  const pedidos = useMemo(() => listQ.data ?? [], [listQ.data]);
+  const encontrados = useMemo(() => pedidos.filter((v) => coincideDomicilio(v, busqueda)), [pedidos, busqueda]);
+  const visibles = useMemo(() => {
+    const lista = encontrados.filter((v) => pasaFiltro(v, filtro));
+    // En proceso: primero el que más lleva esperando. En lo demás, lo más reciente arriba.
+    return filtro === "EN_PROCESO" ? lista.reverse() : lista;
+  }, [encontrados, filtro]);
+
+  const selected = pedidos.find((v) => v.id === selectedId) ?? null;
+  const detalleQ = useDetalleDomicilio(selected?.id ?? null);
+
+  if (role === "DOMI" && turnoActivoDomiQ.isLoading) return <LoadingState label="Cargando turno…" />;
+  if (turnoActivoDomiQ.isError) {
+    return <ErrorConReintento error={turnoActivoDomiQ.error} cargando={turnoActivoDomiQ.isFetching} onReintentar={() => turnoActivoDomiQ.refetch()} />;
+  }
+  if (!turnoId) {
+    return (
+      <section className="card p-4 md:p-6">
+        <EmptyState icon={Bike} message="No hay un turno abierto. Aquí verás los domicilios cuando la caja abra turno." />
+      </section>
+    );
+  }
+
+  const ocupado =
+    dispatchM.isPending || cancelM.isPending || anularM.isPending || domicilioM.isPending || printCocinaM.isPending || printFacturaM.isPending || marcarFiadoM.isPending;
+  // Los errores de cobrar, cancelar, anular y fiado se ven en su modal
+  const errorGestion = domicilioM.error || printCocinaM.error || printFacturaM.error;
+  const mensajeErrorGestion = errorGestion && getErrorMessageExcept(errorGestion, ["valorDomicilio"]);
+
+  function limpiarMensajes() {
+    aviso.setValor(null);
+    [dispatchM, cancelM, anularM, domicilioM, printCocinaM, printFacturaM, marcarFiadoM].forEach((m) => m.reset());
+  }
+
+  function verPedido(v: Venta | null) {
+    limpiarMensajes();
+    setPaso(null);
+    setSelectedId(v?.id ?? null);
+  }
+
+  function abrirPaso(nuevo: Paso) {
+    limpiarMensajes();
+    setPaso(nuevo);
+  }
+
+  /** El pedido salió de la lista de trabajo: se cierra y se avisa. */
+  function terminar(mensaje: string) {
+    setPaso(null);
+    setSelectedId(null);
+    aviso.mostrar(mensaje);
+  }
+
+  function despachar(venta: Venta, efectivo: number, transferencia: number) {
+    if (dispatchM.isPending) return;
+    dispatchM.mutate(
+      { id: venta.id, pagoEfectivo: efectivo, pagoTransferencia: transferencia, formaPago: resolverFormaPago(efectivo, transferencia) },
+      { onSuccess: () => terminar(`Domicilio #${numeroPedido(venta)} despachado.`) }
+    );
+  }
+
+  const carrito: CartItem[] = (detalleQ.data?.detalles ?? []).map((d, i) => ({
+    id: d.productoId || -(i + 1),
+    nombre: d.productoNombre,
+    precio: d.precioUnitario,
+    cantidad: d.cantidad,
+    observacion: d.observacion ?? ""
+  }));
+  if (selected && Number(selected.valorDomicilio) > 0) {
+    carrito.push({ id: ID_CARGO, nombre: "Domicilio", precio: Number(selected.valorDomicilio), cantidad: 1, observacion: "" });
+  }
+
+  const gestion = selected && (
+    <div className="space-y-4">
+      {aviso.valor && <Aviso mensaje={aviso.valor} className="top-0" />}
+      {mensajeErrorGestion && <ErrorState message={mensajeErrorGestion} />}
+      <GestionDomicilio
+        venta={selected}
+        role={role}
+        ocupado={ocupado}
+        onActualizarValor={(valor) => {
+          limpiarMensajes();
+          domicilioM.mutate({ id: selected.id, valor }, { onSuccess: () => aviso.mostrar("Se actualizó el valor del domicilio.") });
+        }}
+        guardandoValor={domicilioM.isPending}
+        errorValor={domicilioM.error}
+        onPasarAFiado={() => abrirPaso("fiado")}
+        onImprimirCocina={() => {
+          limpiarMensajes();
+          printCocinaM.mutate(selected.id, { onSuccess: () => aviso.mostrar("Comanda enviada a la impresora.") });
+        }}
+        imprimiendoCocina={printCocinaM.isPending}
+        onImprimirFactura={() => {
+          limpiarMensajes();
+          printFacturaM.mutate(selected.id, { onSuccess: () => aviso.mostrar("Factura enviada a la impresora.") });
+        }}
+        imprimiendoFactura={printFacturaM.isPending}
+        onDespachar={() => abrirPaso(selected.condicionPago === "FIADO" ? "despachar-fiado" : "cobrar")}
+        onCancelar={() => abrirPaso("cancelar")}
+        onAnular={() => abrirPaso("anular")}
+      />
+    </div>
   );
-  const montoTotal = selected?.total || 0;
-  const montoEfectivo = parseAmount(pagoEfectivo);
-  const montoTransferencia = parseAmount(pagoTransferencia);
-  const totalPagado = montoEfectivo + montoTransferencia;
-  const faltante = Math.max(0, montoTotal - totalPagado);
-  const vueltas = Math.max(0, totalPagado - montoTotal);
-  const nuevoDomicilioNumero = parseAmount(nuevoDomicilio);
-  const valorDomicilioValido = nuevoDomicilio.trim().length > 0 && nuevoDomicilioNumero >= 0;
-
-  const { dispatchM, cancelM, anularM, domicilioM, printCocinaM, printFacturaM, marcarFiadoM } = useDomicilioMutations({
-    role,
-    onFiadoGuardado: () => setConfirmFiado(null)
-  });
-
-  function pushCalcValue(token: string) {
-    if (activeCalcField === "TRANSFERENCIA") {
-      setPagoTransferencia((prev) => aplicarTeclaMonto(prev, token));
-    } else {
-      setPagoEfectivo((prev) => aplicarTeclaMonto(prev, token));
-    }
-  }
-
-  function pagarExacto() {
-    if (!selected || dispatchM.isPending) return;
-    let efectivoFinal = montoEfectivo;
-    let transferenciaFinal = montoTransferencia;
-    if (faltante > 0) {
-      if (activeCalcField === "TRANSFERENCIA") {
-        transferenciaFinal = montoTransferencia + faltante;
-        setPagoTransferencia(String(transferenciaFinal));
-      } else {
-        efectivoFinal = montoEfectivo + faltante;
-        setPagoEfectivo(String(efectivoFinal));
-      }
-    }
-    dispatchM.mutate({
-      id: selected.id,
-      pagoEfectivo: efectivoFinal,
-      pagoTransferencia: transferenciaFinal,
-      formaPago: resolveFormaPagoFrom(transferenciaFinal, efectivoFinal)
-    });
-    setShowCobro(false);
-  }
-
-  function resolveFormaPagoFrom(transferValue: number, cashValue: number): "EFECTIVO" | "TRANSFERENCIA" {
-    if (transferValue > 0 && cashValue === 0) return "TRANSFERENCIA";
-    if (cashValue > 0 && transferValue === 0) return "EFECTIVO";
-    return transferValue >= cashValue ? "TRANSFERENCIA" : "EFECTIVO";
-  }
-
-  function verPedido(v: Venta) {
-    setSelectedId(v.id);
-    setNuevoDomicilio(String(v.valorDomicilio || 0));
-  }
-
-  function abrirPasarAFiado(v: Venta) {
-    fiadoEfectivo.setValue("0");
-    fiadoTransferencia.setValue("0");
-    marcarFiadoM.reset();
-    setConfirmFiado({
-      ventaId: v.id,
-      clienteId: v.clienteId ?? undefined,
-      clienteNombre: v.clienteNombre || '',
-      clienteTelefono: v.telefono || ''
-    });
-  }
-
-  function abrirCobro() {
-    setPagoEfectivo("0");
-    setPagoTransferencia("0");
-    setActiveCalcField("EFECTIVO");
-    setShowCobro(true);
-  }
-
-  if (role === "CAJA" && (!turno || !isAbierto())) {
-    return (
-      <div className="card p-4">
-        <p className="text-sm text-pos-muted">No hay turno ABIERTO. No se pueden gestionar domicilios.</p>
-      </div>
-    );
-  }
-
-  if (role === "DOMI" && turnoActivoDomiQ.isLoading) {
-    return <LoadingState label="Cargando turno…" />;
-  }
-
-  if (role === "DOMI" && !turnoActivoDomiQ.data) {
-    return (
-      <div className="card p-4">
-        <p className="text-sm text-pos-muted">No hay turno ABIERTO. No se pueden gestionar domicilios.</p>
-      </div>
-    );
-  }
-
-  if (listQ.isError || turnoActivoDomiQ.isError) {
-    return <ErrorState error={listQ.error || turnoActivoDomiQ.error} />;
-  }
-
-  const accionError = dispatchM.error || cancelM.error || anularM.error || domicilioM.error || printCocinaM.error || printFacturaM.error;
-  const pedidos = listQ.data?.content || [];
-
-  const gestionProps = selected && {
-    venta: selected,
-    role,
-    nuevoDomicilio,
-    setNuevoDomicilio,
-    valorDomicilioValido,
-    onActualizarValor: () => domicilioM.mutate({ id: selected.id, valor: nuevoDomicilioNumero }),
-    guardandoValor: domicilioM.isPending,
-    errorValor: domicilioM.error,
-    onPasarAFiado: () => abrirPasarAFiado(selected),
-    onImprimirCocina: () => printCocinaM.mutate(selected.id),
-    imprimiendoCocina: printCocinaM.isPending,
-    onImprimirFactura: () => printFacturaM.mutate(selected.id),
-    imprimiendoFactura: printFacturaM.isPending,
-    onDespachar: abrirCobro,
-    despachando: dispatchM.isPending,
-    onCancelar: () => setConfirm({ id: selected.id, action: "cancelar" }),
-    onAnular: () => setConfirm({ id: selected.id, action: "anular" }),
-    cancelandoOAnulando: cancelM.isPending || anularM.isPending
-  };
 
   return (
-    <div className="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-      {accionError && (
-        <ErrorState className="xl:col-span-2" message={getErrorMessageExcept(accionError, ["valorDomicilio"])} />
-      )}
-      {listQ.isLoading && <LoadingState label="Cargando domicilios…" rows={4} className="xl:col-span-2" />}
-      {listQ.isSuccess && pedidos.length === 0 && (
-        <div className="card xl:col-span-2">
-          <EmptyState icon={Bike} message="Aún no hay domicilios en este turno. Los pedidos a domicilio se registran desde Ventas." />
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-pos-forest">Domicilios</h1>
+          <p className="text-sm text-pos-text/80">
+            {role === "CAJA" ? "Toca un pedido para cobrarlo y despacharlo." : "Toca un pedido para ver la dirección y gestionarlo."}
+          </p>
         </div>
-      )}
+        {role === "DOMI" && (
+          <Link to="/ventas" className="btn-primary min-h-11">
+            <Plus size={18} aria-hidden="true" />
+            Nuevo domicilio
+          </Link>
+        )}
+      </header>
 
-      {pedidos.length > 0 && <ListaDomicilios pedidos={pedidos} onVer={verPedido} />}
+      {!selected && aviso.valor && <Aviso mensaje={aviso.valor} className="top-[calc(var(--header-h,4rem)+0.5rem)]" />}
+      {listQ.isLoading && <LoadingState label="Cargando domicilios…" rows={4} />}
+      {listQ.isError && <ErrorConReintento error={listQ.error} cargando={listQ.isFetching} onReintentar={() => listQ.refetch()} />}
+
+      {listQ.isSuccess && pedidos.length === 0 && (
+        <section className="card p-4">
+          <EmptyState
+            icon={Bike}
+            message={
+              role === "CAJA"
+                ? "Aún no hay domicilios en este turno. Aparecerán aquí cuando el domiciliario los registre."
+                : "Aún no hay domicilios en este turno."
+            }
+          />
+        </section>
+      )}
 
       {pedidos.length > 0 && (
-      <section className="card hidden p-4 xl:block">
-        <h2 className="mb-2 text-xl font-semibold">Domicilio {selected ? `#${numeroPedido(selected)}` : ""}</h2>
-        {!selected && <p className="text-sm text-pos-muted">Selecciona un pedido para gestionar.</p>}
-        {gestionProps && (
-          <div className="grid gap-3">
-            <GestionDomicilio {...gestionProps} variante="panel" />
-          </div>
-        )}
-      </section>
-      )}
-
-      {confirm && (
-        <ModalConfirmarAccion
-          confirm={confirm}
-          onNo={() => setConfirm(null)}
-          onSi={() => {
-            if (confirm.action === "cancelar") cancelM.mutate(confirm.id);
-            if (confirm.action === "anular") anularM.mutate(confirm.id);
-            setConfirm(null);
-          }}
-        />
-      )}
-
-      {confirmFiado && (
-        <ModalPasarAFiado
-          confirmFiado={confirmFiado}
-          fiadoEfectivo={fiadoEfectivo}
-          fiadoTransferencia={fiadoTransferencia}
-          guardando={marcarFiadoM.isPending}
-          huboError={marcarFiadoM.isError}
-          error={marcarFiadoM.error}
-          onCancelar={() => setConfirmFiado(null)}
-          onConfirmar={() => {
-            marcarFiadoM.mutate({
-              id: confirmFiado.ventaId,
-              clienteId: confirmFiado.clienteId,
-              clienteNombre: confirmFiado.clienteNombre,
-              clienteTelefono: confirmFiado.clienteTelefono,
-              pagoEfectivo: fiadoEfectivo.numericValue,
-              pagoTransferencia: fiadoTransferencia.numericValue
-            });
-          }}
-        />
-      )}
-
-      {selected && gestionProps && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4 xl:hidden">
-          <div className="card w-full max-w-lg p-5">
-            <div className="mb-3 flex items-start justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-semibold">Domicilio #{numeroPedido(selected)}</h2>
-                <p className="text-sm text-pos-muted">Gestiona el pedido seleccionado.</p>
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-4">
+            <div className="space-y-3">
+              <Buscador
+                etiqueta="Buscar domicilio"
+                placeholder="N.º, cliente, teléfono o dirección…"
+                valor={busqueda}
+                onCambiar={setBusqueda}
+              />
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
+                {FILTROS_DOMICILIO.map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    aria-pressed={filtro === f.id}
+                    className={`min-h-11 whitespace-nowrap rounded-full border px-3 text-sm font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pos-forest sm:px-4 ${
+                      filtro === f.id
+                        ? "border-pos-forest bg-pos-accentSoft text-pos-forest"
+                        : "border-pos-border bg-pos-card text-pos-text hover:bg-pos-bg"
+                    }`}
+                    onClick={() => setFiltro(f.id)}
+                  >
+                    {f.etiqueta} <span className="tabular-nums">({encontrados.filter((v) => pasaFiltro(v, f.id)).length})</span>
+                  </button>
+                ))}
               </div>
-              <button aria-label="Cerrar" className="btn-ghost p-1" onClick={() => setSelectedId(null)}>
-                <X size={18} />
-              </button>
             </div>
 
-            <GestionDomicilio {...gestionProps} variante="modal" />
+            {visibles.length > 0 ? (
+              <ListaDomicilios pedidos={visibles} seleccionadoId={selected?.id ?? null} onVer={verPedido} />
+            ) : (
+              <section className="card p-4">
+                {busqueda.trim() ? (
+                  <EmptyState
+                    icon={Search}
+                    message={`Ningún domicilio de esta lista coincide con “${busqueda.trim()}”.`}
+                    action={
+                      <button type="button" className="btn-soft mt-2 min-h-11" onClick={() => setBusqueda("")}>
+                        Borrar búsqueda
+                      </button>
+                    }
+                  />
+                ) : (
+                  <EmptyState icon={Bike} message={FILTROS_DOMICILIO.find((f) => f.id === filtro)!.vacio} />
+                )}
+              </section>
+            )}
           </div>
+
+          {escritorio && (
+            <section
+              aria-label="Pedido seleccionado"
+              className="card sticky top-[calc(var(--header-h,4rem)+1rem)] max-h-[calc(100dvh-var(--header-h,4rem)-2rem)] overflow-y-auto p-5"
+            >
+              {selected ? (
+                <div key={selected.id} className="animate-aparecer">
+                  <h2 className="mb-1 text-lg font-semibold text-pos-forest">Domicilio #{numeroPedido(selected)}</h2>
+                  {gestion}
+                </div>
+              ) : (
+                <EmptyState icon={MousePointerClick} message="Elige un pedido de la lista para verlo aquí." />
+              )}
+            </section>
+          )}
         </div>
       )}
 
-      {showCobro && selected && role === "CAJA" && (
-        <ModalCobroDomicilio
-          numero={numeroPedido(selected)}
-          montoTotal={montoTotal}
-          totalPagado={totalPagado}
-          faltante={faltante}
-          vueltas={vueltas}
-          activeCalcField={activeCalcField}
-          setActiveCalcField={setActiveCalcField}
-          pagoTransferencia={pagoTransferencia}
-          setPagoTransferencia={setPagoTransferencia}
-          pagoEfectivo={pagoEfectivo}
-          setPagoEfectivo={setPagoEfectivo}
-          pushCalcValue={pushCalcValue}
-          pagarExacto={pagarExacto}
-          despachando={dispatchM.isPending}
-          onClose={() => setShowCobro(false)}
-          onConfirmar={() => {
-            dispatchM.mutate({
-              id: selected.id,
-              pagoEfectivo: montoEfectivo,
-              pagoTransferencia: montoTransferencia,
-              formaPago: resolveFormaPagoFrom(montoTransferencia, montoEfectivo)
-            });
-            setShowCobro(false);
+      {/* Mientras hay un paso abierto se quita el modal del pedido: no se apilan dos */}
+      {!escritorio && selected && !paso && (
+        <ModalBase titulo={`Domicilio #${numeroPedido(selected)}`} idTitulo="titulo-domicilio" onClose={() => verPedido(null)} ancho="max-w-lg" conBotonCerrar>
+          {gestion}
+        </ModalBase>
+      )}
+
+      {selected && paso === "cobrar" && role === "CAJA" && (
+        <ModalCobro
+          titulo={`Cobrar domicilio #${numeroPedido(selected)}`}
+          total={Number(selected.total)}
+          cart={carrito}
+          descuentoValor={Number(selected.descuentoValor ?? 0)}
+          usuario={username ?? ""}
+          modoFiado={false}
+          selectedCliente={null}
+          esDomi={false}
+          datosDomicilioValidos
+          guardando={dispatchM.isPending}
+          error={dispatchM.error}
+          onClose={() => setPaso(null)}
+          onFinalizar={(efectivo, transferencia) => despachar(selected, efectivo, transferencia)}
+        />
+      )}
+      {selected && (paso === "cancelar" || paso === "despachar-fiado") && (
+        <ModalConfirmarAccion
+          venta={selected}
+          accion={paso}
+          guardando={cancelM.isPending || dispatchM.isPending}
+          error={cancelM.error || dispatchM.error}
+          onNo={() => setPaso(null)}
+          onSi={() => {
+            if (paso === "despachar-fiado") despachar(selected, 0, 0);
+            else cancelM.mutate(selected.id, { onSuccess: () => terminar(`Pedido #${numeroPedido(selected)} cancelado.`) });
           }}
         />
       )}
+      {selected && paso === "anular" && (
+        <ModalAnularVenta
+          venta={selected}
+          guardando={anularM.isPending}
+          error={anularM.error}
+          onCancelar={() => setPaso(null)}
+          onAnular={(motivo) =>
+            anularM.mutate({ id: selected.id, motivo }, { onSuccess: () => terminar(`La venta #${numeroPedido(selected)} quedó anulada.`) })
+          }
+        />
+      )}
+      {selected && paso === "fiado" && (
+        <ModalPasarAFiado
+          venta={selected}
+          guardando={marcarFiadoM.isPending}
+          error={marcarFiadoM.error}
+          onCancelar={() => setPaso(null)}
+          onConfirmar={(pagoEfectivo, pagoTransferencia) =>
+            marcarFiadoM.mutate(
+              {
+                id: selected.id,
+                clienteId: selected.clienteId ?? undefined,
+                clienteNombre: selected.clienteNombre || "",
+                clienteTelefono: selected.telefono || "",
+                pagoEfectivo,
+                pagoTransferencia
+              },
+              { onSuccess: () => terminar(`El pedido #${numeroPedido(selected)} quedó fiado y despachado.`) }
+            )
+          }
+        />
+      )}
+    </div>
+  );
+}
+
+/** Se queda fijo arriba al bajar; `className` da la distancia (bajo el encabezado o dentro del panel). */
+function Aviso({ mensaje, className }: { mensaje: string; className: string }) {
+  return (
+    <p
+      role="status"
+      className={`sticky z-10 flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest ${className}`}
+    >
+      <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
+      {mensaje}
+    </p>
+  );
+}
+
+function ErrorConReintento({ error, cargando, onReintentar }: { error: unknown; cargando: boolean; onReintentar: () => void }) {
+  return (
+    <div className="space-y-2">
+      <ErrorState error={error} />
+      <button type="button" className="btn-ghost min-h-11" onClick={onReintentar} disabled={cargando}>
+        {cargando ? "Cargando…" : "Reintentar"}
+      </button>
     </div>
   );
 }

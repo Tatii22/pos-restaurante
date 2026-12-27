@@ -4,7 +4,7 @@ import { useTurnoStore } from "../../shared/store/turnoStore";
 import type { Role } from "../../types";
 
 /** Mutaciones de la pantalla de domicilios, con las invalidaciones de cada una. */
-export function useDomicilioMutations({ role, onFiadoGuardado }: { role: Role | null; onFiadoGuardado: () => void }) {
+export function useDomicilioMutations(role: Role | null) {
   const qc = useQueryClient();
   const { setTurno } = useTurnoStore();
 
@@ -28,12 +28,13 @@ export function useDomicilioMutations({ role, onFiadoGuardado }: { role: Role | 
     mutationFn: (id: number) => posApi.cancelar(id),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
       await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
       await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
     }
   });
   const anularM = useMutation({
-    mutationFn: (id: number) => posApi.anular(id),
+    mutationFn: ({ id, motivo }: { id: number; motivo: string }) => posApi.anular(id, { motivo }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
       await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
@@ -73,7 +74,6 @@ export function useDomicilioMutations({ role, onFiadoGuardado }: { role: Role | 
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
-      onFiadoGuardado();
     }
   });
 

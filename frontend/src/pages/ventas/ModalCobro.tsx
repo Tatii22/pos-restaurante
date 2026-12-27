@@ -7,13 +7,14 @@ import type { Cliente } from "../../types";
 import { BotonAgregarPago, BotonCobro } from "./BotonCobro";
 import { PanelPago } from "./PanelPago";
 import { AvisoFiado, CifraPendiente, DetallePedido, FranjaVueltos, ListaPagos, ListaPedido } from "./ResumenCobro";
-import type { CartItem } from "./tipos";
+import { contarItems, type CartItem } from "./tipos";
 import { useCobro } from "./useCobro";
 
 /** true por debajo de md (768 px): el cobro pasa a pantalla completa. */
 const useEsMovil = () => useMediaQuery("(max-width: 767px)");
 
 type Props = {
+  titulo?: string;
   total: number;
   cart: CartItem[];
   descuentoValor: number;
@@ -36,6 +37,7 @@ type Props = {
  * principal fijo abajo. El estado vive en useCobro.
  */
 export function ModalCobro({
+  titulo = "Cobrar pedido",
   total,
   cart,
   descuentoValor,
@@ -51,7 +53,7 @@ export function ModalCobro({
 }: Props) {
   const movil = useEsMovil();
   const cobro = useCobro({ total, modoFiado, onFinalizar });
-  const items = cart.reduce((n, i) => n + i.cantidad, 0);
+  const items = contarItems(cart);
   const bloqueado = esDomi && !datosDomicilioValidos;
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export function ModalCobro({
 
   if (movil) {
     return (
-      <div className="fixed inset-0 z-50 flex animate-entrar flex-col bg-pos-card" role="dialog" aria-modal="true" aria-labelledby="titulo-cobro">
+      <div className="fixed inset-0 z-50 !mt-0 flex animate-entrar flex-col bg-pos-card" role="dialog" aria-modal="true" aria-labelledby="titulo-cobro">
         <div className="flex-1 overflow-y-auto">
           <div className="space-y-3 bg-pos-bg p-4">
             <header className="flex items-center gap-2">
@@ -93,7 +95,7 @@ export function ModalCobro({
                 <ChevronLeft size={18} />
               </button>
               <h2 id="titulo-cobro" className="text-lg font-semibold text-pos-forest">
-                Cobrar pedido
+                {titulo}
               </h2>
             </header>
 
@@ -135,7 +137,7 @@ export function ModalCobro({
   // min-h-0: el centro hace scroll si hace falta y las acciones quedan siempre visibles.
   return (
     <div
-      className="fixed inset-0 z-50 flex animate-aparecer items-center justify-center bg-black/40 p-4"
+      className="fixed inset-0 z-50 !mt-0 flex animate-aparecer items-center justify-center bg-black/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="titulo-cobro"
@@ -146,7 +148,7 @@ export function ModalCobro({
           <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-5 pb-3">
             <header className="shrink-0">
               <h2 id="titulo-cobro" className="text-xl font-semibold text-pos-forest">
-                Cobrar pedido
+                {titulo}
               </h2>
               <p className="text-sm text-pos-muted">
                 {items} {items === 1 ? "ítem" : "ítems"}

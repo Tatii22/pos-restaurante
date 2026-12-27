@@ -2,6 +2,13 @@ import { normalizeCurrencyInput } from "../../shared/utils";
 
 export type CartItem = { id: number; nombre: string; precio: number; cantidad: number; observacion: string };
 
+/** Id de las líneas que no son productos (p. ej. el valor del domicilio): no cuentan como ítems. */
+export const ID_CARGO = 0;
+
+export function contarItems(cart: CartItem[]): number {
+  return cart.reduce((n, i) => (i.id === ID_CARGO ? n : n + i.cantidad), 0);
+}
+
 export type ViewProduct = {
   id: number;
   nombre: string;

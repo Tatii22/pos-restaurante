@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Banknote, Smartphone, X } from "lucide-react";
 import { money } from "../../shared/utils";
 import type { Cliente } from "../../types";
-import type { CartItem } from "./tipos";
+import { contarItems, type CartItem } from "./tipos";
 import type { MetodoPago, PagoRegistrado } from "./useCobro";
 
 export const ETIQUETA_METODO: Record<MetodoPago, string> = { EFECTIVO: "Efectivo", TRANSFERENCIA: "Transferencia" };
@@ -133,7 +133,7 @@ export function DetallePedido({
   descuentoValor: number;
   usuario: string;
 }) {
-  const items = cart.reduce((n, i) => n + i.cantidad, 0);
+  const items = contarItems(cart);
   const [abierto, setAbierto] = useState(items <= 4);
   return (
     <div>

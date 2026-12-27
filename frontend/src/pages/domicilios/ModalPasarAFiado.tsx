@@ -1,93 +1,96 @@
-import { FieldError, ErrorState } from "../../shared/EstadosVista";
-import type { useCurrencyInput } from "../../shared/hooks";
-import { getErrorMessageExcept, getFieldError } from "../../shared/utils";
-
-export type ConfirmacionFiado = {
-  ventaId: number;
-  clienteId?: number;
-  clienteNombre: string;
-  clienteTelefono: string;
-};
-
-type CurrencyInput = ReturnType<typeof useCurrencyInput>;
+import { ErrorState, FieldError } from "../../shared/EstadosVista";
+import { useCurrencyInput } from "../../shared/hooks";
+import { ModalBase } from "../../shared/ModalBase";
+import { getErrorMessageExcept, getFieldError, money, numeroPedido } from "../../shared/utils";
+import type { Venta } from "../../types";
 
 type Props = {
-  confirmFiado: ConfirmacionFiado;
-  fiadoEfectivo: CurrencyInput;
-  fiadoTransferencia: CurrencyInput;
+  venta: Venta;
   guardando: boolean;
-  huboError: boolean;
   error: unknown;
   onCancelar: () => void;
-  onConfirmar: () => void;
+  onConfirmar: (efectivo: number, transferencia: number) => void;
 };
 
-/** Confirma pasar un domicilio en proceso a fiado, con abono opcional. */
-export function ModalPasarAFiado({
-  confirmFiado,
-  fiadoEfectivo,
-  fiadoTransferencia,
-  guardando,
-  huboError,
-  error,
-  onCancelar,
-  onConfirmar,
-}: Props) {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="card w-full max-w-sm p-5">
-        <h3 className="text-lg font-semibold">Confirmar fiado</h3>
-        <p className="mt-2 text-sm text-pos-muted">
-          Esta seguro de marcar este pedido como fiado{confirmFiado.clienteNombre ? ` para ${confirmFiado.clienteNombre}` : ''}?
-          {(fiadoEfectivo.numericValue > 0 || fiadoTransferencia.numericValue > 0) && ' Se registrara un abono.'}
-        </p>
+/** Pasa un domicilio en proceso a fiado, con abono opcional. El pedido queda despachado. */
+export function ModalPasarAFiado({ venta, guardando, error, onCancelar, onConfirmar }: Props) {
+  const efectivo = useCurrencyInput("", { maxDigits: 9, allowZero: true });
+  const transferencia = useCurrencyInput("", { maxDigits: 9, allowZero: true });
+  const abono = efectivo.numericValue + transferencia.numericValue;
+  const total = Number(venta.total);
+  const vueltos = Math.max(0, abono - total);
 
-        <div className="mt-4 space-y-2">
+  return (
+    <ModalBase titulo={`Pasar a fiado el pedido #${numeroPedido(venta)}`} idTitulo="titulo-fiado-domicilio" onClose={guardando ? undefined : onCancelar}>
+      <p className="mt-1 break-words text-sm text-pos-text/80">
+        El pedido quedará despachado y a la cuenta de {venta.clienteNombre || "este cliente"}. Si te dio una parte, escríbela aquí.
+      </p>
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!guardando) onConfirmar(efectivo.numericValue, transferencia.numericValue);
+        }}
+      >
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div>
-            <label className="label">Abono efectivo (opcional)</label>
+            <label className="label" htmlFor="fiado-efectivo">Abono en efectivo</label>
             <input
-              ref={fiadoEfectivo.inputRef}
-              className="input mt-1"
-              inputMode="decimal"
-              value={fiadoEfectivo.displayValue}
-              onChange={fiadoEfectivo.handleChange}
+              id="fiado-efectivo"
+              ref={efectivo.inputRef}
+              className="input min-h-11 tabular-nums"
+              inputMode="numeric"
+              autoComplete="off"
+              value={efectivo.displayValue}
+              onChange={efectivo.handleChange}
               placeholder="0"
               aria-describedby="fiado-efectivo-error"
             />
-            <FieldError id="fiado-efectivo-error" message={fiadoEfectivo.error || getFieldError(error, "pagoEfectivo")} />
+            <FieldError id="fiado-efectivo-error" message={efectivo.error || getFieldError(error, "pagoEfectivo")} />
           </div>
           <div>
-            <label className="label">Abono transferencia (opcional)</label>
+            <label className="label" htmlFor="fiado-transferencia">Abono por transferencia</label>
             <input
-              ref={fiadoTransferencia.inputRef}
-              className="input mt-1"
-              inputMode="decimal"
-              value={fiadoTransferencia.displayValue}
-              onChange={fiadoTransferencia.handleChange}
+              id="fiado-transferencia"
+              ref={transferencia.inputRef}
+              className="input min-h-11 tabular-nums"
+              inputMode="numeric"
+              autoComplete="off"
+              value={transferencia.displayValue}
+              onChange={transferencia.handleChange}
               placeholder="0"
               aria-describedby="fiado-transferencia-error"
             />
-            <FieldError
-              id="fiado-transferencia-error"
-              message={fiadoTransferencia.error || getFieldError(error, "pagoTransferencia")}
-            />
+            <FieldError id="fiado-transferencia-error" message={transferencia.error || getFieldError(error, "pagoTransferencia")} />
           </div>
         </div>
 
-        <div className="mt-4 flex gap-2">
-          <button className="btn-ghost flex-1" onClick={onCancelar} disabled={guardando}>Cancelar</button>
-          <button
-            className="btn-primary flex-1"
-            disabled={guardando}
-            onClick={onConfirmar}
-          >
-            {guardando ? "Guardando…" : "Si, pasar a fiado"}
+        <dl className="mt-4 space-y-1 rounded-xl bg-pos-bg p-3 text-sm">
+          <div className="flex justify-between gap-4">
+            <dt>Total del pedido</dt>
+            <dd className="tabular-nums">{money.format(total)}</dd>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 font-semibold">
+            <dt>Queda debiendo</dt>
+            <dd className="text-lg tabular-nums text-pos-danger">{money.format(Math.max(0, total - abono))}</dd>
+          </div>
+          {vueltos > 0 && (
+            <div className="flex justify-between gap-4 font-semibold text-pos-info">
+              <dt>Vueltos</dt>
+              <dd className="tabular-nums">{money.format(vueltos)}</dd>
+            </div>
+          )}
+        </dl>
+
+        {!!error && <ErrorState className="mt-3" message={getErrorMessageExcept(error, ["pagoEfectivo", "pagoTransferencia"])} />}
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <button type="button" className="btn-ghost min-h-11" onClick={onCancelar} disabled={guardando}>
+            Volver
+          </button>
+          <button type="submit" className="btn-primary min-h-11" disabled={guardando}>
+            {guardando ? "Guardando…" : "Pasar a fiado"}
           </button>
         </div>
-        {huboError && (
-          <ErrorState className="mt-2" message={getErrorMessageExcept(error, ["pagoEfectivo", "pagoTransferencia"])} />
-        )}
-      </div>
-    </div>
+      </form>
+    </ModalBase>
   );
 }

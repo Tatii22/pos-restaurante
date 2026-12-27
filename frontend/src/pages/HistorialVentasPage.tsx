@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ReceiptText, Search } from "lucide-react";
 import { posApi } from "../shared/api/posApi";
+import { cargarVentasTurno } from "../shared/api/ventasTurno";
 import { EmptyState, ErrorState, LoadingState } from "../shared/EstadosVista";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import type { Venta } from "../shared/types";
@@ -12,18 +13,6 @@ import { ModalAnularVenta } from "./historial/ModalAnularVenta";
 import { ModalDetalleVenta } from "./historial/ModalDetalleVenta";
 import { filtrarSinEstado, SIN_FILTROS, type FiltroEstado, type Filtros } from "./historial/ventaHistorial";
 import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
-
-const TAMANO_PAGINA = 200;
-
-/** Todas las ventas del turno (sin repetir, por si entra una venta mientras se cargan las páginas). */
-async function cargarVentasTurno(turnoId: number): Promise<Venta[]> {
-  const ventas = new Map<number, Venta>();
-  for (let page = 0; ; page++) {
-    const pagina = await posApi.getVentas({ turnoId, page, size: TAMANO_PAGINA });
-    pagina.content.forEach((v) => ventas.set(v.id, v));
-    if (pagina.content.length === 0 || page + 1 >= (pagina.page?.totalPages ?? 1)) return [...ventas.values()];
-  }
-}
 
 /** Ventas terminadas del turno abierto: consultar, reimprimir la factura y anular. */
 export function HistorialVentasPage() {
@@ -136,7 +125,7 @@ export function HistorialVentasPage() {
       {aviso.valor && !ventaDetalle && (
         <p
           role="status"
-          className="flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest"
+          className="sticky top-[calc(var(--header-h,4rem)+0.5rem)] z-10 flex animate-entrar items-center gap-3 rounded-xl border border-pos-accent/50 bg-pos-accentSoft px-4 py-3 text-sm font-semibold text-pos-forest"
         >
           <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
           {aviso.valor}

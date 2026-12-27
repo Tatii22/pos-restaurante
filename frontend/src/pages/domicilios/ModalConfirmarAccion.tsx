@@ -1,34 +1,48 @@
-export type AccionDomicilio = { id: number; action: "cancelar" | "anular" };
+import { ErrorState } from "../../shared/EstadosVista";
+import { ModalBase } from "../../shared/ModalBase";
+import { money, numeroPedido } from "../../shared/utils";
+import type { Venta } from "../../types";
+
+export type AccionDomicilio = "cancelar" | "despachar-fiado";
 
 type Props = {
-  confirm: AccionDomicilio;
+  venta: Venta;
+  accion: AccionDomicilio;
+  guardando: boolean;
+  error: unknown;
   onNo: () => void;
   onSi: () => void;
 };
 
-/** Confirmación antes de cancelar un pedido en proceso o anular una venta despachada. */
-export function ModalConfirmarAccion({ confirm, onNo, onSi }: Props) {
+/** Confirmación antes de cancelar un pedido en proceso o despachar uno que ya es fiado (no se cobra). */
+export function ModalConfirmarAccion({ venta, accion, guardando, error, onNo, onSi }: Props) {
+  const cancelar = accion === "cancelar";
+  const cliente = venta.clienteNombre || "el cliente";
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-      <div className="card w-full max-w-md p-5">
-        <h3 className="text-lg font-semibold">
-          {confirm.action === "cancelar" ? "Cancelar pedido" : "Anular venta"}
-        </h3>
-        <p className="mt-2 text-sm text-pos-muted">
-          {confirm.action === "cancelar"
-            ? "Se cancelara el pedido y se devolvera el inventario. Esta seguro?"
-            : "Se anulara la venta y se devolvera el inventario. Esta seguro?"}
-        </p>
-        <div className="mt-4 flex gap-2">
-          <button className="btn-ghost flex-1" onClick={onNo}>No</button>
-          <button
-            className="btn-danger flex-1"
-            onClick={onSi}
-          >
-            Si, {confirm.action === "cancelar" ? "cancelar" : "anular"}
-          </button>
-        </div>
+    <ModalBase
+      titulo={cancelar ? `Cancelar pedido #${numeroPedido(venta)}` : `Despachar pedido #${numeroPedido(venta)}`}
+      idTitulo="titulo-confirmar-domicilio"
+      onClose={guardando ? undefined : onNo}
+    >
+      <p className="mt-1 break-words text-sm text-pos-text/80">
+        {cancelar ? (
+          <>El pedido de {cliente} no se entregará y sus productos volverán al inventario.</>
+        ) : (
+          <>
+            Es un pedido fiado: no se cobra ahora. {cliente} quedará debiendo{" "}
+            <strong className="tabular-nums text-pos-text">{money.format(venta.total)}</strong>.
+          </>
+        )}
+      </p>
+      {!!error && <ErrorState className="mt-3" error={error} />}
+      <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" className="btn-ghost min-h-11" onClick={onNo} disabled={guardando}>
+          {cancelar ? "No, conservarlo" : "Volver"}
+        </button>
+        <button type="button" className={`${cancelar ? "btn-danger" : "btn-primary"} min-h-11`} onClick={onSi} disabled={guardando}>
+          {guardando ? "Guardando…" : cancelar ? "Sí, cancelar pedido" : "Despachar fiado"}
+        </button>
       </div>
-    </div>
+    </ModalBase>
   );
 }
