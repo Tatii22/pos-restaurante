@@ -8,7 +8,8 @@ public class MenuDiarioMapper {
         return new MenuDiarioResponseDTO(
                 menu.getId(),
                 menu.getFecha(),
-                menu.getActivo()
+                menu.getActivo(),
+                Boolean.TRUE.equals(menu.getListo())
         );
     }
 }

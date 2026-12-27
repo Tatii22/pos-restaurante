@@ -3,7 +3,8 @@ import { Banknote, Smartphone, type LucideIcon } from "lucide-react";
 import { ErrorState, FieldError } from "../../shared/EstadosVista";
 import { useCurrencyInput } from "../../shared/hooks";
 import { getErrorMessageExcept, getFieldError, money } from "../../shared/utils";
-import { describirDiferencia, dineroConSigno } from "./cierre";
+import { dineroConSigno } from "../../shared/utils";
+import { describirDiferencia } from "./cierre";
 
 type CampoDinero = ReturnType<typeof useCurrencyInput>;
 

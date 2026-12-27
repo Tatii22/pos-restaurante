@@ -94,12 +94,12 @@ export function MainLayout() {
   const pago = usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole });
 
   const hasCajaTurnoActivo = resolvedRole === "CAJA" && !!turno && turno.estado === "ABIERTO";
-  const menuChecked = hasCajaTurnoActivo && inventarioQ.isSuccess;
+  const menuChecked = hasCajaTurnoActivo && inventarioQ.isSuccess && arranque.menuActivoQ.isSuccess;
   const menuHasItems = (inventarioQ.data ?? []).length > 0;
   const backendConfirmedNoTurno = turnoActivoQ.isSuccess && !turnoActivoQ.data;
   const needsTurno = resolvedRole === "CAJA" && !turno && backendConfirmedNoTurno;
   const showTurnoModal = needsTurno;
-  const needsMenu = hasCajaTurnoActivo && (arranque.menuSetupLocked || (menuChecked && !menuHasItems));
+  const needsMenu = hasCajaTurnoActivo && (arranque.menuSetupLocked || (menuChecked && (!menuHasItems || !arranque.menuListo)));
   const verifyingTurno = resolvedRole === "CAJA" && !turnoActivoQ.isSuccess;
   const verifyingMenu = hasCajaTurnoActivo && !arranque.menuSetupLocked && !menuChecked;
   const blockCajaNavigation = !!turnoCerrado || showTurnoModal || needsMenu || verifyingTurno || verifyingMenu;
@@ -182,14 +182,17 @@ export function MainLayout() {
             arranque={arranque}
             inventarioQ={inventarioQ}
             productosQ={productosQ}
-            onFinalizar={() => {
-              arranque.setMenuSetupLocked(false);
-              queryClient.invalidateQueries({ queryKey: ["catalogo-hoy"] });
-              queryClient.invalidateQueries({ queryKey: ["inventario-ventas"] });
-              queryClient.refetchQueries({ queryKey: ["catalogo-hoy"], type: "active" });
-              queryClient.refetchQueries({ queryKey: ["inventario-ventas"], type: "active" });
-              navigate("/ventas");
-            }}
+            onFinalizar={() =>
+              arranque.marcarListoM.mutate(undefined, {
+                onSuccess: () => {
+                  queryClient.invalidateQueries({ queryKey: ["catalogo-hoy"] });
+                  queryClient.invalidateQueries({ queryKey: ["inventario-ventas"] });
+                  queryClient.refetchQueries({ queryKey: ["catalogo-hoy"], type: "active" });
+                  queryClient.refetchQueries({ queryKey: ["inventario-ventas"], type: "active" });
+                  navigate("/ventas");
+                }
+              })
+            }
           />
         )}
 

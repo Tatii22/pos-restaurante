@@ -1,441 +1,202 @@
-import { FormEvent, useMemo, useState } from "react";
-import { Package, Search, SquarePen, Trash2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Package, Plus, Search } from "lucide-react";
+import { AccionesFila } from "../shared/AccionesFila";
 import { posApi } from "../shared/api/posApi";
-import { formatCurrencyInput, getErrorMessageExcept, getFieldError, money, normalizeCurrencyInput, parseCurrencyInput } from "../shared/utils";
-import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+import { Aviso } from "../shared/Aviso";
+import { Buscador } from "../shared/Buscador";
+import { EmptyState, ErrorConReintento, ErrorState, LoadingState } from "../shared/EstadosVista";
+import { ModalEliminar } from "../shared/ModalEliminar";
+import { money, normalizarTexto } from "../shared/utils";
+import type { Producto } from "../types";
+import { ModalProducto } from "./productos/ModalProducto";
+import { etiquetaTipo, tipoDe, type DatosProducto, type TipoVentaProducto } from "./productos/producto";
+import { CategoriasChips } from "./ventas/CategoriasChips";
+import { compararCategorias, estiloCategoria } from "./ventas/iconosCategoria";
+import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 
-const CAMPOS_PRODUCTO = ["nombre", "precio", "categoriaId", "tipoVenta", "activo"];
-import { CustomSelect } from "../shared/CustomSelect";
+const SIN_CATEGORIA = "Sin categoría";
+type FiltroTipo = "TODOS" | TipoVentaProducto | "INACTIVOS";
+type Abierto = { modal: "crear" } | { modal: "editar" | "eliminar"; producto: Producto } | null;
 
-function formatTipo(tipo?: string | null) {
-  if (!tipo) return "-";
-  const map: Record<string, string> = {
-    SIEMPRE_DISPONIBLE: "Siempre disponible",
-    MENU_DIARIO: "Menú diario"
-  };
-  return map[tipo] || tipo;
-}
-
+/** Catálogo de productos: precio, categoría y si se puede vender. */
 export function ProductosPage() {
   const qc = useQueryClient();
-  const productsQ = useQuery({ queryKey: ["productos"], queryFn: () => posApi.getProductos() });
-  const categoriesQ = useQuery({ queryKey: ["categorias"], queryFn: () => posApi.getCategorias() });
-  const [buscar, setBuscar] = useState("");
-  const [filtroTipo, setFiltroTipo] = useState<"ALL" | "MENU_DIARIO" | "SIEMPRE_DISPONIBLE">("ALL");
-  const [editOpen, setEditOpen] = useState(false);
-  const [editForm, setEditForm] = useState({
-    id: 0,
-    nombre: "",
-    precio: "",
-    categoriaId: "",
-    tipoVenta: "SIEMPRE_DISPONIBLE",
-    activo: true
-  });
+  const productosQ = useQuery({ queryKey: ["productos"], queryFn: () => posApi.getProductos() });
+  const categoriasQ = useQuery({ queryKey: ["categorias"], queryFn: () => posApi.getCategorias() });
+  const [busqueda, setBusqueda] = useState("");
+  const [categoria, setCategoria] = useState("ALL");
+  const [tipo, setTipo] = useState<FiltroTipo>("TODOS");
+  const [abierto, setAbierto] = useState<Abierto>(null);
+  const aviso = useAvisoTemporal<string | null>(null, 6000);
+  const refrescar = () => qc.invalidateQueries({ queryKey: ["productos"] });
 
-  const [form, setForm] = useState({
-    nombre: "",
-    precio: "",
-    categoriaId: "",
-    tipoVenta: "SIEMPRE_DISPONIBLE",
-    activo: true
-  });
-
-  function handlePriceChange(
-    value: string,
-    setter: (next: string) => void
-  ) {
-    const result = normalizeCurrencyInput(value, { maxDigits: 9, allowZero: false });
-    if (result.value !== null) {
-      setter(result.value);
+  const guardarM = useMutation({
+    mutationFn: ({ id, datos }: { id?: number; datos: DatosProducto }) =>
+      id ? posApi.actualizarProducto(id, datos) : posApi.crearProducto(datos),
+    onSuccess: async (_, { id, datos }) => {
+      await refrescar();
+      setAbierto(null);
+      aviso.mostrar(id ? `Se guardaron los cambios de ${datos.nombre}.` : `${datos.nombre} quedó creado.`);
     }
-  }
-
-  const createM = useMutation({
-    mutationFn: () =>
-      posApi.crearProducto({
-        nombre: form.nombre.trim(),
-        precio: parseCurrencyInput(form.precio),
-        categoriaId: Number(form.categoriaId),
-        tipoVenta: form.tipoVenta,
-        activo: form.activo
-      }),
-    onSuccess: () => {
-      setForm({ nombre: "", precio: "", categoriaId: "", tipoVenta: "SIEMPRE_DISPONIBLE", activo: true });
-      qc.invalidateQueries({ queryKey: ["productos"] });
+  });
+  const activarM = useMutation({
+    mutationFn: ({ producto: p, activo }: { producto: Producto; activo: boolean }) =>
+      posApi.actualizarProducto(p.id, { nombre: p.nombre, precio: p.precio, categoriaId: p.categoriaId, tipoVenta: tipoDe(p), activo, contarPorciones: p.contarPorciones !== false }),
+    onSuccess: refrescar
+  });
+  const eliminarM = useMutation({
+    mutationFn: (p: Producto) => posApi.eliminarProducto(p.id),
+    onSuccess: async (_, p) => {
+      await refrescar();
+      setAbierto(null);
+      aviso.mostrar(`${p.nombre} quedó eliminado.`);
     }
   });
 
-  const updateM = useMutation({
-    mutationFn: (payload: { id: number; name: string; price: number; categoryId: number; type: string; active: boolean }) =>
-      posApi.actualizarProducto(payload.id, {
-        nombre: payload.name,
-        precio: payload.price,
-        categoriaId: payload.categoryId,
-        tipoVenta: payload.type,
-        activo: payload.active
-      }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["productos"] })
-  });
+  const productos = useMemo(
+    () =>
+      [...(productosQ.data ?? [])].sort(
+        (a, b) => compararCategorias(a.categoriaNombre || SIN_CATEGORIA, b.categoriaNombre || SIN_CATEGORIA) || a.nombre.localeCompare(b.nombre, "es")
+      ),
+    [productosQ.data]
+  );
+  const categorias = useMemo(() => ["ALL", ...new Set(productos.map((p) => p.categoriaNombre || SIN_CATEGORIA))], [productos]);
+  // Si se queda sin productos (al moverlos o eliminarlos), la categoría deja de existir como filtro
+  const categoriaActual = categorias.includes(categoria) ? categoria : "ALL";
+  const q = normalizarTexto(busqueda.trim());
+  const visibles = productos.filter(
+    (p) =>
+      (!q || normalizarTexto(`${p.nombre} ${p.categoriaNombre ?? ""}`).includes(q)) &&
+      (categoriaActual === "ALL" || (p.categoriaNombre || SIN_CATEGORIA) === categoriaActual) &&
+      (tipo === "TODOS" || (tipo === "INACTIVOS" ? !p.activo : tipoDe(p) === tipo))
+  );
+  const filtrando = !!q || categoriaActual !== "ALL" || tipo !== "TODOS";
 
-  const deleteM = useMutation({
-    mutationFn: (id: number) => posApi.eliminarProducto(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["productos"] })
-  });
-
-  const lista = useMemo(() => {
-    const term = buscar.trim().toLowerCase();
-    return (productsQ.data || []).filter((p) => {
-      const pasaTexto =
-        !term ||
-        p.nombre.toLowerCase().includes(term) ||
-        (p.categoriaNombre || "").toLowerCase().includes(term) ||
-        String(p.precio).includes(term);
-      const pasaTipo = filtroTipo === "ALL" || (p.tipoVenta || "SIEMPRE_DISPONIBLE") === filtroTipo;
-      return pasaTexto && pasaTipo;
-    });
-  }, [productsQ.data, buscar, filtroTipo]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!form.nombre.trim() || parseCurrencyInput(form.precio) <= 0 || !form.categoriaId) return;
-    createM.mutate();
-  }
-
-  function openEdit(producto: {
-    id: number;
-    nombre: string;
-    precio: number;
-    categoriaId: number;
-    tipoVenta?: "MENU_DIARIO" | "SIEMPRE_DISPONIBLE";
-    activo: boolean;
-  }) {
-    setEditForm({
-      id: producto.id,
-      nombre: producto.nombre,
-      precio: String(Math.trunc(producto.precio)),
-      categoriaId: String(producto.categoriaId),
-      tipoVenta: producto.tipoVenta || "SIEMPRE_DISPONIBLE",
-      activo: producto.activo
-    });
-    updateM.reset();
-    setEditOpen(true);
-  }
-
-  const accionesPendientes = updateM.isPending || deleteM.isPending;
-
-  function submitEdit(e: FormEvent) {
-    e.preventDefault();
-    if (!editForm.nombre.trim() || parseCurrencyInput(editForm.precio) <= 0 || !editForm.categoriaId) return;
-    updateM.mutate(
-      {
-        id: editForm.id,
-        name: editForm.nombre.trim(),
-        price: parseCurrencyInput(editForm.precio),
-        categoryId: Number(editForm.categoriaId),
-        type: editForm.tipoVenta,
-        active: editForm.activo
-      },
-      {
-        onSuccess: () => {
-          setEditOpen(false);
-        }
-      }
-    );
+  function abrir(nuevo: Abierto) {
+    guardarM.reset();
+    eliminarM.reset();
+    setAbierto(nuevo);
   }
 
   return (
-    <div className="grid gap-4">
-      <h2 className="text-2xl font-semibold">Productos</h2>
-
-      <form className="bg-pos-card rounded-2xl shadow-sm p-4 grid gap-3 md:grid-cols-[1fr_140px_160px_160px_260px] md:items-start" onSubmit={submit}>
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <input
-            className="input h-11"
-            placeholder="Nombre"
-            aria-label="Nombre del producto"
-            aria-describedby="producto-nombre-error"
-            value={form.nombre}
-            onChange={(e) => setForm({ ...form, nombre: e.target.value.slice(0, 80) })}
-            maxLength={80}
-            required
-          />
-          <FieldError id="producto-nombre-error" message={getFieldError(createM.error, "nombre")} />
+          <h1 className="text-2xl font-semibold text-pos-forest">Productos</h1>
+          <p className="text-sm text-pos-text/80">Los inactivos no aparecen para vender.</p>
         </div>
-        <div>
-          <input
-            className="input h-11"
-            placeholder="Precio"
-            aria-label="Precio"
-            aria-describedby="producto-precio-error"
-            inputMode="numeric"
-            value={formatCurrencyInput(form.precio)}
-            onChange={(e) => handlePriceChange(e.target.value, (precio) => setForm({ ...form, precio }))}
-            required
-          />
-          <FieldError id="producto-precio-error" message={getFieldError(createM.error, "precio")} />
-        </div>
-        <div>
-          <CustomSelect
-            value={form.categoriaId}
-            onChange={(v) => setForm({ ...form, categoriaId: v })}
-            options={[{ value: "", label: categoriesQ.isLoading ? "Cargando categorías…" : "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
-            required
-            disabled={categoriesQ.isLoading}
-            className="h-11"
-          />
-          <FieldError id="producto-categoria-error" message={getFieldError(createM.error, "categoriaId")} />
-        </div>
-        <div>
-          <CustomSelect
-            value={form.tipoVenta}
-            onChange={(v) => setForm({ ...form, tipoVenta: v })}
-            options={[
-              { value: "MENU_DIARIO", label: "Menú diario" },
-              { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
-            ]}
-            className="h-11"
-          />
-          <FieldError id="producto-tipo-error" message={getFieldError(createM.error, "tipoVenta")} />
-        </div>
-        <button className="btn-primary h-11 border border-pos-accent" aria-busy={createM.isPending} disabled={createM.isPending}>
-          {createM.isPending ? "Guardando…" : "Crear"}
+        <button type="button" className="btn-primary min-h-11 w-full sm:w-auto" onClick={() => abrir({ modal: "crear" })} disabled={!categoriasQ.data}>
+          <Plus size={18} aria-hidden="true" />
+          Nuevo producto
         </button>
-        {(createM.isError || categoriesQ.isError) && (
-          <ErrorState
-            className="md:col-span-5"
-            message={createM.isError ? getErrorMessageExcept(createM.error, CAMPOS_PRODUCTO) : undefined}
-            error={categoriesQ.error}
-          />
-        )}
-      </form>
+      </header>
 
-      <div className="card p-4">
-        <div className="grid gap-2 md:grid-cols-[1fr_260px]">
-          <input
-            className="input h-11"
-            placeholder="Buscar por nombre, categoría o precio..."
-            value={buscar}
-            onChange={(e) => setBuscar(e.target.value.slice(0, 80))}
-            maxLength={80}
-          />
-          <CustomSelect
-            value={filtroTipo}
-            onChange={(v) => setFiltroTipo(v as "ALL" | "MENU_DIARIO" | "SIEMPRE_DISPONIBLE")}
-            options={[
-              { value: "ALL", label: "Todos los tipos" },
-              { value: "MENU_DIARIO", label: "Menú diario" },
-              { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
-            ]}
-            className="h-11"
-          />
-        </div>
-      </div>
+      {aviso.valor && <Aviso mensaje={aviso.valor} />}
+      {activarM.isError && <ErrorState error={activarM.error} />}
+      {categoriasQ.isError && <ErrorConReintento error={categoriasQ.error} onReintentar={() => categoriasQ.refetch()} cargando={categoriasQ.isFetching} />}
+      {productosQ.isLoading && <LoadingState label="Cargando productos…" rows={6} />}
+      {productosQ.isError && <ErrorConReintento error={productosQ.error} onReintentar={() => productosQ.refetch()} cargando={productosQ.isFetching} />}
 
-      <div className="card md:hidden p-3">
-        <div className="grid gap-2">
-          {lista.map((p) => (
-            <div key={p.id} className="rounded-xl border border-pos-border p-3">
-              <p className="font-semibold">{p.nombre}</p>
-              <p className="text-sm">{money.format(p.precio)}</p>
-              <p className="text-sm text-pos-muted">{p.categoriaNombre || "Sin categoría"}</p>
-              <p className="text-xs">{formatTipo(p.tipoVenta)}</p>
-              <div className="mt-2 flex items-center gap-4">
-                <button
-                  className="btn-ghost pulsable inline-flex h-8 w-8 items-center justify-center p-0"
-                  title="Editar producto"
-                  aria-label="Editar producto"
-                  onClick={() => openEdit(p)}
-                >
-                  <SquarePen size={18} />
-                </button>
-                <button
-                  className="pulsable inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
-                  title="Eliminar producto"
-                  aria-label="Eliminar producto"
-                  onClick={() => deleteM.mutate(p.id)}
-                  disabled={accionesPendientes}
-                >
-                  <Trash2 size={18} />
-                </button>
-                <button
-                  className={`relative h-5 w-9 rounded-full pulsable flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
-                  title={p.activo ? "Desactivar producto" : "Activar producto"}
-                  aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
-                  onClick={() =>
-                    updateM.mutate({
-                      id: p.id,
-                      name: p.nombre,
-                      price: p.precio,
-                      categoryId: p.categoriaId,
-                      type: p.tipoVenta || "SIEMPRE_DISPONIBLE",
-                      active: !p.activo
-                    })
-                  }
-                  disabled={accionesPendientes}
-                >
-                  <span
-                    className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
-                  />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
+      {productos.length > 0 && (
+        <>
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <Buscador valor={busqueda} onCambiar={setBusqueda} etiqueta="Buscar producto" placeholder="Nombre o categoría" />
+            <select aria-label="Filtrar productos" className="input min-h-11 sm:w-56" value={tipo} onChange={(e) => setTipo(e.target.value as FiltroTipo)}>
+              <option value="TODOS">Todos los productos</option>
+              <option value="MENU_DIARIO">Menú del día</option>
+              <option value="SIEMPRE_DISPONIBLE">Siempre disponibles</option>
+              <option value="INACTIVOS">Inactivos</option>
+            </select>
+          </div>
+          <CategoriasChips categories={categorias} selectedCategory={categoriaActual} onSelect={setCategoria} />
+        </>
+      )}
 
-      <div className="card hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[920px] text-sm">
-          <thead className="bg-pos-bg">
-            <tr>
-              <th className="pl-6 pr-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">Nombre</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Precio</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Categoría</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Tipo</th>
-              <th className="pl-4 pr-6 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {lista.map((p) => (
-              <tr key={p.id} className="border-t border-pos-border">
-                <td className="py-4 pl-6 pr-4">{p.nombre}</td>
-                <td className="py-4 px-4 text-center font-semibold">{money.format(p.precio)}</td>
-                <td className="py-4 px-4 text-center">{p.categoriaNombre || "Sin categoría"}</td>
-                <td className="py-4 px-4 text-center">{formatTipo(p.tipoVenta)}</td>
-                <td className="py-4 pl-4 pr-6 text-center whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-4">
-                    <button
-                      className="btn-ghost pulsable inline-flex h-8 w-8 items-center justify-center p-0"
-                      title="Editar producto"
-                      aria-label="Editar producto"
-                      onClick={() => openEdit(p)}
-                    >
-                      <SquarePen size={18} />
-                    </button>
-                    <button
-                      className="pulsable inline-flex h-8 w-8 items-center justify-center p-0 text-pos-danger/70 hover:text-pos-danger"
-                      title="Eliminar producto"
-                      aria-label="Eliminar producto"
-                      onClick={() => deleteM.mutate(p.id)}
-                      disabled={accionesPendientes}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                    <button
-                      className={`relative h-5 w-9 rounded-full pulsable flex-shrink-0 ${p.activo ? "bg-pos-accent" : "bg-pos-muted/40"}`}
-                      title={p.activo ? "Desactivar producto" : "Activar producto"}
-                      aria-label={p.activo ? "Desactivar producto" : "Activar producto"}
-                      onClick={() =>
-                        updateM.mutate({
-                          id: p.id,
-                          name: p.nombre,
-                          price: p.precio,
-                          categoryId: p.categoriaId,
-                          type: p.tipoVenta || "SIEMPRE_DISPONIBLE",
-                          active: !p.activo
-                        })
-                      }
-                      disabled={accionesPendientes}
-                    >
-                      <span
-                        className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-pos-card shadow transition-transform ${p.activo ? "translate-x-4" : "translate-x-0"}`}
-                      />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {productsQ.isLoading && <LoadingState label="Cargando productos…" />}
-      {productsQ.isError && <ErrorState error={productsQ.error} />}
-      {productsQ.isSuccess && lista.length === 0 && (
+      {productosQ.isSuccess && visibles.length === 0 && (
         <div className="card">
-          {buscar.trim() || filtroTipo !== "ALL" ? (
-            <EmptyState icon={Search} message="No hay productos que coincidan con la búsqueda o el filtro." />
-          ) : (
-            <EmptyState icon={Package} message="Aún no hay productos. Crea el primero con el formulario de arriba." />
-          )}
+          <EmptyState
+            icon={filtrando ? Search : Package}
+            message={filtrando ? "Ningún producto coincide con la búsqueda." : "Aún no hay productos. Crea el primero."}
+            action={
+              filtrando ? (
+                <button
+                  type="button"
+                  className="btn-soft min-h-11"
+                  onClick={() => {
+                    setBusqueda("");
+                    setCategoria("ALL");
+                    setTipo("TODOS");
+                  }}
+                >
+                  Ver todos
+                </button>
+              ) : undefined
+            }
+          />
         </div>
       )}
 
-      {!editOpen && (updateM.isError || deleteM.isError) && (
-        <ErrorState message={getErrorMessageExcept(updateM.error || deleteM.error, [])} />
+      {visibles.length > 0 && (
+        <section className="card overflow-hidden">
+          <p className="border-b border-pos-border px-4 py-2 text-sm tabular-nums text-pos-text/80" role="status">
+            {visibles.length === 1 ? "1 producto" : `${visibles.length} productos`}
+          </p>
+          <ul className="divide-y divide-pos-border">
+            {visibles.map((p) => {
+              const { icono: Icono, suave } = estiloCategoria(p.categoriaNombre || SIN_CATEGORIA);
+              const cambiando = activarM.isPending && activarM.variables.producto.id === p.id;
+              return (
+                <li key={p.id} className="flex flex-wrap items-center gap-x-3 px-4 py-3 sm:flex-nowrap sm:py-2">
+                  <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-lg ${suave}`}>
+                    <Icono size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="break-words font-semibold">
+                      {p.nombre} {!p.activo && <span className="badge-neutral align-middle">Inactivo</span>}
+                    </p>
+                    <p className="text-sm text-pos-text/80">
+                      {p.categoriaNombre || SIN_CATEGORIA} · {etiquetaTipo(p)}
+                    </p>
+                  </div>
+                  <p className="shrink-0 self-start font-semibold tabular-nums text-pos-forest sm:self-center">{money.format(p.precio)}</p>
+                  <div className="flex basis-full justify-end sm:basis-auto">
+                    <AccionesFila
+                      nombre={p.nombre}
+                      activo={cambiando ? activarM.variables.activo : p.activo}
+                      disabled={activarM.isPending}
+                      onCambiarActivo={(activo) => activarM.mutate({ producto: p, activo })}
+                      onEditar={() => abrir({ modal: "editar", producto: p })}
+                      onEliminar={() => abrir({ modal: "eliminar", producto: p })}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
 
-      {editOpen && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <form className="card w-full max-w-xl grid gap-3 p-5" onSubmit={submitEdit}>
-            <h3 className="text-lg font-semibold">Editar producto</h3>
-            <div>
-              <input
-                className="input"
-                placeholder="Nombre"
-                aria-label="Nombre del producto"
-                aria-describedby="editar-producto-nombre-error"
-                value={editForm.nombre}
-                onChange={(e) => setEditForm({ ...editForm, nombre: e.target.value.slice(0, 80) })}
-                maxLength={80}
-                required
-              />
-              <FieldError id="editar-producto-nombre-error" message={getFieldError(updateM.error, "nombre")} />
-            </div>
-            <div>
-              <input
-                className="input"
-                placeholder="Precio"
-                aria-label="Precio"
-                aria-describedby="editar-producto-precio-error"
-                inputMode="numeric"
-                value={formatCurrencyInput(editForm.precio)}
-                onChange={(e) => handlePriceChange(e.target.value, (precio) => setEditForm({ ...editForm, precio }))}
-                required
-              />
-              <FieldError id="editar-producto-precio-error" message={getFieldError(updateM.error, "precio")} />
-            </div>
-            <div>
-              <CustomSelect
-                value={editForm.categoriaId}
-                onChange={(v) => setEditForm({ ...editForm, categoriaId: v })}
-                options={[{ value: "", label: "Categoría" }, ...(categoriesQ.data || []).map((c) => ({ value: String(c.id), label: c.nombre }))]}
-                required
-                className="h-11"
-              />
-              <FieldError id="editar-producto-categoria-error" message={getFieldError(updateM.error, "categoriaId")} />
-            </div>
-            <div>
-              <CustomSelect
-                value={editForm.tipoVenta}
-                onChange={(v) => setEditForm({ ...editForm, tipoVenta: v })}
-                options={[
-                  { value: "MENU_DIARIO", label: "Menú diario" },
-                  { value: "SIEMPRE_DISPONIBLE", label: "Siempre disponible" }
-                ]}
-                className="h-11"
-              />
-              <FieldError id="editar-producto-tipo-error" message={getFieldError(updateM.error, "tipoVenta")} />
-            </div>
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={editForm.activo}
-                onChange={(e) => setEditForm({ ...editForm, activo: e.target.checked })}
-              />
-              Producto activo
-            </label>
-            {updateM.isError && <ErrorState message={getErrorMessageExcept(updateM.error, CAMPOS_PRODUCTO)} />}
-            <div className="mt-1 flex gap-2">
-              <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
-                Cancelar
-              </button>
-              <button className="btn-primary flex-1" aria-busy={updateM.isPending} disabled={updateM.isPending}>
-                {updateM.isPending ? "Guardando…" : "Guardar cambios"}
-              </button>
-            </div>
-          </form>
-        </div>
+      {(abierto?.modal === "crear" || abierto?.modal === "editar") && (
+        <ModalProducto
+          producto={abierto.modal === "editar" ? abierto.producto : undefined}
+          categorias={categoriasQ.data ?? []}
+          guardando={guardarM.isPending}
+          error={guardarM.error}
+          onCancelar={() => setAbierto(null)}
+          onGuardar={(datos) => guardarM.mutate({ id: abierto.modal === "editar" ? abierto.producto.id : undefined, datos })}
+        />
+      )}
+      {abierto?.modal === "eliminar" && (
+        <ModalEliminar
+          que="producto"
+          nombre={abierto.producto.nombre}
+          explicacion="No se puede deshacer. Si solo quieres dejar de venderlo, desactívalo."
+          eliminando={eliminarM.isPending}
+          error={eliminarM.error}
+          onCancelar={() => setAbierto(null)}
+          onEliminar={() => eliminarM.mutate(abierto.producto)}
+        />
       )}
     </div>
   );

@@ -35,6 +35,7 @@ public class ProductoController {
         producto.setActivo(dto.getActivo());
         producto.setCategoria(categoria);
         producto.setTipoVenta(dto.getTipoVenta());
+        producto.setContarPorciones(contarPorciones(dto.getTipoVenta(), dto.getContarPorciones()));
 
         Producto guardado = productoService.crear(producto);
 
@@ -46,7 +47,8 @@ public class ProductoController {
                         guardado.getActivo(),
                         categoria.getId(),
                         categoria.getNombre(),
-                        guardado.getTipoVenta()
+                        guardado.getTipoVenta(),
+                        guardado.cuentaPorciones()
                 )
         );
     }
@@ -65,7 +67,8 @@ public class ProductoController {
                                 p.getActivo(),
                                 p.getCategoria() != null ? p.getCategoria().getId() : null,
                                 p.getCategoria() != null ? p.getCategoria().getNombre() : "Sin categoria",
-                                p.getTipoVenta() != null ? p.getTipoVenta() : com.pos.entity.TipoVentaProducto.SIEMPRE_DISPONIBLE
+                                p.getTipoVenta() != null ? p.getTipoVenta() : com.pos.entity.TipoVentaProducto.SIEMPRE_DISPONIBLE,
+                                p.cuentaPorciones()
                         ))
                         .toList();
 
@@ -86,6 +89,7 @@ public class ProductoController {
         producto.setActivo(dto.getActivo());
         producto.setCategoria(categoria);
         producto.setTipoVenta(dto.getTipoVenta());
+        producto.setContarPorciones(contarPorciones(dto.getTipoVenta(), dto.getContarPorciones()));
 
         Producto actualizado = productoService.actualizar(id, producto);
 
@@ -97,7 +101,8 @@ public class ProductoController {
                         actualizado.getActivo(),
                         categoria.getId(),
                         categoria.getNombre(),
-                        actualizado.getTipoVenta()
+                        actualizado.getTipoVenta(),
+                        actualizado.cuentaPorciones()
                 )
         );
     }
@@ -107,5 +112,10 @@ public class ProductoController {
     public ResponseEntity<Void> eliminar(@PathVariable Long id) {
         productoService.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    /** Solo el menú del día puede dejar de contar porciones; lo demás siempre las cuenta. */
+    private static boolean contarPorciones(com.pos.entity.TipoVentaProducto tipo, Boolean valor) {
+        return tipo != com.pos.entity.TipoVentaProducto.MENU_DIARIO || !Boolean.FALSE.equals(valor);
     }
 }

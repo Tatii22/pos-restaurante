@@ -8,7 +8,9 @@ import com.pos.entity.TipoVentaProducto;
 import com.pos.repository.InventarioDiarioRepository;
 import com.pos.repository.ProductoRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.pos.exception.ResourceNotFoundException;
 import com.pos.exception.BadRequestException;
 import com.pos.repository.MenuDiarioRepository;
@@ -67,6 +69,7 @@ public class ProductoService {
         existente.setActivo(producto.getActivo());
         existente.setCategoria(producto.getCategoria());
         existente.setTipoVenta(producto.getTipoVenta());
+        existente.setContarPorciones(producto.getContarPorciones());
         Producto guardado = productoRepository.save(existente);
         auditService.record(
                 "PRODUCTO_ACTUALIZADO",
@@ -82,6 +85,8 @@ public class ProductoService {
         return guardado;
     }
 
+    /** Un producto ya vendido no se borra: las ventas lo necesitan. */
+    @Transactional
     public void eliminar(Long id) {
         if (id == null) {
             throw new BadRequestException("ID no puede ser nulo");
@@ -97,7 +102,13 @@ public class ProductoService {
                 auditService.change("nombre", producto.getNombre(), null),
                 auditService.change("precio", producto.getPrecio(), null)
         );
-        productoRepository.deleteById(id);
+        try {
+            productoRepository.delete(producto);
+            productoRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException(producto.getNombre()
+                    + " ya tiene ventas o inventario y no se puede eliminar. Desactívalo para dejar de venderlo.");
+        }
     }
 
    public ProductosVentaHoyDTO productosVentaHoy() {

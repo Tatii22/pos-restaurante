@@ -5,6 +5,7 @@ import java.time.LocalDate;
 public record MenuDiarioResponseDTO(
         Long id,
         LocalDate fecha,
-        Boolean activo
+        Boolean activo,
+        Boolean listo
 ) {}
 

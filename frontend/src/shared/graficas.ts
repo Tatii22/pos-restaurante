@@ -7,10 +7,12 @@ export const COLOR_GRAFICA = {
   accentSoft: "rgba(62,180,137,0.15)",
   forest: "#2A7B5E",
   danger: "#DC2626",
+  dangerDark: "#B91C1C",
   dangerSoft: "rgba(220,38,38,0.12)",
   warning: "#D97706",
   info: "#2563EB",
-  muted: "#8E918F"
+  muted: "#8E918F",
+  texto: "#2E2E2E"
 };
 
 const numeroEsCO = new Intl.NumberFormat("es-CO", { maximumFractionDigits: 0 });

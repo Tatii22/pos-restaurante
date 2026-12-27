@@ -1,194 +1,188 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessageExcept, getFieldError } from "../shared/utils";
-import { ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+import { Aviso } from "../shared/Aviso";
+import { ErrorConReintento, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
+import { Interruptor } from "../shared/Interruptor";
+import { Pestanas } from "../shared/Pestanas";
 import type { AdminConfig } from "../shared/types";
+import { getErrorMessageExcept, getFieldError } from "../shared/utils";
+import { SeccionCategorias } from "./configuracion/SeccionCategorias";
+import { VistaTicket } from "./configuracion/VistaTicket";
+import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 
-const defaults: AdminConfig = {
-  negocioNombre: "MentaPOS",
-  negocioNit: "",
-  negocioTelefono: "",
-  negocioDireccion: "",
-  ticketEncabezado: "Gracias por su compra",
-  ticketPie: "Vuelve pronto",
-  imprimirFacturaAuto: true,
-  imprimirCocinaAuto: true
-};
+type CampoTexto = Exclude<keyof AdminConfig, "imprimirFacturaAuto" | "imprimirCocinaAuto">;
+type Campo = { id: CampoTexto; etiqueta: string; max: number; ayuda?: string; tel?: boolean };
+
+const NEGOCIO: Campo[] = [
+  { id: "negocioNombre", etiqueta: "Nombre del negocio", max: 80 },
+  { id: "negocioNit", etiqueta: "NIT", max: 30 },
+  { id: "negocioTelefono", etiqueta: "Teléfono", max: 20, tel: true },
+  { id: "negocioDireccion", etiqueta: "Dirección", max: 120 }
+];
+const MENSAJES: Campo[] = [
+  { id: "ticketEncabezado", etiqueta: "Mensaje de arriba", max: 100, ayuda: "Sale debajo de los datos del negocio." },
+  { id: "ticketPie", etiqueta: "Mensaje final", max: 100, ayuda: "Si queda vacío, dice “Gracias por su compra”." }
+];
+const CAMPOS = [...NEGOCIO, ...MENSAJES];
+
+type Seccion = "negocio" | "categorias";
+const SECCIONES = [
+  { id: "negocio", etiqueta: "Negocio y factura" },
+  { id: "categorias", etiqueta: "Categorías" }
+] as const;
 
 export function ConfiguracionPage() {
-  const [config, setConfig] = useState<AdminConfig>(defaults);
-  const [msg, setMsg] = useState<string>("");
+  const [params, setParams] = useSearchParams();
+  const seccion: Seccion = params.get("seccion") === "categorias" ? "categorias" : "negocio";
 
-  const configQ = useQuery({
-    queryKey: ["admin-configuracion"],
-    queryFn: () => posApi.getAdminConfig()
-  });
+  return (
+    <div className="space-y-4">
+      <header className="space-y-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-pos-forest">Configuración</h1>
+          <p className="text-sm text-pos-text/80">
+            {seccion === "negocio" ? "Los datos del negocio y lo que se imprime." : "Las categorías con que se agrupan los productos en Ventas."}
+          </p>
+        </div>
+        <Pestanas
+          etiqueta="Secciones de configuración"
+          opciones={SECCIONES}
+          valor={seccion}
+          onCambiar={(s) => setParams(s === "negocio" ? {} : { seccion: s }, { replace: true })}
+        />
+      </header>
+      {seccion === "negocio" ? <SeccionNegocio /> : <SeccionCategorias />}
+    </div>
+  );
+}
+
+function SeccionNegocio() {
+  const qc = useQueryClient();
+  const configQ = useQuery({ queryKey: ["admin-configuracion"], queryFn: () => posApi.getAdminConfig() });
+  const [config, setConfig] = useState<AdminConfig | null>(null);
+  const aviso = useAvisoTemporal<string | null>(null, 6000);
 
   useEffect(() => {
-    if (configQ.data) {
-      setConfig(configQ.data);
-    }
+    if (configQ.data) setConfig(configQ.data);
   }, [configQ.data]);
 
-  const saveM = useMutation({
-    mutationFn: (payload: AdminConfig) => posApi.saveAdminConfig(payload),
-    onSuccess: (saved) => {
-      setConfig(saved);
-      setMsg("Configuración guardada.");
-      setTimeout(() => setMsg(""), 1800);
+  const guardarM = useMutation({
+    mutationFn: (datos: AdminConfig) => posApi.saveAdminConfig(datos),
+    onSuccess: (guardada) => {
+      qc.setQueryData(["admin-configuracion"], guardada);
+      setConfig(guardada);
+      aviso.mostrar("La configuración quedó guardada.");
     }
   });
 
-  function save() {
-    const payload: AdminConfig = {
-      ...config,
-      negocioNombre: config.negocioNombre.trim() || defaults.negocioNombre,
-      ticketEncabezado: config.ticketEncabezado.trim(),
-      ticketPie: config.ticketPie.trim(),
-      negocioNit: config.negocioNit.trim(),
-      negocioTelefono: config.negocioTelefono.trim(),
-      negocioDireccion: config.negocioDireccion.trim()
-    };
-    saveM.mutate(payload);
+  const guardada = configQ.data;
+  const cambios = !!config && !!guardada && (Object.keys(guardada) as (keyof AdminConfig)[]).some((k) => config[k] !== guardada[k]);
+
+  function guardar() {
+    if (!config || !cambios || guardarM.isPending) return;
+    const limpia = { ...config };
+    for (const { id } of CAMPOS) limpia[id] = config[id].trim();
+    guardarM.mutate(limpia);
   }
 
-  function reset() {
-    saveM.mutate(defaults);
+  function campo({ id, etiqueta, max, ayuda, tel }: Campo) {
+    if (!config) return null;
+    return (
+      <div key={id}>
+        <label className="label" htmlFor={id}>{etiqueta}</label>
+        <input
+          id={id}
+          className="input min-h-11"
+          value={config[id]}
+          onChange={(e) => setConfig({ ...config, [id]: e.target.value })}
+          maxLength={max}
+          inputMode={tel ? "tel" : undefined}
+          autoComplete="off"
+          aria-describedby={`${id}-ayuda ${id}-error`}
+        />
+        {ayuda && <p id={`${id}-ayuda`} className="mt-1 text-xs text-pos-text/80">{ayuda}</p>}
+        <FieldError id={`${id}-error`} message={getFieldError(guardarM.error, id)} />
+      </div>
+    );
   }
 
   return (
-    <div className="grid gap-4">
-      <h2 className="text-2xl font-semibold">Configuración</h2>
+    <div className="space-y-4">
+      {aviso.valor && <Aviso mensaje={aviso.valor} />}
+      {configQ.isLoading && <LoadingState label="Cargando configuración…" rows={6} />}
+      {configQ.isError && !config && <ErrorConReintento error={configQ.error} onReintentar={() => configQ.refetch()} cargando={configQ.isFetching} />}
 
-      {configQ.isLoading && <LoadingState label="Cargando configuración…" rows={4} />}
-      {configQ.isError && <ErrorState error={configQ.error} />}
+      {config && (
+        <form
+          className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]"
+          onSubmit={(e) => {
+            e.preventDefault();
+            guardar();
+          }}
+        >
+          <div className="space-y-4">
+            <section className="card p-4 md:p-6">
+              <h2 className="mb-4 text-lg font-semibold text-pos-forest">Negocio</h2>
+              <div className="grid gap-4 md:grid-cols-2">{NEGOCIO.map(campo)}</div>
+            </section>
+            <section className="card p-4 md:p-6">
+              <h2 className="mb-4 text-lg font-semibold text-pos-forest">Factura y comanda</h2>
+              <div className="grid gap-4 md:grid-cols-2">{MENSAJES.map(campo)}</div>
+              <div className="mt-4 divide-y divide-pos-border border-t border-pos-border">
+                <Opcion
+                  titulo="Imprimir la factura automáticamente"
+                  detalle="Sale sola al terminar la venta."
+                  activo={config.imprimirFacturaAuto}
+                  onCambiar={(v) => setConfig({ ...config, imprimirFacturaAuto: v })}
+                />
+                <Opcion
+                  titulo="Imprimir la comanda automáticamente"
+                  detalle="Llega a cocina sin tener que pedirla."
+                  activo={config.imprimirCocinaAuto}
+                  onCambiar={(v) => setConfig({ ...config, imprimirCocinaAuto: v })}
+                />
+              </div>
+            </section>
 
-      {configQ.isSuccess && (
-      <>
-      <section className="card p-4">
-        <h3 className="mb-3 text-lg font-semibold">Negocio</h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="label">
-            Nombre comercial
-            <input
-              className="input mt-1"
-              aria-describedby="config-negocioNombre-error"
-              value={config.negocioNombre}
-              onChange={(e) => setConfig((prev) => ({ ...prev, negocioNombre: e.target.value.slice(0, 80) }))}
-              maxLength={80}
-            />
-            <FieldError id="config-negocioNombre-error" message={getFieldError(saveM.error, "negocioNombre")} />
-          </label>
-          <label className="label">
-            NIT
-            <input
-              className="input mt-1"
-              aria-describedby="config-negocioNit-error"
-              value={config.negocioNit}
-              onChange={(e) => setConfig((prev) => ({ ...prev, negocioNit: e.target.value.slice(0, 30) }))}
-              maxLength={30}
-            />
-            <FieldError id="config-negocioNit-error" message={getFieldError(saveM.error, "negocioNit")} />
-          </label>
-          <label className="label">
-            Teléfono
-            <input
-              className="input mt-1"
-              aria-describedby="config-negocioTelefono-error"
-              value={config.negocioTelefono}
-              onChange={(e) => setConfig((prev) => ({ ...prev, negocioTelefono: e.target.value.slice(0, 20) }))}
-              maxLength={20}
-            />
-            <FieldError id="config-negocioTelefono-error" message={getFieldError(saveM.error, "negocioTelefono")} />
-          </label>
-          <label className="label">
-            Dirección
-            <input
-              className="input mt-1"
-              aria-describedby="config-negocioDireccion-error"
-              value={config.negocioDireccion}
-              onChange={(e) => setConfig((prev) => ({ ...prev, negocioDireccion: e.target.value.slice(0, 120) }))}
-              maxLength={120}
-            />
-            <FieldError id="config-negocioDireccion-error" message={getFieldError(saveM.error, "negocioDireccion")} />
-          </label>
-        </div>
-      </section>
-
-      <section className="card p-4">
-        <h3 className="mb-3 text-lg font-semibold">Impresión</h3>
-        <div className="grid gap-3 md:grid-cols-2">
-          <label className="label">
-            Encabezado de ticket
-            <input
-              className="input mt-1"
-              aria-describedby="config-ticketEncabezado-error"
-              value={config.ticketEncabezado}
-              onChange={(e) => setConfig((prev) => ({ ...prev, ticketEncabezado: e.target.value.slice(0, 100) }))}
-              maxLength={100}
-            />
-            <FieldError id="config-ticketEncabezado-error" message={getFieldError(saveM.error, "ticketEncabezado")} />
-          </label>
-          <label className="label">
-            Pie de ticket
-            <input
-              className="input mt-1"
-              aria-describedby="config-ticketPie-error"
-              value={config.ticketPie}
-              onChange={(e) => setConfig((prev) => ({ ...prev, ticketPie: e.target.value.slice(0, 100) }))}
-              maxLength={100}
-            />
-            <FieldError id="config-ticketPie-error" message={getFieldError(saveM.error, "ticketPie")} />
-          </label>
-          <div className="grid gap-2 pt-6 text-sm">
-            <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={config.imprimirFacturaAuto}
-                onChange={(e) => setConfig((prev) => ({ ...prev, imprimirFacturaAuto: e.target.checked }))}
-              />
-              Imprimir factura automáticamente
-            </label>
-            <label className="inline-flex items-center gap-2">
-              <input
-                type="checkbox"
-                checked={config.imprimirCocinaAuto}
-                onChange={(e) => setConfig((prev) => ({ ...prev, imprimirCocinaAuto: e.target.checked }))}
-              />
-              Imprimir cocina automáticamente
-            </label>
+            {guardarM.isError && <ErrorState message={getErrorMessageExcept(guardarM.error, CAMPOS.map((c) => c.id))} />}
+            <div className="acciones-modal">
+              <button
+                type="button"
+                className="btn-ghost min-h-11"
+                onClick={() => {
+                  if (guardada) setConfig(guardada);
+                  guardarM.reset();
+                }}
+                disabled={!cambios || guardarM.isPending}
+              >
+                Descartar cambios
+              </button>
+              <button type="submit" className="btn-primary min-h-11" aria-busy={guardarM.isPending} disabled={!cambios || guardarM.isPending}>
+                {guardarM.isPending ? "Guardando…" : "Guardar cambios"}
+              </button>
+            </div>
           </div>
-        </div>
-      </section>
 
-      {/* Datos técnicos: solo en desarrollo, no le sirven al administrador del restaurante */}
-      {import.meta.env.DEV && (
-        <section className="card p-4">
-          <h3 className="mb-3 text-lg font-semibold">Sistema (solo desarrollo)</h3>
-          <div className="grid gap-2 text-sm text-pos-muted">
-            <p>API base actual: {import.meta.env.VITE_API_BASE || "mismo origen"}</p>
-          </div>
-        </section>
+          <section aria-label="Vista previa de la factura" className="card p-4 md:p-6 lg:sticky lg:top-[calc(var(--header-h,4rem)+1rem)]">
+            <h2 className="mb-4 text-lg font-semibold text-pos-forest">Así sale la factura</h2>
+            <VistaTicket config={config} />
+          </section>
+        </form>
       )}
+    </div>
+  );
+}
 
-      <div className="flex flex-wrap gap-2">
-        <button className="btn-primary" onClick={save} aria-busy={saveM.isPending} disabled={saveM.isPending}>
-          {saveM.isPending ? "Guardando…" : "Guardar configuración"}
-        </button>
-        <button className="btn-ghost" onClick={reset} disabled={saveM.isPending}>
-          Restablecer
-        </button>
-        {msg && <p className="self-center text-sm text-pos-forest" role="status">{msg}</p>}
+function Opcion({ titulo, detalle, activo, onCambiar }: { titulo: string; detalle: string; activo: boolean; onCambiar: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between gap-3 py-3 last:pb-0">
+      <div>
+        <p className="font-medium">{titulo}</p>
+        <p className="text-sm text-pos-text/80">{detalle}</p>
       </div>
-
-      {saveM.isError && (
-        <ErrorState
-          message={getErrorMessageExcept(saveM.error, ["negocioNombre", "negocioNit", "negocioTelefono", "negocioDireccion", "ticketEncabezado", "ticketPie"])}
-        />
-      )}
-      </>
-      )}
+      <Interruptor activo={activo} etiqueta={titulo} onCambiar={onCambiar} />
     </div>
   );
 }

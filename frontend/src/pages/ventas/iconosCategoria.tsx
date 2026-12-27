@@ -1,4 +1,4 @@
-import { CakeSlice, CirclePlus, Coffee, CupSoda, LayoutGrid, Soup, Utensils, type LucideIcon } from "lucide-react";
+import { CakeSlice, CirclePlus, Coffee, CupSoda, EggFried, LayoutGrid, Soup, Utensils, type LucideIcon } from "lucide-react";
 import { normalizarTexto } from "../../shared/utils";
 
 export type EstiloCategoria = {
@@ -30,6 +30,7 @@ const TIPOS: Array<[RegExp, EstiloCategoria]> = [
   [/postre|dulce|helado|torta|\bpan|baker/, { ...POSTRE, icono: CakeSlice, orden: 4 }],
   [/sopa|caldo/, { ...ALMUERZO, icono: Soup, orden: 2 }],
   [/almuerzo|plato|comida|food/, { ...ALMUERZO, icono: Utensils, orden: 1 }],
+  [/desayuno|breakfast/, { ...ALMUERZO, icono: EggFried, orden: 2.5 }],
   [/adicional|extra|entrada|appetizer/, { ...ADICIONAL, icono: CirclePlus, orden: 5 }],
 ];
 
@@ -41,7 +42,7 @@ export function estiloCategoria(nombre: string): EstiloCategoria {
   return TIPOS.find(([patron]) => patron.test(clave))?.[1] ?? SIN_TIPO;
 }
 
-/** Almuerzos, sopas, bebidas, postres, adicionales y el resto; a igual tipo, alfabético. */
+/** Almuerzos, sopas, desayunos, bebidas, postres, adicionales y el resto; a igual tipo, alfabético. */
 export function compararCategorias(a: string, b: string): number {
   return estiloCategoria(a).orden - estiloCategoria(b).orden || a.localeCompare(b, "es");
 }

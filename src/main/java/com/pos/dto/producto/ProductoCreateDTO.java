@@ -28,4 +28,7 @@ public class ProductoCreateDTO {
 
     @NotNull(message = "El tipo de venta es obligatorio")
     private TipoVentaProducto tipoVenta;
+
+    /** Menú del día: false = sin contar porciones (sopas). Si no llega, se cuentan. */
+    private Boolean contarPorciones;
 }

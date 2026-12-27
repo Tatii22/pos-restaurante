@@ -26,6 +26,6 @@ Write-Host "Iniciando backend (perfil local) y frontend en modo LAN..."
 Write-Host "URL para el celular: http://$ip`:5173"
 Write-Host ""
 
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$projectRoot'; .\mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$projectRoot'; .\mvnw.cmd spring-boot:run '-Dspring-boot.run.profiles=local'"
 Start-Sleep -Seconds 2
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$projectRoot\frontend'; npm run dev:lan"

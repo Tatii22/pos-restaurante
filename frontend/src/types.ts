@@ -241,6 +241,8 @@ export type Producto = {
   categoriaId: number;
   categoriaNombre: string;
   tipoVenta?: "MENU_DIARIO" | "SIEMPRE_DISPONIBLE";
+  /** Menú del día: false = la caja solo lo elige, sin porciones (sopas). */
+  contarPorciones?: boolean;
 };
 
 export type Categoria = {
@@ -288,6 +290,14 @@ export type GastoAdmin = {
   usuario?: string;
 };
 
+export type MenuDiaActivo = {
+  id: number;
+  fecha: string;
+  activo: boolean;
+  /** La caja ya pulsó "Empezar a vender" en este turno. */
+  listo: boolean;
+};
+
 export type InventarioDiario = {
   id: number;
   fecha: string;
@@ -297,6 +307,8 @@ export type InventarioDiario = {
   stockActual: number;
   stockMinimo: number;
   agotado: boolean;
+  /** false: plato sin conteo (sopa); su stock no aplica. */
+  contarPorciones?: boolean;
 };
 
 export type Turno = {
@@ -366,6 +378,7 @@ export type GastoReporte = {
   descripcion: string;
   monto: number;
   origen: "CAJA" | "ADMIN" | string;
+  tipo?: string | null;
 };
 
 export type ReporteRentabilidad = {

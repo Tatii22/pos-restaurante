@@ -1,5 +1,6 @@
 package com.pos.entity;
 
+import org.hibernate.annotations.ColumnDefault;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -34,4 +35,14 @@ public class MenuDiario {
     @Builder.Default
     @Column(nullable = false)
     private Boolean activo = true;
+
+    /**
+     * La caja terminó de armarlo ("Empezar a vender"). Cada turno nuevo lo vuelve a
+     * false: mientras no esté listo, la caja sigue en el armado aunque recargue.
+     * Default de la columna en true para que los menús anteriores no se bloqueen.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private Boolean listo = false;
 }

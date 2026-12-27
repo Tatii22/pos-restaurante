@@ -78,7 +78,7 @@ export function useAlertasStock({ inventario, role, resolvedRole, turno }: Param
   }
 
   const lowStockAlerts = (inventario || []).filter((i) => {
-    if (i.stockActual > i.stockMinimo) {
+    if (i.contarPorciones === false || i.stockActual > i.stockMinimo) {
       return false;
     }
     const stockWhenDismissed = dismissedAlerts[i.id];

@@ -26,7 +26,7 @@ public class InventarioDiarioController {
     @PreAuthorize("hasRole('CAJA')")
     public ResponseEntity<InventarioResponseDTO> crear(
             @RequestParam Long productoId,
-            @RequestParam Integer stockInicial
+            @RequestParam(required = false) Integer stockInicial
     ) {
         InventarioDiario inv =
                 inventarioService.crearInventario(productoId, stockInicial);
@@ -35,8 +35,7 @@ public class InventarioDiarioController {
     }
 
     @GetMapping
-    // ADMIN: solo lectura (InventarioPage); crear y reabastecer siguen siendo de la caja
-    @PreAuthorize("hasAnyRole('CAJA','DOMI','MESERO','ADMIN')")
+    @PreAuthorize("hasAnyRole('CAJA','DOMI','MESERO')")
     public ResponseEntity<List<InventarioResponseDTO>> listar() {
 
         return ResponseEntity.ok(

@@ -5,12 +5,14 @@ import com.pos.entity.EstadoTurno;
 import com.pos.entity.FormaPago;
 import com.pos.entity.Producto;
 import com.pos.entity.Rol;
+import com.pos.entity.TipoGasto;
 import com.pos.entity.TipoVentaProducto;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Usuario;
 import com.pos.repository.CategoriaRepository;
 import com.pos.repository.ProductoRepository;
 import com.pos.repository.RolRepository;
+import com.pos.repository.TipoGastoRepository;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
 import com.pos.repository.VentaRepository;
@@ -53,6 +55,7 @@ class ReporteTurnoAbiertoIntegrationTest {
     @Autowired private ProductoRepository productoRepository;
     @Autowired private TurnoCajaRepository turnoCajaRepository;
     @Autowired private VentaRepository ventaRepository;
+    @Autowired private TipoGastoRepository tipoGastoRepository;
 
     private String usernameCaja;
     private Long productoId;
@@ -145,6 +148,44 @@ class ReporteTurnoAbiertoIntegrationTest {
                         .param("fechaInicio", hoy).param("fechaFin", hoy)
                         .with(user(usernameCaja).roles("CAJA")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void rentabilidadDiceElTipoDeCadaGastoYElTurnoCuadraConSuDetalle() throws Exception {
+        venta(15000, 0);
+        TurnoCaja turno = turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO).orElseThrow();
+        TipoGasto tipo = tipoGastoRepository.save(TipoGasto.builder().nombre("Insumos " + sufijo()).build());
+        mockMvc.perform(post("/api/v1/gastos-caja")
+                        .with(user(usernameCaja).roles("CAJA"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "descripcion": "Hielo", "monto": 4000, "montoEfectivo": 4000, "montoTransferencia": 0, "tipoGastoId": %d }
+                                """.formatted(tipo.getId())))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/reportes/rentabilidad")
+                        .param("fechaInicio", hoy).param("fechaFin", hoy)
+                        .with(user("admin_" + sufijo()).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.gananciaNeta").value(11000))
+                .andExpect(jsonPath("$.gastos[0].tipo").value(tipo.getNombre()));
+
+        for (String rol : new String[]{"CAJA", "ADMIN"}) {
+            mockMvc.perform(get("/api/v1/reportes/turnos/" + turno.getId()).with(user(usernameCaja).roles(rol)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.totalEfectivo").value(15000))
+                    .andExpect(jsonPath("$.totalGastos").value(4000))
+                    .andExpect(jsonPath("$.gastos[0].valor").value(4000));
+        }
+    }
+
+    @Test
+    void elReporteDelTurnoNoLoVenDomiNiMesero() throws Exception {
+        Long turnoId = turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO).orElseThrow().getId();
+        for (String rol : new String[]{"DOMI", "MESERO"}) {
+            mockMvc.perform(get("/api/v1/reportes/turnos/" + turnoId).with(user("otro_" + sufijo()).roles(rol)))
+                    .andExpect(status().isForbidden());
+        }
     }
 
     private Long venta(int efectivo, int transferencia) throws Exception {

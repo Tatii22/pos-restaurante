@@ -1,5 +1,6 @@
 package com.pos.entity;
 
+import org.hibernate.annotations.ColumnDefault;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -38,4 +39,18 @@ public class Producto {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private TipoVentaProducto tipoVenta;
+
+    /**
+     * Solo aplica al menú del día. En false (p. ej. sopas) la caja lo elige al abrir
+     * el día sin indicar porciones: se vende sin límite y no descuenta inventario.
+     */
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    @Builder.Default
+    private Boolean contarPorciones = true;
+
+    /** contarPorciones con null tratado como true (filas anteriores a la columna). */
+    public boolean cuentaPorciones() {
+        return !Boolean.FALSE.equals(contarPorciones);
+    }
 }

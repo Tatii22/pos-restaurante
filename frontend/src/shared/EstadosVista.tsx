@@ -28,7 +28,7 @@ export function EmptyState({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-pos-muted ${className}`}>
+    <div className={`flex flex-col items-center gap-2 px-3 py-8 text-center text-sm text-pos-text/80 ${className}`}>
       <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
       <p>{message}</p>
       {action}
@@ -43,6 +43,28 @@ export function ErrorState({ error, message, className = "" }: { error?: unknown
   return (
     <div role="alert" className={`rounded-xl bg-pos-dangerSoft p-3 text-sm text-pos-danger ${className}`}>
       {text}
+    </div>
+  );
+}
+
+/** Error al cargar datos, con "Reintentar". */
+export function ErrorConReintento({
+  error,
+  onReintentar,
+  cargando,
+  className = ""
+}: {
+  error: unknown;
+  onReintentar: () => void;
+  cargando: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={`space-y-2 ${className}`}>
+      <ErrorState error={error} />
+      <button type="button" className="btn-ghost min-h-11" onClick={onReintentar} aria-busy={cargando} disabled={cargando}>
+        {cargando ? "Cargando…" : "Reintentar"}
+      </button>
     </div>
   );
 }

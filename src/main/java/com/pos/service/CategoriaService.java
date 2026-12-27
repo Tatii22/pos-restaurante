@@ -3,7 +3,9 @@ package com.pos.service;
 import com.pos.entity.Categoria;
 import com.pos.repository.CategoriaRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import com.pos.exception.ResourceNotFoundException;
 import com.pos.exception.BadRequestException;
 
@@ -41,10 +43,15 @@ public class CategoriaService {
         return categoriaRepository.save(existente);
     }
 
+    @Transactional
     public void eliminar(Long id) {
-        if (id == null) {
-            throw new BadRequestException("ID no puede ser nulo");
+        Categoria categoria = obtenerPorId(id);
+        try {
+            categoriaRepository.delete(categoria);
+            categoriaRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException(categoria.getNombre()
+                    + " tiene productos y no se puede eliminar. Pásalos primero a otra categoría.");
         }
-        categoriaRepository.deleteById(id);
     }
 }

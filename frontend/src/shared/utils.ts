@@ -171,6 +171,11 @@ export function fechaHoraCorta(iso: string): string {
   return `${dd}/${mm} ${hh}:${mi}`;
 }
 
+/** Dinero con el signo delante: "−$ 20.000". */
+export function dineroConSigno(valor: number): string {
+  return valor < 0 ? `−${money.format(Math.abs(valor))}` : money.format(valor);
+}
+
 /** Número del turno para mostrar (numeroTurno; el id solo si es un turno antiguo sin número). */
 export function numeroTurno(turno: { id: number; numeroTurno?: number | null }): string {
   return String(turno.numeroTurno ?? turno.id);

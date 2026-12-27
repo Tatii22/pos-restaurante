@@ -2,8 +2,8 @@ import { useState } from "react";
 import { ErrorState, FieldError } from "../../shared/EstadosVista";
 import { ModalBase } from "../../shared/ModalBase";
 import type { Turno } from "../../shared/types";
-import { getErrorMessageExcept, getFieldError, money, numeroTurno } from "../../shared/utils";
-import { describirDiferencia, dineroConSigno } from "./cierre";
+import { dineroConSigno, getErrorMessageExcept, getFieldError, money, numeroTurno } from "../../shared/utils";
+import { describirDiferencia } from "./cierre";
 
 type Props = {
   /** Respuesta de la simulación: el arqueo calculado por el backend, sin guardar. */

@@ -47,16 +47,25 @@ public class MenuDiarioController {
         );
     }
 
+    /** Menú del turno; 204 si todavía no se creó (la caja no ha agregado platos). */
     @GetMapping("/activo")
     @PreAuthorize("hasRole('CAJA')")
     public ResponseEntity<MenuDiarioResponseDTO> obtenerActivo() {
-        
-        MenuDiario menu = menuDiarioService.obtenerMenuActivo();
-        
-        return ResponseEntity.ok(
-                MenuDiarioMapper.toDTO(menu)
-        );
+        return menuDiarioService.buscarMenuActivo()
+                .map(menu -> ResponseEntity.ok(MenuDiarioMapper.toDTO(menu)))
+                .orElseGet(() -> ResponseEntity.noContent().build());
+    }
 
+    /** "Empezar a vender": el menú queda listo y la caja sale del armado. */
+    @PostMapping("/listo")
+    @PreAuthorize("hasRole('CAJA')")
+    public ResponseEntity<MenuDiarioResponseDTO> marcarListo(
+            @AuthenticationPrincipal UserDetails userDetails
+    ) {
+        Usuario usuario = usuarioRepository
+                .findByUsername(userDetails.getUsername())
+                .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
+        return ResponseEntity.ok(MenuDiarioMapper.toDTO(menuDiarioService.marcarListo(usuario)));
     }
 
 

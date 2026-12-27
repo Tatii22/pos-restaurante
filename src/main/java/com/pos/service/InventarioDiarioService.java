@@ -43,6 +43,14 @@ public class InventarioDiarioService {
             throw new BadRequestException("Producto ya existe en el menu de hoy");
         }
 
+        // Sin conteo (sopas): entra al menú sin porciones y nunca se agota
+        if (!producto.cuentaPorciones()) {
+            stockInicial = 0;
+        } else if (stockInicial == null) {
+            throw new BadRequestException("Indica cuántas porciones hay de " + producto.getNombre());
+        }
+        boolean agotado = producto.cuentaPorciones() && stockInicial <= 0;
+
         InventarioDiario inv = InventarioDiario.builder()
                 .fecha(hoy)
                 .producto(producto)
@@ -50,7 +58,7 @@ public class InventarioDiarioService {
                 .stockInicial(stockInicial)
                 .stockActual(stockInicial)
                 // stockMinimo = 5 por default
-                .agotado(stockInicial <= 0)
+                .agotado(agotado)
                 .build();
 
         InventarioDiario guardado = inventarioRepository.save(inv);
@@ -91,6 +99,10 @@ public class InventarioDiarioService {
                 .orElseThrow(() ->
                         new BadRequestException("Inventario no encontrado")
                 );
+
+        if (!inv.getProducto().cuentaPorciones()) {
+            throw new BadRequestException(inv.getProducto().getNombre() + " no lleva conteo de porciones");
+        }
 
         Integer stockAnterior = inv.getStockActual();
         inv.setStockActual(inv.getStockActual() + cantidad);

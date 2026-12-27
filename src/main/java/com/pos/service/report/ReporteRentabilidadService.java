@@ -173,14 +173,16 @@ public class ReporteRentabilidadService {
                 g.getFecha(),
                 g.getDescripcion(),
                 g.getMonto(),
-                "CAJA"
+                "CAJA",
+                g.getTipo() != null ? g.getTipo().getNombre() : null
         )));
         admin.forEach(g -> lista.add(new GastoResponseDTO(
                 g.getId(),
                 g.getFecha().atStartOfDay(),
                 g.getDescripcion(),
                 g.getMonto(),
-                "ADMIN"
+                "ADMIN",
+                g.getTipo() != null ? g.getTipo().getNombre() : null
         )));
         return lista;
     }

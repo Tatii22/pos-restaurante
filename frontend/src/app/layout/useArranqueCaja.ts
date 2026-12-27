@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { posApi } from "../../shared/api/posApi";
 import { useTurnoStore } from "../../shared/store/turnoStore";
 import type { InventarioDiario, Producto, Role } from "../../shared/types";
@@ -22,6 +22,24 @@ export function useArranqueCaja({ resolvedRole, inventarioQ, productosQ }: Param
   const [productoId, setProductoId] = useState<number | "">("");
   const [stockInicial, setStockInicial] = useState("10");
   const [menuSetupLocked, setMenuSetupLocked] = useState(false);
+  const turnoAbierto = resolvedRole === "CAJA" && !!turno && turno.estado === "ABIERTO";
+
+  // El armado del menú se guarda en el servidor: recargar a mitad no lo da por terminado
+  const menuActivoQ = useQuery({
+    queryKey: ["menu-dia-activo", turno?.id],
+    queryFn: () => posApi.getMenuDiaActivo(),
+    enabled: turnoAbierto,
+    retry: false
+  });
+  const menuListo = menuActivoQ.data?.listo === true;
+
+  const marcarListoM = useMutation({
+    mutationFn: () => posApi.marcarMenuDiaListo(),
+    onSuccess: (menu) => {
+      queryClient.setQueryData(["menu-dia-activo", turno?.id], menu);
+      setMenuSetupLocked(false);
+    }
+  });
 
   const openTurnoM = useMutation({
     mutationFn: () => posApi.abrirTurno(Number(montoInicial)),
@@ -30,6 +48,7 @@ export function useArranqueCaja({ resolvedRole, inventarioQ, productosQ }: Param
       queryClient.setQueryData(["turno-activo-layout", resolvedRole], data);
       setMenuSetupLocked(true);
       queryClient.invalidateQueries({ queryKey: ["turno-activo-layout"] });
+      queryClient.invalidateQueries({ queryKey: ["menu-dia-activo"] });
       queryClient.invalidateQueries({ queryKey: ["inventario-arranque-caja"] });
       queryClient.invalidateQueries({ queryKey: ["catalogo-alertas-caja"] });
     }
@@ -37,8 +56,10 @@ export function useArranqueCaja({ resolvedRole, inventarioQ, productosQ }: Param
 
   const addMenuItemM = useMutation({
     mutationFn: async () => {
+      const elegido = (productosQ.data || []).find((p) => p.id === productoId);
+      const porciones = elegido?.contarPorciones === false ? undefined : Number(stockInicial);
       try {
-        await posApi.crearInventarioDiario(Number(productoId), Number(stockInicial));
+        await posApi.crearInventarioDiario(Number(productoId), porciones);
       } catch (error) {
         const msg = getErrorMessage(error);
         const lower = msg.toLowerCase();
@@ -46,12 +67,13 @@ export function useArranqueCaja({ resolvedRole, inventarioQ, productosQ }: Param
           throw error;
         }
         await posApi.crearMenuDiario();
-        await posApi.crearInventarioDiario(Number(productoId), Number(stockInicial));
+        await posApi.crearInventarioDiario(Number(productoId), porciones);
       }
     },
     onSuccess: () => {
       setProductoId("");
       setStockInicial("10");
+      queryClient.invalidateQueries({ queryKey: ["menu-dia-activo"] });
       queryClient.invalidateQueries({ queryKey: ["inventario-arranque-caja"] });
       queryClient.invalidateQueries({ queryKey: ["catalogo-alertas-caja"] });
       queryClient.invalidateQueries({ queryKey: ["catalogo-hoy"] });
@@ -93,6 +115,10 @@ export function useArranqueCaja({ resolvedRole, inventarioQ, productosQ }: Param
     addMenuItemM,
     menuSetupLocked,
     setMenuSetupLocked,
+    menuActivoQ,
+    /** Hay menú en el servidor y la caja ya pulsó "Empezar a vender". */
+    menuListo,
+    marcarListoM,
     productosDisponiblesMenu
   };
 }

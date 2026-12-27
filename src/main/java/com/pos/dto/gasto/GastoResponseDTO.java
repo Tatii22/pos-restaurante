@@ -13,19 +13,22 @@ public class GastoResponseDTO {
     private String descripcion;
     private BigDecimal monto;
     private String origen; // CAJA | ADMIN
+    private String tipo;
 
     public GastoResponseDTO(
             Long id,
             LocalDateTime fecha,
             String descripcion,
             BigDecimal monto,
-            String origen
+            String origen,
+            String tipo
     ) {
         this.id = id;
         this.fecha = fecha;
         this.descripcion = descripcion;
         this.monto = monto;
         this.origen = origen;
+        this.tipo = tipo;
     }
 
     // getters y setters

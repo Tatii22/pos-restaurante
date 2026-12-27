@@ -10,5 +10,6 @@ public record InventarioResponseDTO(
         Integer stockInicial,
         Integer stockActual,
         Integer stockMinimo,
-        Boolean agotado
+        Boolean agotado,
+        Boolean contarPorciones
 ) {}

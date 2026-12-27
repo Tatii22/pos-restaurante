@@ -38,6 +38,11 @@ public class VentaInventarioService {
                 menuActivo,
                 "Producto no esta en el menu");
 
+        // Sin conteo de porciones (sopas): basta con que esté en el menú de hoy
+        if (!producto.cuentaPorciones()) {
+            return;
+        }
+
         if (inv.getStockActual() < cantidad) {
             throw new BadRequestException("Stock insuficiente");
         }
@@ -59,7 +64,7 @@ public class VentaInventarioService {
         for (VentaDetalle detalle : venta.getDetalles()) {
             Producto producto = detalle.getProducto();
 
-            if (producto.getTipoVenta() == TipoVentaProducto.MENU_DIARIO) {
+            if (producto.getTipoVenta() == TipoVentaProducto.MENU_DIARIO && producto.cuentaPorciones()) {
                 InventarioDiario inv = obtenerInventarioParaActualizar(
                         producto,
                         menuActivo,

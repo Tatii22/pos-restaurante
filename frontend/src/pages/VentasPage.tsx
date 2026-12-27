@@ -130,7 +130,8 @@ export function VentasPage() {
 
   const products = useMemo(() => {
     const metaMap = new Map((productsQ.data || []).map((p) => [p.id, p]));
-    const invMap = new Map((inventarioQ.data || []).map((i) => [i.productoId, i]));
+    // Los platos sin conteo de porciones (sopas) se venden sin límite: no traen stock
+    const invMap = new Map((inventarioQ.data || []).filter((i) => i.contarPorciones !== false).map((i) => [i.productoId, i]));
     const menu = (catalogQ.data?.menuDiario || []).map<ViewProduct>((p) => ({
       id: p.id,
       nombre: p.nombre,

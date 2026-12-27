@@ -7,6 +7,7 @@ import type {
   GastoCaja,
   GastoAdmin,
   InventarioDiario,
+  MenuDiaActivo,
   PageResponse,
   Producto,
   ReporteCierreTurno,
@@ -195,7 +196,16 @@ export const posApi = {
     const { data } = await http.post("/api/v1/menu-diario");
     return data;
   },
-  crearInventarioDiario: async (productoId: number, stockInicial: number) => {
+  /** null si hoy todavía no hay menú (204). */
+  getMenuDiaActivo: async () => {
+    const { data } = await http.get<MenuDiaActivo | "">("/api/v1/menu-diario/activo");
+    return data || null;
+  },
+  marcarMenuDiaListo: async () => {
+    const { data } = await http.post<MenuDiaActivo>("/api/v1/menu-diario/listo");
+    return data;
+  },
+  crearInventarioDiario: async (productoId: number, stockInicial?: number) => {
     const { data } = await http.post("/api/v1/inventario-diario", null, {
       params: { productoId, stockInicial }
     });

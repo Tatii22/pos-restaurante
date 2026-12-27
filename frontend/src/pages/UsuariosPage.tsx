@@ -1,402 +1,173 @@
-import { FormEvent, useMemo, useState } from "react";
-import { Search, SquarePen, ToggleLeft, ToggleRight, Trash2, Users } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Plus, Search, Users } from "lucide-react";
+import { AccionesFila } from "../shared/AccionesFila";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessageExcept, getFieldError } from "../shared/utils";
-import { EmptyState, ErrorState, FieldError, LoadingState } from "../shared/EstadosVista";
-
-const CAMPOS_USUARIO = ["username", "password", "rol"];
-import { CustomSelect } from "../shared/CustomSelect";
+import { Aviso } from "../shared/Aviso";
+import { Buscador } from "../shared/Buscador";
+import { EmptyState, ErrorConReintento, ErrorState, LoadingState } from "../shared/EstadosVista";
+import { ModalEliminar } from "../shared/ModalEliminar";
+import { Pestanas } from "../shared/Pestanas";
+import { normalizarTexto } from "../shared/utils";
+import type { Usuario } from "../types";
 import { MeserosTemporalesLista } from "./usuarios/MeserosTemporalesLista";
+import { ModalUsuario, type DatosUsuario } from "./usuarios/ModalUsuario";
+import { nombreRol } from "./usuarios/roles";
+import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
 
-type EditState = {
-  id: number;
-  username: string;
-  rol: string;
-  activo: boolean;
-  password: string;
-};
+const PESTANAS = [
+  { id: "FIJOS", etiqueta: "Fijos" },
+  { id: "TEMPORALES", etiqueta: "Meseros temporales" }
+] as const;
+type Abierto = { modal: "crear" } | { modal: "editar" | "eliminar"; usuario: Usuario } | null;
 
+/** Quién puede entrar a la app y con qué rol. */
 export function UsuariosPage() {
   const qc = useQueryClient();
-  const [form, setForm] = useState({ username: "", password: "", rol: "CAJA" });
-  const [buscar, setBuscar] = useState("");
-  const [tipoLista, setTipoLista] = useState<"FIJOS" | "TEMPORALES">("FIJOS");
-  const [editOpen, setEditOpen] = useState(false);
-  const [edit, setEdit] = useState<EditState | null>(null);
+  const usuariosQ = useQuery({ queryKey: ["usuarios-admin"], queryFn: () => posApi.getUsuarios() });
+  const [pestana, setPestana] = useState<(typeof PESTANAS)[number]["id"]>("FIJOS");
+  const [busqueda, setBusqueda] = useState("");
+  const [abierto, setAbierto] = useState<Abierto>(null);
+  const aviso = useAvisoTemporal<string | null>(null, 6000);
+  const refrescar = () => qc.invalidateQueries({ queryKey: ["usuarios-admin"] });
 
-  const usuariosQ = useQuery({
-    queryKey: ["usuarios-admin"],
-    queryFn: () => posApi.getUsuarios()
+  const guardarM = useMutation({
+    mutationFn: async ({ usuario, datos }: { usuario?: Usuario; datos: DatosUsuario }) => {
+      if (usuario) {
+        await posApi.actualizarUsuario(usuario.id, {
+          username: datos.username,
+          rol: datos.rol,
+          activo: usuario.activo,
+          password: datos.password.trim() ? datos.password : undefined
+        });
+      } else await posApi.crearUsuario(datos);
+    },
+    onSuccess: async (_, { usuario, datos }) => {
+      await refrescar();
+      setAbierto(null);
+      aviso.mostrar(usuario ? `Se guardaron los cambios de ${datos.username}.` : `${datos.username} ya puede iniciar sesión.`);
+    }
   });
-
-  const createM = useMutation({
-    mutationFn: () =>
-      posApi.crearUsuario({
-        username: form.username.trim(),
-        password: form.password,
-        rol: form.rol
-      }),
-    onSuccess: () => {
-      setForm({ username: "", password: "", rol: "CAJA" });
-      qc.invalidateQueries({ queryKey: ["usuarios-admin"] });
+  const activarM = useMutation({
+    mutationFn: ({ usuario: u, activo }: { usuario: Usuario; activo: boolean }) =>
+      posApi.actualizarUsuario(u.id, { username: u.username, rol: u.rol, activo }),
+    onSuccess: refrescar
+  });
+  const eliminarM = useMutation({
+    mutationFn: (u: Usuario) => posApi.eliminarUsuario(u.id),
+    onSuccess: async (_, u) => {
+      await refrescar();
+      setAbierto(null);
+      aviso.mostrar(`${u.username} quedó eliminado.`);
     }
   });
 
-  const updateM = useMutation({
-    mutationFn: (payload: EditState) =>
-      posApi.actualizarUsuario(payload.id, {
-        username: payload.username.trim(),
-        rol: payload.rol,
-        activo: payload.activo,
-        password: payload.password.trim() ? payload.password : undefined
-      }),
-    onSuccess: () => {
-      setEditOpen(false);
-      setEdit(null);
-      qc.invalidateQueries({ queryKey: ["usuarios-admin"] });
-    }
-  });
+  const temporales = pestana === "TEMPORALES";
+  const deLaPestana = useMemo(
+    () => (usuariosQ.data ?? []).filter((u) => u.rol !== "ADMIN" && !!u.temporal === temporales),
+    [usuariosQ.data, temporales]
+  );
+  const q = normalizarTexto(busqueda.trim());
+  const visibles = deLaPestana.filter((u) => !q || normalizarTexto(`${u.username} ${u.nombreVisible ?? ""} ${nombreRol(u.rol)}`).includes(q));
 
-  const deleteM = useMutation({
-    mutationFn: (id: number) => posApi.eliminarUsuario(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["usuarios-admin"] })
-  });
-
-  const usernameValido = form.username.trim().length >= 3 && form.username.trim().length <= 100;
-  const passwordValida = form.password.length >= 6;
-
-  const usuariosFiltrados = useMemo(() => {
-    const term = buscar.trim().toLowerCase();
-    const base = (usuariosQ.data || []).filter(
-      (u) => u.rol !== "ADMIN" && !!u.temporal === (tipoLista === "TEMPORALES")
-    );
-    if (!term) return base;
-    return base.filter(
-      (u) =>
-        u.username.toLowerCase().includes(term) ||
-        (u.nombreVisible ?? "").toLowerCase().includes(term) ||
-        String(u.id).includes(term) ||
-        u.rol.toLowerCase().includes(term)
-    );
-  }, [usuariosQ.data, buscar, tipoLista]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!usernameValido || !passwordValida) return;
-    createM.mutate();
-  }
-
-  function openEdit(u: { id: number; username: string; rol: string; activo: boolean }) {
-    setEdit({
-      id: u.id,
-      username: u.username,
-      rol: u.rol,
-      activo: !!u.activo,
-      password: ""
-    });
-    updateM.reset();
-    setEditOpen(true);
-  }
-
-  const accionesPendientes = updateM.isPending || deleteM.isPending;
-
-  function submitEdit(e: FormEvent) {
-    e.preventDefault();
-    if (!edit) return;
-              const editUsernameValido = edit.username.trim().length >= 3 && edit.username.trim().length <= 100;
-    if (!editUsernameValido) return;
-    if (edit.password && edit.password.length < 6) return;
-    updateM.mutate(edit);
+  function abrir(nuevo: Abierto) {
+    guardarM.reset();
+    eliminarM.reset();
+    setAbierto(nuevo);
   }
 
   return (
-    <div className="grid gap-4">
-      <h2 className="text-2xl font-semibold">Usuarios</h2>
-
-      <form className="card grid gap-3 p-4 md:grid-cols-4" onSubmit={submit}>
-        <label className="label">
-          Usuario
-          <input
-            className="input mt-1"
-            placeholder="ej: caja.noche"
-            aria-describedby="usuario-username-error"
-            value={form.username}
-            onChange={(e) => setForm({ ...form, username: e.target.value.slice(0, 100) })}
-            required
-          />
-          <FieldError
-            id="usuario-username-error"
-            message={form.username.length > 0 && !usernameValido ? "El usuario debe tener al menos 3 caracteres." : getFieldError(createM.error, "username")}
-          />
-        </label>
-
-        <label className="label">
-          Contraseña
-          <input
-            className="input mt-1"
-            placeholder="Mínimo 6 caracteres"
-            type="password"
-            aria-describedby="usuario-password-error"
-            value={form.password}
-            onChange={(e) => setForm({ ...form, password: e.target.value.slice(0, 60) })}
-            required
-          />
-          <FieldError
-            id="usuario-password-error"
-            message={form.password.length > 0 && !passwordValida ? "La contraseña debe tener al menos 6 caracteres." : getFieldError(createM.error, "password")}
-          />
-        </label>
-
-        <label className="label">
-          Rol
-          <CustomSelect
-            value={form.rol}
-            onChange={(v) => setForm({ ...form, rol: v })}
-            options={[
-              { value: "CAJA", label: "CAJA" },
-              { value: "DOMI", label: "DOMI" },
-              { value: "MESERO", label: "MESERO" }
-            ]}
-            className="mt-1"
-          />
-          <FieldError id="usuario-rol-error" message={getFieldError(createM.error, "rol")} />
-        </label>
-
-        <div className="flex items-end">
-          <button className="btn-primary w-full" aria-busy={createM.isPending} disabled={createM.isPending || !usernameValido || !passwordValida}>
-            {createM.isPending ? "Guardando…" : "Crear usuario"}
+    <div className="space-y-4">
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold text-pos-forest">Usuarios</h1>
+          <p className="text-sm text-pos-text/80">
+            {temporales ? "Los crea la caja en cada turno y se desactivan al cerrarlo. Aquí solo se consultan." : "Un usuario inactivo no puede entrar a la app."}
+          </p>
+        </div>
+        {!temporales && (
+          <button type="button" className="btn-primary min-h-11 w-full sm:w-auto" onClick={() => abrir({ modal: "crear" })}>
+            <Plus size={18} aria-hidden="true" />
+            Nuevo usuario
           </button>
-        </div>
-        {createM.isError && (
-          <ErrorState className="md:col-span-4" message={getErrorMessageExcept(createM.error, CAMPOS_USUARIO)} />
         )}
-      </form>
+      </header>
 
-      <div className="card flex flex-wrap items-center gap-3 p-4">
-        <div className="inline-flex rounded-xl border border-pos-border p-1" role="group" aria-label="Tipo de usuarios">
-          {(["FIJOS", "TEMPORALES"] as const).map((tipo) => (
-            <button
-              key={tipo}
-              type="button"
-              aria-pressed={tipoLista === tipo}
-              className={`pulsable min-h-[40px] rounded-lg px-3 text-sm font-semibold ${
-                tipoLista === tipo ? "bg-pos-accentSoft text-pos-forest" : "text-pos-muted hover:bg-pos-bg"
-              }`}
-              onClick={() => setTipoLista(tipo)}
-            >
-              {tipo === "FIJOS" ? "Fijos" : "Temporales"}
-            </button>
-          ))}
-        </div>
-        <input
-          className="input max-w-md"
-          placeholder="Buscar usuario por id, nombre o rol..."
-          value={buscar}
-          onChange={(e) => setBuscar(e.target.value.slice(0, 40))}
-          maxLength={40}
+      {aviso.valor && <Aviso mensaje={aviso.valor} />}
+      {activarM.isError && <ErrorState error={activarM.error} />}
+
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <Pestanas
+          etiqueta="Tipo de usuarios"
+          opciones={PESTANAS}
+          valor={pestana}
+          onCambiar={(p) => {
+            setPestana(p);
+            setBusqueda("");
+          }}
         />
+        <Buscador className="sm:flex-1" valor={busqueda} onCambiar={setBusqueda} etiqueta="Buscar usuario" placeholder={temporales ? "Nombre" : "Nombre o rol"} />
       </div>
 
-      {tipoLista === "TEMPORALES" ? (
-        usuariosQ.isSuccess && <MeserosTemporalesLista usuarios={usuariosFiltrados} buscando={!!buscar.trim()} />
-      ) : (
-      <>
-      <div className="card p-3 md:hidden">
-        <div className="grid gap-2">
-          {usuariosFiltrados.map((u) => (
-            <div key={u.id} className="rounded-xl border border-pos-border p-3">
-              <p className="font-semibold">{u.username}</p>
-              <p className="text-xs text-pos-muted">ID: {u.id}</p>
-              <p className="text-sm">Rol: {u.rol}</p>
-              <p className="text-sm">Estado: {u.activo ? "Activo" : "Inactivo"}</p>
-              <div className="mt-2 flex items-center gap-1">
-                <button
-                  className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
-                  title="Editar usuario"
-                  aria-label="Editar usuario"
-                  onClick={() => openEdit(u)}
-                  disabled={u.rol === "ADMIN"}
-                >
-                  <SquarePen size={18} />
-                </button>
-                <button
-                  className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
-                  title={u.activo ? "Desactivar usuario" : "Activar usuario"}
-                  aria-label={u.activo ? "Desactivar usuario" : "Activar usuario"}
-                  onClick={() =>
-                    updateM.mutate({
-                      id: u.id,
-                      username: u.username,
-                      rol: u.rol,
-                      activo: !u.activo,
-                      password: ""
-                    })
-                  }
-                  disabled={u.rol === "ADMIN" || accionesPendientes}
-                >
-                  {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
-                </button>
-                <button
-                  className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
-                  title="Eliminar usuario"
-                  aria-label="Eliminar usuario"
-                  onClick={() => deleteM.mutate(u.id)}
-                  disabled={u.rol === "ADMIN" || accionesPendientes}
-                >
-                  <Trash2 size={18} />
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="card hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[760px] text-sm">
-          <thead className="bg-pos-bg">
-            <tr>
-              <th className="pl-6 pr-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">ID</th>
-              <th className="px-4 py-3 text-left text-xs font-semibold uppercase text-pos-muted">Usuario</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Rol</th>
-              <th className="px-4 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Estado</th>
-              <th className="pl-4 pr-6 py-3 text-center text-xs font-semibold uppercase text-pos-muted">Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {usuariosFiltrados.map((u) => (
-              <tr key={u.id} className="border-t border-pos-border">
-                <td className="py-4 pl-6 pr-4">{u.id}</td>
-                <td className="py-4 px-4 truncate" title={u.username}>{u.username}</td>
-                <td className="py-4 px-4 text-center">{u.rol}</td>
-                <td className="py-4 px-4 text-center">{u.activo ? "Activo" : "Inactivo"}</td>
-                <td className="py-4 pl-4 pr-6 text-center whitespace-nowrap">
-                  <div className="flex items-center justify-center gap-4">
-                    <button
-                      className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
-                      title="Editar usuario"
-                      aria-label="Editar usuario"
-                      onClick={() => openEdit(u)}
-                      disabled={u.rol === "ADMIN"}
-                    >
-                      <SquarePen size={18} />
-                    </button>
-                    <button
-                      className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0"
-                      title={u.activo ? "Desactivar usuario" : "Activar usuario"}
-                      aria-label={u.activo ? "Desactivar usuario" : "Activar usuario"}
-                      onClick={() =>
-                        updateM.mutate({
-                          id: u.id,
-                          username: u.username,
-                          rol: u.rol,
-                          activo: !u.activo,
-                          password: ""
-                        })
-                      }
-                      disabled={u.rol === "ADMIN" || accionesPendientes}
-                    >
-                      {u.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
-                    </button>
-                    <button
-                      className="btn-ghost inline-flex h-7 w-7 items-center justify-center p-0 text-pos-danger hover:bg-pos-dangerSoft"
-                      title="Eliminar usuario"
-                      aria-label="Eliminar usuario"
-                      onClick={() => deleteM.mutate(u.id)}
-                      disabled={u.rol === "ADMIN" || accionesPendientes}
-                    >
-                      <Trash2 size={18} />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      </>
-      )}
-
-      {usuariosQ.isLoading && <LoadingState label="Cargando usuarios…" />}
-      {usuariosQ.isError && <ErrorState error={usuariosQ.error} />}
-      {usuariosQ.isSuccess && tipoLista === "FIJOS" && usuariosFiltrados.length === 0 && (
+      {usuariosQ.isLoading && <LoadingState label="Cargando usuarios…" rows={5} />}
+      {usuariosQ.isError && <ErrorConReintento error={usuariosQ.error} onReintentar={() => usuariosQ.refetch()} cargando={usuariosQ.isFetching} />}
+      {usuariosQ.isSuccess && visibles.length === 0 && (
         <div className="card">
-          {buscar.trim() ? (
-            <EmptyState icon={Search} message={`No hay usuarios que coincidan con "${buscar.trim()}".`} />
-          ) : (
-            <EmptyState icon={Users} message="Aún no hay usuarios de caja o domicilios. Crea uno con el formulario de arriba." />
-          )}
+          <EmptyState
+            icon={q ? Search : Users}
+            message={
+              q ? `Nadie coincide con “${busqueda.trim()}”.` : temporales ? "Aún no hay meseros temporales." : "Aún no hay usuarios. Crea el de la caja para empezar."
+            }
+          />
         </div>
       )}
 
-      {!editOpen && (updateM.isError || deleteM.isError) && (
-        <ErrorState message={getErrorMessageExcept(updateM.error || deleteM.error, [])} />
+      {visibles.length > 0 && temporales && <MeserosTemporalesLista usuarios={visibles} />}
+      {visibles.length > 0 && !temporales && (
+        <ul className="card divide-y divide-pos-border overflow-hidden">
+          {visibles.map((u) => {
+            const cambiando = activarM.isPending && activarM.variables.usuario.id === u.id;
+            return (
+              <li key={u.id} className="flex flex-wrap items-center gap-x-3 px-4 py-3 sm:flex-nowrap sm:py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="break-words font-semibold">
+                    {u.username} {!u.activo && <span className="badge-neutral align-middle">Inactivo</span>}
+                  </p>
+                  <p className="text-sm text-pos-text/80">{nombreRol(u.rol)}</p>
+                </div>
+                <AccionesFila
+                  nombre={u.username}
+                  activo={cambiando ? activarM.variables.activo : u.activo}
+                  disabled={activarM.isPending}
+                  onCambiarActivo={(activo) => activarM.mutate({ usuario: u, activo })}
+                  onEditar={() => abrir({ modal: "editar", usuario: u })}
+                  onEliminar={() => abrir({ modal: "eliminar", usuario: u })}
+                />
+              </li>
+            );
+          })}
+        </ul>
       )}
 
-      {editOpen && edit && (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/40 p-4">
-          <form className="card w-full max-w-xl grid gap-3 p-5" onSubmit={submitEdit}>
-            <h3 className="text-lg font-semibold">Editar usuario</h3>
-            <label className="label">
-              Usuario
-              <input
-                className="input mt-1"
-                aria-describedby="editar-username-error"
-                value={edit.username}
-                onChange={(e) => setEdit({ ...edit, username: e.target.value.slice(0, 100) })}
-                required
-              />
-              <FieldError id="editar-username-error" message={getFieldError(updateM.error, "username")} />
-            </label>
-            <label className="label">
-              Rol
-              <CustomSelect
-                value={edit.rol}
-                onChange={(v) => setEdit({ ...edit, rol: v })}
-                options={[
-                  { value: "CAJA", label: "CAJA" },
-                  { value: "DOMI", label: "DOMI" },
-                  { value: "MESERO", label: "MESERO" }
-                ]}
-                className="mt-1"
-              />
-              <FieldError id="editar-rol-error" message={getFieldError(updateM.error, "rol")} />
-            </label>
-            <label className="label">
-              Nueva contraseña (opcional)
-              <input
-                className="input mt-1"
-                type="password"
-                value={edit.password}
-                onChange={(e) => setEdit({ ...edit, password: e.target.value.slice(0, 60) })}
-                placeholder="Deja vacio para no cambiar"
-                aria-describedby="editar-password-error"
-              />
-              <FieldError
-                id="editar-password-error"
-                message={edit.password && edit.password.length < 6 ? "La contraseña debe tener al menos 6 caracteres." : getFieldError(updateM.error, "password")}
-              />
-            </label>
-            <label className="inline-flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={edit.activo}
-                onChange={(e) => setEdit({ ...edit, activo: e.target.checked })}
-              />
-              Usuario activo
-            </label>
-            {updateM.isError && <ErrorState message={getErrorMessageExcept(updateM.error, CAMPOS_USUARIO)} />}
-            <div className="mt-1 flex gap-2">
-              <button type="button" className="btn-ghost flex-1" onClick={() => setEditOpen(false)}>
-                Cancelar
-              </button>
-              <button className="btn-primary flex-1" aria-busy={updateM.isPending} disabled={updateM.isPending}>
-                {updateM.isPending ? "Guardando…" : "Guardar cambios"}
-              </button>
-            </div>
-          </form>
-        </div>
+      {(abierto?.modal === "crear" || abierto?.modal === "editar") && (
+        <ModalUsuario
+          usuario={abierto.modal === "editar" ? abierto.usuario : undefined}
+          guardando={guardarM.isPending}
+          error={guardarM.error}
+          onCancelar={() => setAbierto(null)}
+          onGuardar={(datos) => guardarM.mutate({ usuario: abierto.modal === "editar" ? abierto.usuario : undefined, datos })}
+        />
+      )}
+      {abierto?.modal === "eliminar" && (
+        <ModalEliminar
+          que="usuario"
+          nombre={abierto.usuario.username}
+          explicacion="No se puede deshacer. Si solo quieres que no entre, desactívalo."
+          eliminando={eliminarM.isPending}
+          error={eliminarM.error}
+          onCancelar={() => setAbierto(null)}
+          onEliminar={() => eliminarM.mutate(abierto.usuario)}
+        />
       )}
     </div>
   );

@@ -8,13 +8,11 @@ import { VentasPage } from "../pages/VentasPage";
 import { DomiciliosPage } from "../pages/DomiciliosPage";
 import { TurnosPage } from "../pages/TurnosPage";
 import { ReportesPage } from "../pages/ReportesPage";
-import { InventarioPage } from "../pages/InventarioPage";
 import { ProductosPage } from "../pages/ProductosPage";
 import { UsuariosPage } from "../pages/UsuariosPage";
 import { ConfiguracionPage } from "../pages/ConfiguracionPage";
 import { GastosPage } from "../pages/GastosPage";
 import { HistorialVentasPage } from "../pages/HistorialVentasPage";
-import { CategoriasPage } from "../pages/CategoriasPage";
 import { ClientesPage } from "../pages/ClientesPage";
 import { MisPedidosPage } from "../pages/MisPedidosPage";
 import { MeserosPage } from "../pages/MeserosPage";
@@ -56,10 +54,10 @@ export const router = createBrowserRouter([
       { path: "domicilios", element: <Protected roles={["CAJA", "DOMI"]}><DomiciliosPage /></Protected> },
       { path: "turnos", element: <Protected roles={["CAJA"]}><TurnosPage /></Protected> },
       { path: "reportes", element: <Protected roles={["ADMIN"]}><ReportesPage /></Protected> },
-      { path: "inventario", element: <Protected roles={["ADMIN"]}><InventarioPage /></Protected> },
       { path: "gastos", element: <Protected roles={["CAJA", "ADMIN"]}><GastosPage /></Protected> },
       { path: "productos", element: <Protected roles={["ADMIN"]}><ProductosPage /></Protected> },
-      { path: "categorias", element: <Protected roles={["ADMIN"]}><CategoriasPage /></Protected> },
+      // Categorías vive ahora en Configuración
+      { path: "categorias", element: <Navigate to="/configuracion?seccion=categorias" replace /> },
       { path: "clientes", element: <Protected roles={["ADMIN", "CAJA"]}><ClientesPage /></Protected> },
       { path: "usuarios", element: <Protected roles={["ADMIN"]}><UsuariosPage /></Protected> },
       { path: "configuracion", element: <Protected roles={["ADMIN"]}><ConfiguracionPage /></Protected> }

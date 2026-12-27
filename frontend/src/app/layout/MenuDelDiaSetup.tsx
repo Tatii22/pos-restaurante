@@ -17,7 +17,11 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
   const { productoId, setProductoId, stockInicial, setStockInicial, addMenuItemM, productosDisponiblesMenu } = arranque;
   const platos = inventarioQ.data ?? [];
   const guardando = addMenuItemM.isPending;
-  const completo = !!productoId && Number(stockInicial) > 0;
+  const elegido = productosDisponiblesMenu.find((p) => p.id === productoId);
+  // Sopas y demás platos sin conteo: solo se eligen
+  const sinPorciones = elegido?.contarPorciones === false;
+  const completo = !!productoId && (sinPorciones || Number(stockInicial) > 0);
+  const grupos = agruparPorCategoria(productosDisponiblesMenu);
   const sinMasPlatos = productosQ.isSuccess && productosDisponiblesMenu.length === 0;
   const errorCarga = inventarioQ.error || productosQ.error;
 
@@ -28,7 +32,9 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
           <Utensils size={24} />
         </span>
         <h1 className="mt-4 text-2xl font-semibold text-pos-forest">Arma el menú del día</h1>
-        <p className="mt-1 text-sm text-pos-text/80">Agrega los platos de hoy y cuántas porciones hay de cada uno.</p>
+        <p className="mt-1 text-sm text-pos-text/80">
+          Agrega los platos de hoy y cuántas porciones hay de cada uno. La sopa solo se elige, sin cantidad.
+        </p>
 
         {sinMasPlatos ? (
           <p className="mt-5 rounded-xl bg-pos-bg p-3 text-sm">
@@ -57,14 +63,24 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
                 onChange={(e) => setProductoId(e.target.value ? Number(e.target.value) : "")}
               >
                 <option value="">{productosQ.isLoading ? "Cargando platos…" : "Elige un plato"}</option>
-                {productosDisponiblesMenu.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre} · {money.format(Number(p.precio))}
-                  </option>
+                {grupos.map(([categoria, productos]) => (
+                  <optgroup key={categoria} label={categoria}>
+                    {productos.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.nombre} · {money.format(Number(p.precio))}
+                      </option>
+                    ))}
+                  </optgroup>
                 ))}
               </select>
               <FieldError id="layout-producto-error" message={getFieldError(addMenuItemM.error, "productoId")} />
             </div>
+            {sinPorciones ? (
+              <div>
+                <p className="label">Porciones</p>
+                <p className="flex min-h-11 items-center text-sm text-pos-text/80">No se cuentan</p>
+              </div>
+            ) : (
             <div>
               <label className="label" htmlFor="layout-stock">
                 Porciones
@@ -80,6 +96,7 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
               />
               <FieldError id="layout-stock-error" message={getFieldError(addMenuItemM.error, "stockInicial")} />
             </div>
+            )}
             {/* mt-6: a la altura de los campos, no de sus etiquetas */}
             <button type="submit" className="btn-soft min-h-11 text-pos-forest sm:mt-6" aria-busy={guardando} disabled={!completo || guardando}>
               <Plus size={18} aria-hidden="true" />
@@ -117,7 +134,7 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
                 <li key={i.id} className="flex animate-entrar items-baseline justify-between gap-3 py-2.5">
                   <span className="min-w-0 break-words font-medium">{i.producto}</span>
                   <span className="shrink-0 tabular-nums text-pos-text/80">
-                    {i.stockActual} {i.stockActual === 1 ? "porción" : "porciones"}
+                    {i.contarPorciones === false ? "Sin contar porciones" : `${i.stockActual} ${i.stockActual === 1 ? "porción" : "porciones"}`}
                   </span>
                 </li>
               ))}
@@ -125,8 +142,15 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
           </section>
         )}
 
-        <button type="button" className="btn-primary mt-5 min-h-12 w-full text-base" disabled={platos.length === 0} onClick={onFinalizar}>
-          Empezar a vender
+        {arranque.marcarListoM.isError && <ErrorState className="mt-3" error={arranque.marcarListoM.error} />}
+        <button
+          type="button"
+          className="btn-primary mt-5 min-h-12 w-full text-base"
+          aria-busy={arranque.marcarListoM.isPending}
+          disabled={platos.length === 0 || arranque.marcarListoM.isPending}
+          onClick={onFinalizar}
+        >
+          {arranque.marcarListoM.isPending ? "Abriendo ventas…" : "Empezar a vender"}
         </button>
         {platos.length === 0 && !sinMasPlatos && (
           <p className="mt-2 text-center text-xs text-pos-text/80">Agrega al menos un plato para continuar.</p>
@@ -134,4 +158,14 @@ export function MenuDelDiaSetup({ arranque, inventarioQ, productosQ, onFinalizar
       </div>
     </div>
   );
+}
+
+/** Platos agrupados por categoría (Almuerzos, Sopas…) para elegirlos más rápido. */
+function agruparPorCategoria(productos: Producto[]): [string, Producto[]][] {
+  const grupos = new Map<string, Producto[]>();
+  for (const p of productos) {
+    const categoria = p.categoriaNombre || "Sin categoría";
+    grupos.set(categoria, [...(grupos.get(categoria) ?? []), p]);
+  }
+  return [...grupos.entries()].sort(([a], [b]) => a.localeCompare(b, "es"));
 }

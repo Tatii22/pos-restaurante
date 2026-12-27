@@ -14,7 +14,8 @@ public class InventarioMapper {
                 inventario.getStockInicial(),
                 inventario.getStockActual(),
                 inventario.getStockMinimo(),
-                inventario.getAgotado()
+                inventario.getAgotado(),
+                inventario.getProducto().cuentaPorciones()
         );
     }
 }

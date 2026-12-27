@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,7 @@ public class MenuDiarioService {
             // errores "Producto ya existe" al iniciar un nuevo turno.
             inventarioDiarioRepository.deleteByMenuDiario(menuExistente);
             menuExistente.setActivo(true);
+            menuExistente.setListo(false);
             menuExistente.setUsuario(usuario);
             return menuDiarioRepository.save(menuExistente);
         }
@@ -44,10 +46,34 @@ public class MenuDiarioService {
         return menuDiarioRepository.save(menu);
     }
 
-    public MenuDiario obtenerMenuActivo() {
-        return menuDiarioRepository
-                .findByFechaAndActivoTrue(fechaOperativaService.obtenerFechaOperativa())
-                .orElseThrow(() -> new BadRequestException("No hay menu activo hoy"));
+    /** Menú activo de la fecha operativa, si ya se creó. */
+    public Optional<MenuDiario> buscarMenuActivo() {
+        return menuDiarioRepository.findByFechaAndActivoTrue(fechaOperativaService.obtenerFechaOperativa());
+    }
+
+    /** "Empezar a vender": cierra el armado del menú del turno. Idempotente. */
+    @Transactional
+    public MenuDiario marcarListo(Usuario usuario) {
+        MenuDiario menu = buscarMenuActivo()
+                .orElseThrow(() -> new BadRequestException("Agrega al menos un plato al menú de hoy"));
+        if (inventarioDiarioRepository.findByMenuDiario(menu).isEmpty()) {
+            throw new BadRequestException("Agrega al menos un plato al menú de hoy");
+        }
+        if (Boolean.TRUE.equals(menu.getListo())) {
+            return menu;
+        }
+        menu.setListo(true);
+        MenuDiario guardado = menuDiarioRepository.save(menu);
+        auditService.record(
+                "MENU_DIA_LISTO",
+                "MenuDiario",
+                guardado.getId(),
+                usuario,
+                null,
+                null,
+                auditService.change("listo", false, true)
+        );
+        return guardado;
     }
 
     @Transactional
@@ -61,6 +87,9 @@ public class MenuDiarioService {
                         .build()));
 
         inventarioDiarioRepository.deleteByMenuDiario(menu);
+        // El turno nuevo arma su propio menú: hasta "Empezar a vender" no está listo
+        menu.setListo(false);
+        menuDiarioRepository.save(menu);
         auditService.record(
                 "MENU_TURNO_REINICIADO",
                 "MenuDiario",

@@ -9,6 +9,7 @@ import com.pos.repository.RolRepository;
 import com.pos.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -128,6 +129,8 @@ public class UsuarioService {
         return UsuarioResponseDTO.de(usuario);
     }
 
+    /** Quien ya tiene ventas o turnos no se borra: el historial lo necesita. */
+    @Transactional
     public void eliminarUsuario(Long id) {
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("Usuario no encontrado"));
@@ -145,7 +148,13 @@ public class UsuarioService {
                 auditService.change("username", usuario.getUsername(), null),
                 auditService.change("rol", usuario.getRol() != null ? usuario.getRol().getNombre() : null, null)
         );
-        usuarioRepository.delete(usuario);
+        try {
+            usuarioRepository.delete(usuario);
+            usuarioRepository.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new BadRequestException(usuario.getUsername()
+                    + " ya tiene registros a su nombre y no se puede eliminar. Desactívalo para que no pueda entrar.");
+        }
     }
 
     /** Los meseros temporales los crea y gestiona la caja (MeseroTemporalService). */

@@ -101,15 +101,15 @@
   }
 
   .badge-success {
-    @apply badge bg-pos-accentSoft text-pos-forest;
+    @apply badge bg-pos-accentSoft text-pos-forestDark;
   }
 
   .badge-warning {
-    @apply badge bg-pos-warningSoft text-pos-warning;
+    @apply badge bg-pos-warningSoft text-pos-warningDark;
   }
 
   .badge-danger {
-    @apply badge bg-pos-dangerSoft text-pos-danger;
+    @apply badge bg-pos-dangerSoft text-pos-dangerDark;
   }
 
   .badge-info {
@@ -117,12 +117,12 @@
   }
 
   .badge-neutral {
-    @apply badge bg-pos-bg text-pos-muted;
+    @apply badge bg-pos-bg text-pos-text/80;
   }
 
   /* Tablas: un solo estilo de encabezado en toda la app; montos a la derecha sin partirse */
   .th {
-    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-pos-muted;
+    @apply px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-pos-text/80;
   }
 
   .th-num {

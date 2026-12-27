@@ -19,6 +19,7 @@ export default {
           forestDark: "#226650",
           accentMedium: "#C2E2D5",
           dangerDark: "#B91C1C",
+          warningDark: "#92400E",
           mint: "#3EB489",
           danger: "#DC2626",
           dangerSoft: "#FDECEC",

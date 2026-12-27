@@ -11,6 +11,7 @@ import { useMeserosPendientes } from "./meseros/useMeserosPendientes";
 import { AvisoDomiciliosPendientes } from "./turnos/AvisoDomiciliosPendientes";
 import { ConteoCaja } from "./turnos/ConteoCaja";
 import { DesgloseTurno } from "./turnos/DesgloseTurno";
+import { GananciaTurno } from "./turnos/GananciaTurno";
 import { ModalConfirmarCierre } from "./turnos/ModalConfirmarCierre";
 
 const EFECTIVO = { maxDigits: 9, allowZero: false };
@@ -137,6 +138,18 @@ export function TurnosPage() {
           )}
         </section>
       </div>
+
+      {reporte && (
+        <section aria-labelledby="titulo-ganancia" className="space-y-3">
+          <div>
+            <h2 id="titulo-ganancia" className="text-lg font-semibold text-pos-forest">
+              Cuánto se ganó y cuánto se gastó
+            </h2>
+            <p className="text-sm text-pos-text/80">En este turno, sin contar la base de caja.</p>
+          </div>
+          <GananciaTurno reporte={reporte} />
+        </section>
+      )}
 
       {simulacion && (
         <ModalConfirmarCierre

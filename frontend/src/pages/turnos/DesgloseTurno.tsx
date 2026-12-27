@@ -1,5 +1,5 @@
 import type { ReporteCierreTurno, Turno } from "../../shared/types";
-import { dineroConSigno } from "./cierre";
+import { dineroConSigno } from "../../shared/utils";
 
 /**
  * De dónde sale lo que debe haber en caja. `totalEfectivo` y `totalTransferencia`
