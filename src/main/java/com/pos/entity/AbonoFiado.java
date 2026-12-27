@@ -7,7 +7,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "abonos_fiado")
+@Table(name = "abonos_fiado", uniqueConstraints = @UniqueConstraint(
+        name = "uk_abonos_clave_idempotencia", columnNames = "clave_idempotencia"))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -59,4 +60,8 @@ public class AbonoFiado {
 
     @Column(name = "motivo_anulacion", length = 255)
     private String motivoAnulacion;
+
+    /** Clave que manda el frontend para no cobrar dos veces el mismo abono si se reintenta. */
+    @Column(name = "clave_idempotencia", length = 64)
+    private String claveIdempotencia;
 }

@@ -55,6 +55,22 @@ public class TurnoCajaMapper {
         );
     }
 
+    /** Datos del turno sin ninguna cifra de dinero (van en null). */
+    public static TurnoCajaResponseDTO toDTOSinDinero(TurnoCaja turno) {
+        return new TurnoCajaResponseDTO(
+                turno.getId(),
+                turno.getNumeroTurno(),
+                turno.getFechaApertura(),
+                turno.getFechaCierre(),
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null,
+                turno.getEstado(),
+                turno.getUsuario() != null ? turno.getUsuario().getUsername() : "—",
+                null,
+                null
+        );
+    }
+
     private static BigDecimal safe(BigDecimal v) {
         return v != null ? v : BigDecimal.ZERO;
     }

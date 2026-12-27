@@ -60,8 +60,9 @@ export const posApi = {
     const { data } = await http.get<VentaDetalle>(`/api/v1/ventas/${id}`);
     return data;
   },
-  crearVenta: async (payload: unknown) => {
-    const { data } = await http.post<Venta>("/api/v1/ventas", payload);
+  /** `clave`: la misma en cada reintento del pedido, para que no se registre dos veces. */
+  crearVenta: async (payload: unknown, clave: string) => {
+    const { data } = await http.post<Venta>("/api/v1/ventas", payload, { headers: { "Idempotency-Key": clave } });
     return data;
   },
   despachar: async (
@@ -83,12 +84,14 @@ export const posApi = {
     const { data } = await http.post<Venta>(`/api/v1/ventas/${id}/imprimir-cocina`);
     return data;
   },
+  /** `advertencia` trae el motivo si la impresora falló. */
   imprimirCocinaPreview: async (payload: {
     clienteNombre?: string;
     paraLlevar?: boolean;
     detalles: Array<{ productoId: number; cantidad: number; observacion?: string }>;
   }) => {
-    await http.post("/api/v1/ventas/imprimir-cocina-preview", payload);
+    const { data } = await http.post<{ advertencia: string | null }>("/api/v1/ventas/imprimir-cocina-preview", payload);
+    return data;
   },
   imprimirFactura: async (id: number) => {
     const { data } = await http.post<Venta>(`/api/v1/ventas/${id}/imprimir-factura`);
@@ -167,8 +170,8 @@ export const posApi = {
     montoEfectivo: number;
     montoTransferencia: number;
     observacion?: string;
-  }) => {
-    const { data } = await http.post<AbonoFiado>("/api/v1/fiados/abonos", payload);
+  }, clave: string) => {
+    const { data } = await http.post<AbonoFiado>("/api/v1/fiados/abonos", payload, { headers: { "Idempotency-Key": clave } });
     return data;
   },
   anularAbonoFiado: async (id: number, motivo: string) => {

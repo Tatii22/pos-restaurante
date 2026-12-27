@@ -34,5 +34,13 @@ public class VentaDetalle {
 
     @Column(length = 255)
     private String observacion;
+
+    /**
+     * Fila de inventario del menú del día de la que se descontaron las porciones. Null si no
+     * descontó nada (producto siempre disponible o sin conteo). Sin FK a propósito: el
+     * inventario se borra al abrir otro turno y entonces ya no hay nada que devolver.
+     */
+    @Column(name = "inventario_id")
+    private Long inventarioId;
 }
 

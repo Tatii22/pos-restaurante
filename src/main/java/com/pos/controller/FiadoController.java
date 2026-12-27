@@ -77,8 +77,9 @@ public class FiadoController {
     @PostMapping("/abonos")
     public ResponseEntity<AbonoFiadoResponseDTO> registrarAbono(
             @Valid @RequestBody AbonoFiadoCreateDTO dto,
+            @RequestHeader(name = "Idempotency-Key", required = false) String claveIdempotencia,
             @AuthenticationPrincipal UserDetails userDetails) {
-        return ResponseEntity.ok(fiadoService.registrarAbono(dto, usuarioActual(userDetails)));
+        return ResponseEntity.ok(fiadoService.registrarAbono(dto, usuarioActual(userDetails), claveIdempotencia));
     }
 
     /** CAJA: solo abonos del turno abierto. ADMIN: cualquiera. */

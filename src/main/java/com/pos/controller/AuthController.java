@@ -42,11 +42,15 @@ public class AuthController {
     @PostMapping("/login-mesero")
     public ResponseEntity<?> loginMesero(@Valid @RequestBody LoginMeseroDTO request) {
         String username = meseroTemporalService.autenticar(request.usuarioId(), request.pin());
-        return ResponseEntity.ok(Map.of("token", jwtUtil.generateToken(username)));
+        return ResponseEntity.ok(Map.of("token", tokenDe(username)));
     }
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@Valid @RequestBody LoginRequestDTO request) {
+        // Un mesero temporal solo entra con su PIN, que sí cuenta los intentos fallidos
+        if (usuarioRepository.findByUsername(request.getUsername()).filter(Usuario::esTemporal).isPresent()) {
+            throw new BadRequestException("Usuario o contrasena incorrectos");
+        }
         Authentication authentication;
         try {
             authentication = authenticationManager.authenticate(
@@ -63,9 +67,14 @@ public class AuthController {
             throw new BadRequestException("No fue posible iniciar sesion. Verifica tus credenciales");
         }
 
-        String token = jwtUtil.generateToken(authentication.getName());
+        String token = tokenDe(authentication.getName());
 
         return ResponseEntity.ok(Map.of("token", token));
+    }
+
+    private String tokenDe(String username) {
+        int version = usuarioRepository.findByUsername(username).map(Usuario::versionDeToken).orElse(0);
+        return jwtUtil.generateToken(username, version);
     }
 
     @GetMapping("/me")

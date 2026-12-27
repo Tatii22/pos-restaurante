@@ -22,8 +22,9 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Impresión de facturas y tickets de cocina. Un fallo de la impresora nunca
- * interrumpe la operación: se registra en el log y se continúa.
+ * Impresión de facturas y tickets de cocina. En la impresión automática un fallo no
+ * interrumpe la venta: se registra en el log y se continúa. Cuando alguien pide
+ * imprimir ({@code ...Obligatoria}) sí se le avisa que no salió.
  */
 @Service
 @RequiredArgsConstructor
@@ -36,14 +37,15 @@ public class VentaImpresionService {
     private final VentaRepository ventaRepository;
     private final AuditService auditService;
 
-    public void imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
+    /** Devuelve el aviso para quien vende si la comanda no salió, o null si todo fue bien. */
+    public String imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
         String rol = usuario != null && usuario.getRol() != null ? usuario.getRol().getNombre() : null;
         if (!"CAJA".equals(rol) && !"MESERO".equals(rol)) {
             throw new BadRequestException("Solo CAJA o MESERO pueden imprimir el ticket de cocina previo");
         }
 
         if (!isCocinaAutoEnabled()) {
-            return;
+            return null;
         }
 
         if (dto == null || dto.detalles() == null || dto.detalles().isEmpty()) {
@@ -82,28 +84,35 @@ public class VentaImpresionService {
         }
 
         ventaPreview.setDetalles(detalles);
-        imprimirTicketCocinaSeguro(ventaPreview);
+        try {
+            impresoraTtermicaService.imprimirTicketCocina(ventaPreview);
+            return null;
+        } catch (Exception ex) {
+            log.warn("No se pudo imprimir la comanda previa", ex);
+            return "La comanda no se imprimió. Revisa la impresora y avísale a la cocina";
+        }
     }
 
     public Venta reimprimirFactura(Long ventaId, Usuario usuario) {
         Venta venta = obtenerConDetalles(ventaId);
-        imprimirFacturaSeguro(venta);
+        imprimirFacturaObligatoria(venta);
         auditService.record("VENTA_FACTURA_REIMPRESA", "Venta", venta.getId(), usuario, venta.getTurno(), null);
         return venta;
     }
 
     public Venta reimprimirTicketCocina(Long ventaId, Usuario usuario) {
         Venta venta = obtenerConDetalles(ventaId);
-        imprimirTicketCocinaSeguro(venta);
+        imprimirTicketCocinaObligatorio(venta);
         auditService.record("VENTA_COCINA_REIMPRESA", "Venta", venta.getId(), usuario, venta.getTurno(), null);
         return venta;
     }
 
-    public void imprimirFacturaSeguro(Venta venta) {
+    public void imprimirFacturaObligatoria(Venta venta) {
         try {
             impresoraTtermicaService.imprimirFactura(venta);
         } catch (Exception ex) {
             log.warn("No se pudo imprimir factura de la venta {}", venta.getId(), ex);
+            throw new BadRequestException("La factura no se imprimió. Revisa que la impresora esté encendida y conectada");
         }
     }
 
@@ -115,11 +124,12 @@ public class VentaImpresionService {
         }
     }
 
-    public void imprimirTicketCocinaSeguro(Venta venta) {
+    public void imprimirTicketCocinaObligatorio(Venta venta) {
         try {
             impresoraTtermicaService.imprimirTicketCocina(venta);
         } catch (Exception ex) {
             log.warn("No se pudo imprimir ticket de cocina para la venta {}", venta.getId(), ex);
+            throw new BadRequestException("La comanda no se imprimió. Revisa que la impresora esté encendida y conectada");
         }
     }
 

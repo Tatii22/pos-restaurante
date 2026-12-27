@@ -2,6 +2,7 @@ package com.pos.repository;
 
 import com.pos.entity.Venta;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -20,6 +21,9 @@ public interface AbonoFiadoRepository extends JpaRepository<AbonoFiado, Long> {
     List<AbonoFiado> findByTurnoAndFechaAnulacionIsNullOrderByFechaAsc(TurnoCaja turno);
     List<AbonoFiado> findByFechaBetweenAndFechaAnulacionIsNullOrderByFechaAsc(LocalDateTime inicio, LocalDateTime fin);
     List<AbonoFiado> findByVentaAndFechaAnulacionIsNull(Venta venta);
+
+    @EntityGraph(attributePaths = {"cliente", "usuario", "turno"})
+    Optional<AbonoFiado> findByClaveIdempotencia(String claveIdempotencia);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select a from AbonoFiado a where a.id = :id")

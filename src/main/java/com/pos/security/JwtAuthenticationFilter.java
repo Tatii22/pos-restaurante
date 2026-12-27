@@ -64,7 +64,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 return;
             }
 
-            if (jwtUtil.isTokenValid(token)) {
+            if (jwtUtil.isTokenValid(token) && esVersionVigente(token, userDetails)) {
 
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
@@ -83,5 +83,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /** Tras cambiar la contraseña o el PIN, los tokens emitidos antes ya no sirven. */
+    private boolean esVersionVigente(String token, UserDetails userDetails) {
+        return !(userDetails instanceof UsuarioAutenticado usuario)
+                || jwtUtil.extractVersion(token) == usuario.getTokenVersion();
     }
 }

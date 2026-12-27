@@ -10,6 +10,8 @@ import com.pos.entity.GastoCaja;
 import com.pos.entity.MedioFinanciero;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
+import com.pos.exception.BadRequestException;
+import com.pos.exception.ResourceNotFoundException;
 import com.pos.repository.AbonoFiadoRepository;
 import com.pos.repository.GastoCajaRepository;
 import com.pos.repository.TurnoCajaRepository;
@@ -51,11 +53,11 @@ public class ReporteTurnoService {
     @Transactional(readOnly = true)
     public ReporteCierreTurnoDTO generarReporteTurno(Long turnoId) {
         if (turnoId == null) {
-            throw new IllegalArgumentException("Turno ID no puede ser nulo");
+            throw new BadRequestException("El turno es obligatorio");
         }
 
         TurnoCaja turno = turnoCajaRepository.findById(turnoId)
-                .orElseThrow(() -> new RuntimeException("Turno no encontrado: " + turnoId));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado"));
 
         LocalDateTime inicio = turno.getFechaApertura();
         LocalDateTime fin = turno.getFechaCierre() != null ? turno.getFechaCierre() : LocalDateTime.now();

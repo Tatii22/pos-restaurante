@@ -63,10 +63,15 @@ public class TurnoCajaController {
 
     @GetMapping("/activo")
     @PreAuthorize("hasAnyRole('CAJA','DOMI','MESERO')")
-    public ResponseEntity<TurnoCajaResponseDTO> obtenerTurnoActivo() {
+    public ResponseEntity<TurnoCajaResponseDTO> obtenerTurnoActivo(Authentication auth) {
         TurnoCaja turno = turnoCajaService.obtenerTurnoActivo();
         if (turno == null) {
             return ResponseEntity.ok(null);
+        }
+        boolean esCaja = auth.getAuthorities().stream().anyMatch(a -> "ROLE_CAJA".equals(a.getAuthority()));
+        if (!esCaja) {
+            // DOMI y MESERO solo necesitan saber que hay turno, no cuánto dinero lleva la caja
+            return ResponseEntity.ok(TurnoCajaMapper.toDTOSinDinero(turno));
         }
         return ResponseEntity.ok(TurnoCajaMapper.toDTO(turno));
     }

@@ -125,6 +125,7 @@ public class ProductoService {
             menuDiario = inventarioDiarioRepository
                     .findByMenuDiarioWithProducto(menuActivo)
                     .stream()
+                    .filter(inv -> Boolean.TRUE.equals(inv.getProducto().getActivo()))
                     .map(inv -> new ProductoVentaDTO(
                             inv.getProducto().getId(),
                             inv.getProducto().getNombre(),

@@ -121,6 +121,11 @@ public final class PdfReportHelper {
         }
     }
 
+    /** "Ventas realizadas" es un conteo, no dinero. */
+    private static boolean esCantidad(String label) {
+        return "Ventas realizadas".equals(label);
+    }
+
     private static Cell createKpiCell(String label, BigDecimal valor, boolean destacado) {
         DeviceRgb bg = destacado ? new DeviceRgb(232, 245, 233) : ALT_ROW; // verde muy suave para destacado
         float borderWidth = destacado ? 1.5f : 0.5f;
@@ -140,7 +145,7 @@ public final class PdfReportHelper {
                 .setFontColor(ColorConstants.DARK_GRAY)
                 .setMarginBottom(2);
 
-        String numStr = String.format("$%,.0f", valor != null ? valor : BigDecimal.ZERO);
+        String numStr = String.format(esCantidad(label) ? "%,.0f" : "$%,.0f", valor != null ? valor : BigDecimal.ZERO);
         Paragraph num = new Paragraph(numStr)
                 .setFontSize(destacado ? 18 : 14)
                 .setBold()

@@ -73,6 +73,14 @@ public final class ExcelReportHelper {
         return style;
     }
 
+    /** Cantidades (número de ventas): mismo alineado que el dinero, sin signo. */
+    public static CellStyle createCountStyle(Workbook wb) {
+        CellStyle style = wb.createCellStyle();
+        style.setDataFormat(wb.createDataFormat().getFormat("#,##0"));
+        style.setAlignment(HorizontalAlignment.RIGHT);
+        return style;
+    }
+
     public static CellStyle createKpiValueStyle(Workbook wb, boolean positive) {
         CellStyle style = wb.createCellStyle();
         Font font = wb.createFont();

@@ -3,7 +3,6 @@ package com.pos.service.venta;
 import com.pos.entity.InventarioDiario;
 import com.pos.entity.MenuDiario;
 import com.pos.entity.Producto;
-import com.pos.entity.TipoVentaProducto;
 import com.pos.entity.Venta;
 import com.pos.entity.VentaDetalle;
 import com.pos.exception.BadRequestException;
@@ -32,7 +31,8 @@ public class VentaInventarioService {
                 .orElseThrow(() -> new BadRequestException("No hay menu activo hoy"));
     }
 
-    public void descontarStock(Producto producto, MenuDiario menuActivo, int cantidad) {
+    /** Descuenta las porciones y devuelve de qué inventario salieron (null si el plato no las cuenta). */
+    public Long descontarStock(Producto producto, MenuDiario menuActivo, int cantidad) {
         InventarioDiario inv = obtenerInventarioParaActualizar(
                 producto,
                 menuActivo,
@@ -40,7 +40,7 @@ public class VentaInventarioService {
 
         // Sin conteo de porciones (sopas): basta con que esté en el menú de hoy
         if (!producto.cuentaPorciones()) {
-            return;
+            return null;
         }
 
         if (inv.getStockActual() < cantidad) {
@@ -50,30 +50,24 @@ public class VentaInventarioService {
         inv.setStockActual(inv.getStockActual() - cantidad);
         inv.setAgotado(inv.getStockActual() <= 0);
         inventarioDiarioRepository.save(inv);
+        return inv.getId();
     }
 
+    /**
+     * Devuelve exactamente las porciones que la venta descontó y al mismo inventario. Si ese
+     * inventario ya no existe (se abrió otro turno, que arma su propio menú) no hay a dónde
+     * devolverlas y la venta se cancela o anula igual.
+     */
     public void devolverInventario(Venta venta) {
-        MenuDiario menuActivo = menuDiarioRepository
-                .findByFechaAndActivoTrue(venta.getFecha().toLocalDate())
-                .orElse(null);
-
-        if (menuActivo == null) {
-            return;
-        }
-
         for (VentaDetalle detalle : venta.getDetalles()) {
-            Producto producto = detalle.getProducto();
-
-            if (producto.getTipoVenta() == TipoVentaProducto.MENU_DIARIO && producto.cuentaPorciones()) {
-                InventarioDiario inv = obtenerInventarioParaActualizar(
-                        producto,
-                        menuActivo,
-                        "Inventario no encontrado");
-
-                inv.setStockActual(inv.getStockActual() + detalle.getCantidad());
-                inv.setAgotado(false);
-                inventarioDiarioRepository.save(inv);
+            if (detalle.getInventarioId() == null) {
+                continue;
             }
+            inventarioDiarioRepository.findByIdForUpdate(detalle.getInventarioId()).ifPresent(inv -> {
+                inv.setStockActual(inv.getStockActual() + detalle.getCantidad());
+                inv.setAgotado(inv.getStockActual() <= 0);
+                inventarioDiarioRepository.save(inv);
+            });
         }
     }
 

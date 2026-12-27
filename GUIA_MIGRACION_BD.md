@@ -1,5 +1,10 @@
 # Guía de Migración de Base de Datos: Deudores → Clientes
 
+> **Actualización 2026-12-27:** esta guía es solo para bases creadas antes del 2026-05-25 (con la tabla
+> `deudores`). El script se reescribió para MySQL 8: busca solo los nombres de las foreign keys y se puede volver
+> a ejecutar si algo lo interrumpe. Una base nueva se crea con `src/main/resources/db/schema/schema-base.sql`
+> (ver README) y las que ya están al día solo necesitan los scripts posteriores de `db/migrations/`.
+
 ## Estado Actual
 ✅ **Backend**: Compilación exitosa - Todos los cambios aplicados  
 ✅ **Frontend**: Build exitoso (npm run build completado)  
@@ -86,15 +91,11 @@ SELECT COUNT(*) as total_abonos FROM abonos_fiado;
 
 **2. Copia el contenido completo del archivo SQL:**
 - Abre: `src/main/resources/db/migrations/2026-05-25-rename-deudores-to-clientes.sql`
-- Copia TODO el contenido desde `START TRANSACTION;` hasta `COMMIT;`
+- Copia TODO el contenido (en MySQL los `ALTER` confirman por su cuenta: el backup es lo que permite volver atrás)
 
 **3. Pega en tu cliente MySQL y ejecuta:**
 ```sql
 -- Pega aquí todo el contenido del archivo
-START TRANSACTION;
-RENAME TABLE deudores TO clientes;
--- ... resto del script ...
-COMMIT;
 ```
 
 **4. Verifica el estado DESPUÉS de migrar:**
@@ -223,7 +224,7 @@ npm run build
 **Solución:**
 1. Restaura el backup: `mysql < backup_antes_migracion.sql`
 2. Revisa el nombre real de las foreign keys con `SHOW CREATE TABLE`
-3. Reemplaza en el script SQL los nombres reales y vuelve a ejecutar
+3. Vuelve a ejecutar el script completo (omite los pasos que ya se hicieron)
 
 ### Síntoma: "Hibernate validation error - unexpected column"
 **Causa:** La BD se migró pero la app sigue buscando `deudor_id`

@@ -9,8 +9,19 @@ function formatNumberWithDots(num: number): string {
 
 // money.format() compat - mantiene el nombre por compatibilidad
 export const money = {
-  format: (num: number) => `$ ${formatNumberWithDots(num)}`
+  // Los pesos se muestran sin decimales
+  format: (num: number) => `$ ${formatNumberWithDots(Math.round(num))}`
 };
+
+/**
+ * Rebaja y total de un pedido con descuento, redondeados al peso. Misma regla que el backend
+ * (`VentaPagoCalculoService.calcularTotal`): si cambia una, cambia la otra.
+ */
+export function aplicarDescuento(subtotal: number, porcentaje: number): { rebaja: number; total: number } {
+  const base = Math.round(subtotal);
+  const rebaja = Math.round((base * porcentaje) / 100);
+  return { rebaja, total: base - rebaja };
+}
 
 export function parseCurrencyInput(value: string): number {
   const normalized = value.replace(/[^\d]/g, "");

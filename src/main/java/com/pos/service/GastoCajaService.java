@@ -29,6 +29,7 @@ public class GastoCajaService {
     private final TipoGastoRepository tipoGastoRepository;
     private final MovimientoFinancieroService movimientoFinancieroService;
     private final AuditService auditService;
+    private final TurnoCajaService turnos;
 
     @Transactional
     public GastoCaja registrar(
@@ -38,8 +39,7 @@ public class GastoCajaService {
             throw new BadRequestException("Solo CAJA puede registrar gastos de caja");
         }
 
-        TurnoCaja turno = turnoCajaRepository
-                .findByEstado(EstadoTurno.ABIERTO)
+        TurnoCaja turno = turnoCajaRepository.bloquearTurnoAbierto()
                 .orElseThrow(() -> new BadRequestException("No hay turno activo"));
 
         TipoGasto tipo = tipoGastoRepository.findById(dto.tipoGastoId())
@@ -125,6 +125,7 @@ public class GastoCajaService {
             throw new BadRequestException("Solo ADMIN puede eliminar gastos de caja");
         }
 
+        turnoCajaRepository.bloquearTurnoAbierto();
         GastoCaja gasto = gastoCajaRepository.findById(id)
                 .orElseThrow(() -> new BadRequestException("Gasto de caja no encontrado"));
 
@@ -147,6 +148,7 @@ public class GastoCajaService {
                 auditService.change("montoTransferencia", gasto.getMontoTransferencia(), null));
         movimientoFinancieroService.registrarEliminacionGastoCaja(gasto, usuario);
         gastoCajaRepository.delete(gasto);
+        turnos.recalcularArqueoCerrado(turno, usuario);
     }
 
     private GastoCajaResponseDTO toResponse(GastoCaja gasto) {

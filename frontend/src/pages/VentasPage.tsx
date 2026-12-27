@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../shared/api/posApi";
-import { getErrorMessage, getErrorMessageExcept, money, numeroPedido, parseCurrencyInput, resolverFormaPago } from "../shared/utils";
+import { aplicarDescuento, getErrorMessage, getErrorMessageExcept, money, numeroPedido, parseCurrencyInput, resolverFormaPago } from "../shared/utils";
 import { ErrorState } from "../shared/EstadosVista";
+import { useClaveIdempotencia } from "../shared/claveIdempotencia";
 import { useAuthStore } from "../shared/store/authStore";
 import { useTurnoStore } from "../shared/store/turnoStore";
 import { useFiadoStore } from "../shared/store/fiadoStore";
@@ -22,6 +23,7 @@ import { ResumenPedido } from "./ventas/ResumenPedido";
 import { MEDIA_ESCRITORIO, useMediaQuery } from "../shared/hooks/useMediaQuery";
 import type { ViewProduct } from "./ventas/tipos";
 import { useAvisoTemporal } from "./ventas/useAvisoTemporal";
+import { useComandaPrevia } from "./ventas/useComandaPrevia";
 import { useCarrito } from "./ventas/useCarrito";
 import { useDatosClienteVenta } from "./ventas/useDatosClienteVenta";
 
@@ -59,6 +61,7 @@ export function VentasPage() {
 
   const successToast = useAvisoTemporal(false, 2200);
   const stockWarn = useAvisoTemporal<string | null>(null, 2000);
+  const impresionWarn = useAvisoTemporal<string | null>(null, 8000);
   const validationWarns = useAvisoTemporal<string[]>([], 3200);
   const setValidationWarns = validationWarns.setValor;
 
@@ -88,10 +91,20 @@ export function VentasPage() {
   const modoFiado = fiadoStore.modoFiado && !esMesero && !esDomi;
   const [eligiendoCliente, setEligiendoCliente] = useState(false);
 
+  const clave = useClaveIdempotencia();
+  const comanda = useComandaPrevia(impresionWarn.mostrar);
+  // Sin productos se acabó ese pedido (cobrado o vaciado): el siguiente es otro
+  const pedidoVacio = cart.length === 0;
+  useEffect(() => {
+    if (!pedidoVacio) return;
+    clave.renovar();
+    comanda.reiniciar();
+  }, [pedidoVacio]);
+
   const createSale = useMutation({
     // Nota sobre fechas en BD: Las columnas DATETIME(6) almacenan microsegundos (hasta 6 decimales).
     // Esto explica valores como "2026-05-25 18:06:01.000000". No es un bug, es comportamiento normal de MySQL/MariaDB con precisión alta.
-    mutationFn: (payload: unknown) => posApi.crearVenta(payload),
+    mutationFn: (payload: unknown) => posApi.crearVenta(payload, clave.actual()),
     onSuccess: (venta) => {
       const wasFiado = modoFiado;
       setUltimoPedido(numeroPedido(venta));
@@ -109,6 +122,7 @@ export function VentasPage() {
       qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
       qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
       qc.invalidateQueries({ queryKey: ["mis-pedidos"] });
+      qc.invalidateQueries({ queryKey: ["fiados-clientes-menu"] });
       qc.refetchQueries({ queryKey: ["catalogo-hoy"], type: "active" });
       qc.refetchQueries({ queryKey: ["inventario-ventas"], type: "active" });
       if (wasFiado) {
@@ -118,14 +132,6 @@ export function VentasPage() {
         posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
       }
     }
-  });
-
-  const printKitchenPreviewM = useMutation({
-    mutationFn: (payload: {
-      clienteNombre?: string;
-      paraLlevar?: boolean;
-      detalles: Array<{ productoId: number; cantidad: number; observacion?: string }>;
-    }) => posApi.imprimirCocinaPreview(payload)
   });
 
   const products = useMemo(() => {
@@ -164,7 +170,7 @@ export function VentasPage() {
       .filter((p) => p.nombre.toLowerCase().includes(search.toLowerCase()));
   }, [products, selectedCategory, search]);
 
-  const total = subtotal - subtotal * (descuento / 100);
+  const { rebaja, total } = aplicarDescuento(subtotal, descuento);
 
   const telefonoLimpio = telefono.trim();
   const direccionLimpia = direccion.trim();
@@ -260,11 +266,7 @@ export function VentasPage() {
     }
 
     setCheckoutMode(mode);
-    await printKitchenPreviewM.mutateAsync({
-      clienteNombre: clienteNombre.trim() ? clienteNombre.trim() : undefined,
-      paraLlevar: mode === "LLEVAR",
-      detalles: cart.map((i) => ({ productoId: i.id, cantidad: i.cantidad, observacion: i.observacion }))
-    });
+    await comanda.enviar(cart, clienteNombre, mode === "LLEVAR");
     createSale.reset();
     setShowPayModal(true);
   }
@@ -272,13 +274,12 @@ export function VentasPage() {
   const showInventarioError = inventarioQ.isError && role === "CAJA";
   const showMetaError = productsMetaEnabled && productsQ.isError;
   const hasError =
-    catalogQ.isError || showMetaError || createSale.isError || printKitchenPreviewM.isError || turnoActivoDomiQ.isError || showInventarioError;
+    catalogQ.isError || showMetaError || createSale.isError || turnoActivoDomiQ.isError || showInventarioError;
   const pageErrorMessage = hasError
     ? getErrorMessageExcept(
         catalogQ.error ||
           (showMetaError ? productsQ.error : undefined) ||
           createSale.error ||
-          printKitchenPreviewM.error ||
           turnoActivoDomiQ.error ||
           (showInventarioError ? inventarioQ.error : undefined),
         CAMPOS_VENTA_VISIBLES
@@ -331,7 +332,7 @@ export function VentasPage() {
           esMesero={esMesero}
           modoFiado={modoFiado}
           guardando={createSale.isPending}
-          enviandoCocina={printKitchenPreviewM.isPending}
+          enviandoCocina={comanda.enviando}
           checkoutMode={checkoutMode}
           onEnviarDomicilio={enviarDomicilio}
           onRegistrarFiado={abrirCobroFiado}
@@ -386,7 +387,7 @@ export function VentasPage() {
           onCerrar={() => setVerPedido(false)}
           onCobrar={!esDomi && !modoFiado && cart.length > 0 ? () => startCajaCheckout("SALON") : undefined}
           modalEncima={showDiscountModal || showPayModal || eligiendoCliente}
-          cobrando={printKitchenPreviewM.isPending || createSale.isPending}
+          cobrando={comanda.enviando || createSale.isPending}
         >
           {resumen}
         </BarraPedidoMovil>
@@ -419,6 +420,8 @@ export function VentasPage() {
         showSuccessToast={successToast.valor}
         numeroPedido={ultimoPedido}
         setShowSuccessToast={successToast.setValor}
+        impresionWarn={impresionWarn.valor}
+        setImpresionWarn={impresionWarn.setValor}
         stockWarn={stockWarn.valor}
         setStockWarn={stockWarn.setValor}
         validationWarns={validationWarns.valor}
@@ -430,7 +433,7 @@ export function VentasPage() {
           titulo={modoFiado ? "Fiar pedido" : undefined}
           total={total}
           cart={cart}
-          descuentoValor={subtotal - total}
+          descuentoValor={rebaja}
           usuario={usuarioCobro}
           modoFiado={modoFiado}
           selectedCliente={selectedCliente}

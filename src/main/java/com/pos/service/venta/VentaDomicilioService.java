@@ -1,6 +1,7 @@
 package com.pos.service.venta;
 
 import com.pos.dto.venta.VentaDespachoDTO;
+import com.pos.dto.venta.VentaPagoDetalleDTO;
 import com.pos.entity.CondicionPago;
 import com.pos.entity.EstadoVenta;
 import com.pos.entity.FormaPago;
@@ -43,6 +44,7 @@ public class VentaDomicilioService {
 
     @Transactional
     public Venta despacharVenta(Long ventaId, VentaDespachoDTO dto, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         Venta venta = ventaRepository.findByIdWithDetallesForUpdate(ventaId)
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
@@ -67,35 +69,43 @@ public class VentaDomicilioService {
         BigDecimal pagoTransferencia = pagoCalculo.nonNegative(dto.pagoTransferencia());
 
         boolean esFiado = venta.getCondicionPago() == CondicionPago.FIADO;
-        PagoAplicado pagoAplicado = esFiado
-                ? PagoAplicado.cero()
-                : pagoCalculo.calcularPagoAplicado(venta.getTotal(), pagoEfectivo, pagoTransferencia,
-                        "El pago es insuficiente para despachar la venta");
+        PagoAplicado pagoAplicado;
+        if (esFiado) {
+            pagoAplicado = PagoAplicado.cero();
+        } else {
+            pagoCalculo.validarFormaPagoContado(dto.formaPago());
+            pagoAplicado = pagoCalculo.calcularPagoAplicado(venta.getTotal(), pagoEfectivo, pagoTransferencia,
+                    "El pago es insuficiente para despachar la venta");
+        }
+        // Si se fió con un abono, ese dinero ya se registró al crear el pedido: solo falta el resto
+        BigDecimal saldo = esFiado ? venta.getTotal().subtract(abonoInicial(venta)) : BigDecimal.ZERO;
 
         log.info("[DESPACHO] ventaId={} esFiado={} total={} efectivo={} transf={} saldoPendiente={}",
-                venta.getId(), esFiado, venta.getTotal(), pagoEfectivo, pagoTransferencia,
-                esFiado ? venta.getTotal() : BigDecimal.ZERO);
+                venta.getId(), esFiado, venta.getTotal(), pagoEfectivo, pagoTransferencia, saldo);
 
         venta.setEstado(EstadoVenta.DESPACHADA);
         venta.setFormaPago(esFiado ? FormaPago.FIADO
-                : pagoCalculo.resolverFormaPago(dto.formaPago(), pagoEfectivo, pagoTransferencia));
-        venta.setSaldoPendiente(esFiado ? venta.getTotal() : BigDecimal.ZERO);
+                : pagoCalculo.resolverFormaPago(dto.formaPago(), pagoAplicado.efectivoAplicado(),
+                        pagoAplicado.transferenciaAplicada()));
+        venta.setSaldoPendiente(saldo);
         if (!esFiado) {
             turno.setTotalVentas(turno.getTotalVentas().add(pagoAplicado.totalAplicado()));
         }
 
         turnoCajaRepository.save(turno);
         Venta ventaGuardada = ventaRepository.save(venta);
-        ventaPagoDetalleService.guardar(
-                ventaGuardada.getId(),
-                pagoAplicado.efectivoAplicado(),
-                pagoAplicado.transferenciaAplicada(),
-                pagoAplicado.efectivoRecibido(),
-                pagoAplicado.transferenciaRecibida(),
-                pagoAplicado.cambioEfectivo());
         if (esFiado) {
-            movimientoFinancieroService.registrarVentaFiada(ventaGuardada, usuario);
+            if (!movimientoFinancieroService.tieneVentaFiadaRegistrada(ventaGuardada)) {
+                movimientoFinancieroService.registrarVentaFiada(ventaGuardada, usuario);
+            }
         } else {
+            ventaPagoDetalleService.guardar(
+                    ventaGuardada.getId(),
+                    pagoAplicado.efectivoAplicado(),
+                    pagoAplicado.transferenciaAplicada(),
+                    pagoAplicado.efectivoRecibido(),
+                    pagoAplicado.transferenciaRecibida(),
+                    pagoAplicado.cambioEfectivo());
             movimientoFinancieroService.registrarVentaContado(
                     ventaGuardada,
                     usuario,
@@ -124,6 +134,7 @@ public class VentaDomicilioService {
 
     @Transactional
     public Venta actualizarValorDomicilio(Long ventaId, BigDecimal valorDomicilio, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         Venta venta = ventaRepository.findByIdWithDetallesForUpdate(ventaId)
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
@@ -134,10 +145,24 @@ public class VentaDomicilioService {
         }
 
         BigDecimal anterior = venta.getValorDomicilio();
+        BigDecimal totalAnterior = venta.getTotal();
         venta.setValorDomicilio(valorDomicilio);
         recalcularTotales(venta);
+        boolean esFiado = venta.getCondicionPago() == CondicionPago.FIADO;
+        if (esFiado) {
+            BigDecimal saldo = venta.getTotal().subtract(abonoInicial(venta));
+            if (saldo.signum() < 0) {
+                throw new BadRequestException(
+                        "El cliente ya abonó más que ese total. Cancela el pedido y regístralo de nuevo");
+            }
+            venta.setSaldoPendiente(saldo);
+        }
 
         Venta guardada = ventaRepository.save(venta);
+        if (esFiado) {
+            movimientoFinancieroService.registrarAjusteVentaFiada(
+                    guardada, usuario, guardada.getTotal().subtract(totalAnterior));
+        }
         auditService.record(
                 "VENTA_VALOR_DOMICILIO_ACTUALIZADO",
                 "Venta",
@@ -146,7 +171,7 @@ public class VentaDomicilioService {
                 guardada.getTurno(),
                 null,
                 auditService.change("valorDomicilio", anterior, valorDomicilio),
-                auditService.change("total", null, guardada.getTotal()));
+                auditService.change("total", totalAnterior, guardada.getTotal()));
         return guardada;
     }
 
@@ -155,7 +180,7 @@ public class VentaDomicilioService {
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
         validarOperacionEnProcesoDomicilio(venta, usuario);
-        impresion.imprimirFacturaSeguro(venta);
+        impresion.imprimirFacturaObligatoria(venta);
         auditService.record("VENTA_FACTURA_REIMPRESA", "Venta", venta.getId(), usuario, venta.getTurno(), null);
         return venta;
     }
@@ -165,7 +190,7 @@ public class VentaDomicilioService {
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
         validarOperacionEnProcesoDomicilio(venta, usuario);
-        impresion.imprimirTicketCocinaSeguro(venta);
+        impresion.imprimirTicketCocinaObligatorio(venta);
         auditService.record("VENTA_COCINA_REIMPRESA", "Venta", venta.getId(), usuario, venta.getTurno(), null);
         return venta;
     }
@@ -192,19 +217,16 @@ public class VentaDomicilioService {
                         .map(VentaDetalle::getSubtotal)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-        BigDecimal base = subtotalProductos.add(
-                venta.getValorDomicilio() == null ? BigDecimal.ZERO : venta.getValorDomicilio());
+        VentaPagoCalculoService.TotalVenta cobro = pagoCalculo.calcularTotal(
+                subtotalProductos, venta.getValorDomicilio(), venta.getDescuentoPorcentaje());
+        venta.setDescuentoValor(cobro.descuentoValor());
+        venta.setTotal(cobro.total());
+    }
 
-        BigDecimal descuentoValor = BigDecimal.ZERO;
-        if (venta.getDescuentoPorcentaje() != null
-                && venta.getDescuentoPorcentaje().compareTo(BigDecimal.ZERO) > 0) {
-            descuentoValor = base
-                    .multiply(venta.getDescuentoPorcentaje())
-                    .divide(BigDecimal.valueOf(100));
-        }
-
-        venta.setDescuentoValor(descuentoValor);
-        venta.setTotal(base.subtract(descuentoValor));
+    /** Lo que el cliente abonó al registrar el pedido fiado. */
+    private BigDecimal abonoInicial(Venta venta) {
+        VentaPagoDetalleDTO pago = ventaPagoDetalleService.obtener(venta.getId());
+        return pago == null ? BigDecimal.ZERO : pago.pagoEfectivo().add(pago.pagoTransferencia());
     }
 
     private boolean esPedidoPorCaja(Usuario usuario) {

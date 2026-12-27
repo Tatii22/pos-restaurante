@@ -69,6 +69,19 @@ Configuracion local de ejemplo:
 - `springdoc` deshabilitado
 - `CORS_ALLOWED_ORIGINS` obligatorio
 
+### Base de datos nueva
+```bash
+mysql -u <usuario> -p -e "CREATE DATABASE restaurante_db CHARACTER SET utf8mb4"
+mysql -u <usuario> -p restaurante_db < src/main/resources/db/schema/schema-base.sql
+```
+La aplicación arranca con `ddl-auto: validate` y crea los roles, categorías y tipos de gasto. Para el primer
+administrador, define solo en el primer arranque `APP_BOOTSTRAP_DEFAULT_ADMIN_ENABLED=true`,
+`APP_BOOTSTRAP_DEFAULT_ADMIN_USERNAME` y `APP_BOOTSTRAP_DEFAULT_ADMIN_PASSWORD`.
+
+### Actualizar una base existente
+Haz un backup y ejecuta, en orden de fecha, los scripts de `src/main/resources/db/migrations/` que falten **antes**
+de desplegar la versión nueva, de preferencia con el turno cerrado.
+
 ## Ejecucion local
 
 ### 1) Backend

@@ -212,6 +212,7 @@ public class VentaMeseroService {
             throw new BadRequestException("Indica las ventas a confirmar o el mesero, no ambos");
         }
 
+        turnoCajaRepository.bloquearTurnoAbierto();
         List<Venta> ventas = porVentas
                 ? ventasPorIds(dto.ventaIds())
                 : pendientesDeMesero(dto.usuario().trim());

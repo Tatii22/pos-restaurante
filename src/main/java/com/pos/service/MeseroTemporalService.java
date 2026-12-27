@@ -59,7 +59,7 @@ public class MeseroTemporalService {
     @Transactional
     public MeseroTemporalCreadoDTO crear(String nombreIngresado, Usuario cajero) {
         validarCaja(cajero);
-        TurnoCaja turno = turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO)
+        TurnoCaja turno = turnoCajaRepository.bloquearTurnoAbierto()
                 .orElseThrow(() -> new BadRequestException("Abre el turno antes de agregar meseros"));
 
         String nombre = normalizarNombre(nombreIngresado);
@@ -125,6 +125,7 @@ public class MeseroTemporalService {
         }
         String pin = generarPin();
         mesero.setPassword(passwordEncoder.encode(pin));
+        mesero.invalidarSesiones();
         mesero.setIntentosFallidos(0);
         mesero.setBloqueadoHasta(null);
         usuarioRepository.save(mesero);
@@ -222,7 +223,7 @@ public class MeseroTemporalService {
     // ─── Internos ───────────────────────────────────────────────────
 
     private Usuario temporalDelTurnoAbierto(Long id) {
-        TurnoCaja turno = turnoCajaRepository.findByEstado(EstadoTurno.ABIERTO)
+        TurnoCaja turno = turnoCajaRepository.bloquearTurnoAbierto()
                 .orElseThrow(() -> new BadRequestException("No hay turno activo"));
         Usuario mesero = usuarioRepository.findByIdForUpdate(id)
                 .orElseThrow(() -> new BadRequestException("Mesero no encontrado"));

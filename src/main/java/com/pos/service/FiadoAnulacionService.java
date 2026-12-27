@@ -35,6 +35,7 @@ public class FiadoAnulacionService {
     private final VentaPagoDetalleService ventaPagoDetalleService;
     private final MovimientoFinancieroService movimientoFinancieroService;
     private final AuditService auditService;
+    private final TurnoCajaService turnos;
 
     public boolean puedeAnular(Usuario usuario, TurnoCaja turno) {
         String rol = usuario.getRol().getNombre();
@@ -49,6 +50,10 @@ public class FiadoAnulacionService {
 
     public void validarAnulacionVenta(Venta venta, Usuario usuario) {
         if (venta.getCondicionPago() != CondicionPago.FIADO) {
+            // Al cerrar se contó ese dinero: anularla después descuadra un arqueo ya firmado
+            if (venta.getTurno().getEstado() != EstadoTurno.ABIERTO) {
+                throw new BadRequestException("Esta venta es de un turno cerrado: ya no se puede anular");
+            }
             return;
         }
         if (!puedeAnular(usuario, venta.getTurno())) {
@@ -87,10 +92,11 @@ public class FiadoAnulacionService {
 
     @Transactional
     public AbonoFiado anularAbono(Long abonoId, String motivo, Usuario usuario) {
+        // El turno va primero; si no es el abierto también se bloquea más abajo para corregirlo
+        turnoCajaRepository.bloquearTurnoAbierto();
         AbonoFiado abono = abonoFiadoRepository.findByIdForUpdate(abonoId)
                 .orElseThrow(() -> new BadRequestException("Abono no encontrado"));
 
-        // Bloquea el turno: si se está cerrando, espera y ve su estado final
         TurnoCaja turno = abono.getTurno() == null ? null
                 : turnoCajaRepository.findByIdForUpdate(abono.getTurno().getId()).orElse(null);
 
@@ -116,6 +122,7 @@ public class FiadoAnulacionService {
             turnoCajaRepository.save(turno);
         }
         movimientoFinancieroService.registrarAnulacionAbono(abono, usuario);
+        turnos.recalcularArqueoCerrado(turno, usuario);
         auditService.record(
                 "ABONO_FIADO_ANULADO", "AbonoFiado", abono.getId(),
                 usuario, turno, abono.getMotivoAnulacion(),

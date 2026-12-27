@@ -97,7 +97,6 @@ public class ImpresoraTtermicaService {
 
         // Datos de la venta
         appendKv(sb, "Pedido",  numeroPedido(venta));
-        appendKv(sb, "No",      String.valueOf(venta.getId()));
         appendKv(sb, "Fecha",   formatFecha(venta.getFecha()));
         appendKv(sb, "Tipo",    valueOrDash(venta.getTipoVenta()  == null ? null : venta.getTipoVenta().name()));
         appendKv(sb, "Estado",  valueOrDash(venta.getEstado()     == null ? null : venta.getEstado().name()));

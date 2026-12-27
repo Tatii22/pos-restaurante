@@ -13,6 +13,7 @@ import com.pos.repository.VentaRepository;
 import com.pos.service.AuditService;
 import com.pos.service.FiadoAnulacionService;
 import com.pos.service.MovimientoFinancieroService;
+import com.pos.service.TurnoCajaService;
 import com.pos.service.VentaPagoDetalleService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -22,8 +23,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Reversa de ventas: cancelar (venta en proceso, no movió dinero) y anular
- * (venta despachada, devuelve el dinero cobrado al turno).
+ * Reversa de ventas: cancelar (venta en proceso; solo movió dinero si era fiada con abono) y
+ * anular (venta despachada, devuelve el dinero cobrado al turno).
  */
 @Service
 @RequiredArgsConstructor
@@ -36,9 +37,11 @@ public class VentaAnulacionService {
     private final AuditService auditService;
     private final VentaInventarioService inventario;
     private final FiadoAnulacionService fiados;
+    private final TurnoCajaService turnos;
 
     @Transactional
     public Venta cancelarVenta(Long ventaId, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         Venta venta = ventaRepository.findByIdWithDetallesForUpdate(ventaId)
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
@@ -57,7 +60,9 @@ public class VentaAnulacionService {
         }
 
         inventario.devolverInventario(venta);
+        devolverDinero(venta, usuario);
         venta.setEstado(EstadoVenta.CANCELADA);
+        venta.setSaldoPendiente(BigDecimal.ZERO);
         Venta guardada = ventaRepository.save(venta);
         auditService.record(
                 "VENTA_CANCELADA",
@@ -72,6 +77,7 @@ public class VentaAnulacionService {
 
     @Transactional
     public Venta anularVenta(Long ventaId, String motivo, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         Venta venta = ventaRepository.findByIdWithDetallesForUpdate(ventaId)
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
@@ -88,16 +94,9 @@ public class VentaAnulacionService {
         fiados.validarAnulacionVenta(venta, usuario);
 
         TurnoCaja turno = venta.getTurno();
-        VentaPagoDetalleDTO pago = ventaPagoDetalleService.obtener(venta.getId());
-        BigDecimal efectivoAplicado = pago != null ? pago.pagoEfectivo() : BigDecimal.ZERO;
-        BigDecimal transferenciaAplicada = pago != null ? pago.pagoTransferencia() : BigDecimal.ZERO;
-
-        // Siempre ajustar turno y registrar movimiento (incluye fiados con abono)
-        turno.setTotalVentas(turno.getTotalVentas().subtract(efectivoAplicado.add(transferenciaAplicada)));
-        turnoCajaRepository.save(turno);
-
+        BigDecimal saldoAnterior = venta.getSaldoPendiente();
         inventario.devolverInventario(venta);
-        fiados.anularAbonoInicial(venta);
+        devolverDinero(venta, usuario);
 
         venta.setEstado(EstadoVenta.ANULADA);
         venta.setFechaAnulacion(LocalDateTime.now());
@@ -105,10 +104,7 @@ public class VentaAnulacionService {
         venta.setSaldoPendiente(BigDecimal.ZERO);
 
         Venta guardada = ventaRepository.save(venta);
-        if (efectivoAplicado.compareTo(BigDecimal.ZERO) > 0 || transferenciaAplicada.compareTo(BigDecimal.ZERO) > 0) {
-            movimientoFinancieroService.registrarAnulacionVenta(guardada, usuario, efectivoAplicado,
-                    transferenciaAplicada);
-        }
+        turnos.recalcularArqueoCerrado(turno, usuario);
         auditService.record(
                 "VENTA_ANULADA",
                 "Venta",
@@ -117,8 +113,23 @@ public class VentaAnulacionService {
                 turno,
                 guardada.getMotivoAnulacion(),
                 auditService.change("estado", EstadoVenta.DESPACHADA, EstadoVenta.ANULADA),
-                auditService.change("saldoPendiente", venta.getTotal(), BigDecimal.ZERO));
+                auditService.change("saldoPendiente", saldoAnterior, BigDecimal.ZERO));
         return guardada;
+    }
+
+    /** Saca del turno lo que se cobró por la venta (incluye el abono inicial de una fiada). */
+    private void devolverDinero(Venta venta, Usuario usuario) {
+        VentaPagoDetalleDTO pago = ventaPagoDetalleService.obtener(venta.getId());
+        BigDecimal efectivo = pago != null ? pago.pagoEfectivo() : BigDecimal.ZERO;
+        BigDecimal transferencia = pago != null ? pago.pagoTransferencia() : BigDecimal.ZERO;
+        if (efectivo.add(transferencia).signum() <= 0) {
+            return;
+        }
+        TurnoCaja turno = venta.getTurno();
+        turno.setTotalVentas(turno.getTotalVentas().subtract(efectivo.add(transferencia)));
+        turnoCajaRepository.save(turno);
+        fiados.anularAbonoInicial(venta);
+        movimientoFinancieroService.registrarAnulacionVenta(venta, usuario, efectivo, transferencia);
     }
 
     private String normalizeMotivoAnulacion(String motivo) {

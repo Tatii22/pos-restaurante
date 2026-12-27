@@ -46,6 +46,7 @@ public class VentaFiadoService {
 
     @Transactional
     public Venta marcarVentaDomicilioComoFiado(Long ventaId, VentaFiadoDTO dto, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         Venta venta = ventaRepository.findByIdWithDetallesForUpdate(ventaId)
                 .orElseThrow(() -> new BadRequestException("Venta no encontrada"));
 
@@ -61,11 +62,8 @@ public class VentaFiadoService {
 
         Cliente cliente;
         if (venta.getCliente() != null) {
+            // El nombre escrito en el pedido no renombra al cliente dueño del teléfono
             cliente = venta.getCliente();
-            if (dto.clienteNombre() != null && !dto.clienteNombre().isBlank()
-                    && !dto.clienteNombre().equals(cliente.getNombre())) {
-                cliente.setNombre(dto.clienteNombre());
-            }
         } else {
             cliente = fiadoService.resolverClienteVenta(true, dto.clienteId(), dto.clienteNombre(),
                     dto.clienteTelefono());
@@ -93,7 +91,11 @@ public class VentaFiadoService {
         }
 
         if (cliente != null) {
-            venta.setClienteNombre(cliente.getNombre());
+            if (dto.clienteNombre() != null && !dto.clienteNombre().isBlank()) {
+                venta.setClienteNombre(dto.clienteNombre().trim());
+            } else if (venta.getClienteNombre() == null || venta.getClienteNombre().isBlank()) {
+                venta.setClienteNombre(cliente.getNombre());
+            }
             venta.setTelefono(cliente.getTelefono());
         }
 

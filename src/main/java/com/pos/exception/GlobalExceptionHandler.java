@@ -2,6 +2,8 @@ package com.pos.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.ConcurrencyFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -10,6 +12,8 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -247,6 +251,68 @@ public class GlobalExceptionHandler {
                 "Error de validación",
                 request.getRequestURI(),
                 errores
+        );
+    }
+
+    /** Dos operaciones tocaron lo mismo a la vez (deadlock, espera de bloqueo o versión vieja). */
+    @ExceptionHandler(ConcurrencyFailureException.class)
+    public ResponseEntity<ApiErrorResponse> handleConcurrencia(
+            ConcurrencyFailureException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Conflicto de concurrencia en {} {}", request.getMethod(), request.getRequestURI(), ex);
+        return buildError(
+                HttpStatus.CONFLICT,
+                "CONCURRENT_UPDATE",
+                "Alguien más estaba registrando algo en ese momento y no se guardó. Inténtalo de nuevo",
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleIntegridad(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request
+    ) {
+        log.warn("Datos rechazados por la BD en {} {}", request.getMethod(), request.getRequestURI(), ex);
+        boolean repetidoOEnUso = ex.getCause() instanceof org.hibernate.exception.ConstraintViolationException;
+        return buildError(
+                repetidoOEnUso ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST,
+                repetidoOEnUso ? "DATA_CONFLICT" : "INVALID_DATA",
+                repetidoOEnUso
+                        ? "Ya existe un registro con esos datos o está en uso"
+                        : "Algún dato es más largo o más grande de lo permitido",
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleMetodoNoPermitido(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        return buildError(
+                HttpStatus.METHOD_NOT_ALLOWED,
+                "METHOD_NOT_ALLOWED",
+                "Esa operación no está disponible en esta ruta",
+                request.getRequestURI(),
+                null
+        );
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiErrorResponse> handleTipoDeContenido(
+            HttpMediaTypeNotSupportedException ex,
+            HttpServletRequest request
+    ) {
+        return buildError(
+                HttpStatus.UNSUPPORTED_MEDIA_TYPE,
+                "UNSUPPORTED_MEDIA_TYPE",
+                "El contenido debe enviarse en formato JSON",
+                request.getRequestURI(),
+                null
         );
     }
 

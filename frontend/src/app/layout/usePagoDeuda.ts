@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { posApi } from "../../shared/api/posApi";
 import { useTurnoStore } from "../../shared/store/turnoStore";
+import { useClaveIdempotencia } from "../../shared/claveIdempotencia";
 import { aplicarTeclaMonto } from "../../shared/TecladoMonto";
 import type { AbonoFiado, Role } from "../../shared/types";
 import { parseCurrencyInput } from "../../shared/utils";
@@ -36,6 +37,7 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
     queryFn: () => posApi.getClienteById(selectedClienteId as number),
     enabled: showPagoDeuda && !!selectedClienteId
   });
+  const clave = useClaveIdempotencia();
   const abonoM = useMutation({
     mutationFn: () =>
       posApi.registrarAbonoFiado({
@@ -43,8 +45,9 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
         montoEfectivo: parseCurrencyInput(abonoEfectivo),
         montoTransferencia: parseCurrencyInput(abonoTransferencia),
         observacion: abonoObservacion.trim() || undefined
-      }),
+      }, clave.actual()),
     onSuccess: async (abono) => {
+      clave.renovar();
       const cliente = clienteDetalleQ.data;
       setResultado({
         abono,
@@ -78,6 +81,7 @@ export function usePagoDeuda({ fiadosEnabled, showFiadosMenu, resolvedRole }: Pa
   /** Cambia de cliente (null = volver a la lista) sin arrastrar lo escrito para el anterior. */
   function elegirCliente(id: number | null) {
     abonoM.reset();
+    clave.renovar();
     limpiarAbono();
     setSelectedClienteId(id);
   }

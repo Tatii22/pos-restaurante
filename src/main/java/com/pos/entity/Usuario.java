@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import org.hibernate.annotations.ColumnDefault;
 
 @Entity
 @Table(name = "usuarios")
@@ -54,12 +55,27 @@ public class Usuario {
     @Builder.Default
     private Integer intentosFallidos = 0;
 
+    /** Sube al cambiar la contraseña o el PIN: los JWT emitidos con una versión anterior dejan de valer. */
+    @Column(name = "token_version", nullable = false)
+    @ColumnDefault("0")
+    @Builder.Default
+    private Integer tokenVersion = 0;
+
     @Column(name = "bloqueado_hasta")
     private LocalDateTime bloqueadoHasta;
 
     /** Nombre del usuario para tickets y pantallas. */
     public String nombreParaMostrar() {
         return nombreVisible != null && !nombreVisible.isBlank() ? nombreVisible : username;
+    }
+
+    public int versionDeToken() {
+        return tokenVersion != null ? tokenVersion : 0;
+    }
+
+    /** Cierra las sesiones abiertas del usuario (llamar al cambiar su contraseña o PIN). */
+    public void invalidarSesiones() {
+        tokenVersion = versionDeToken() + 1;
     }
 
     public boolean esTemporal() {

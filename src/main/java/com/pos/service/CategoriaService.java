@@ -21,6 +21,10 @@ public class CategoriaService {
         if (categoria == null) {
             throw new BadRequestException("Categoría no puede ser nula");
         }
+        categoria.setNombre(nombreLimpio(categoria.getNombre()));
+        if (categoriaRepository.existsByNombreIgnoreCase(categoria.getNombre())) {
+            throw nombreRepetido(categoria.getNombre());
+        }
         return categoriaRepository.save(categoria);
     }
 
@@ -38,9 +42,21 @@ public class CategoriaService {
 
     public Categoria actualizar(Long id, Categoria categoria) {
         Categoria existente = obtenerPorId(id);
-        existente.setNombre(categoria.getNombre());
+        String nombre = nombreLimpio(categoria.getNombre());
+        if (categoriaRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
+            throw nombreRepetido(nombre);
+        }
+        existente.setNombre(nombre);
         existente.setActiva(categoria.getActiva());
         return categoriaRepository.save(existente);
+    }
+
+    private static String nombreLimpio(String nombre) {
+        return nombre == null ? "" : nombre.trim().replaceAll("\\s+", " ");
+    }
+
+    private static BadRequestException nombreRepetido(String nombre) {
+        return new BadRequestException("nombre", "Ya existe una categoría llamada " + nombre);
     }
 
     @Transactional

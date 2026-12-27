@@ -13,7 +13,7 @@ public record ClienteCreateDTO(
         String telefono,
         @Size(max = 120, message = "La dirección no puede superar 120 caracteres")
         String direccionPredeterminada,
-        @Size(max = 500, message = "Las notas no pueden superar 500 caracteres")
+        @Size(max = 255, message = "Las notas no pueden superar 255 caracteres")
         String notas
 ) {
 }

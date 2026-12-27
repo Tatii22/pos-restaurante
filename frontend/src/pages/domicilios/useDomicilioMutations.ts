@@ -8,6 +8,18 @@ export function useDomicilioMutations(role: Role | null) {
   const qc = useQueryClient();
   const { setTurno } = useTurnoStore();
 
+  /** Lo que muestra la caja del turno: total vendido, historial y deudas de clientes. */
+  async function refrescarCaja() {
+    await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
+    await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
+    await qc.invalidateQueries({ queryKey: ["fiados-clientes-menu"] });
+    await qc.invalidateQueries({ queryKey: ["clientes-page"] });
+    await qc.invalidateQueries({ queryKey: ["cliente-detalle"] });
+    if (role === "CAJA") {
+      posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
+    }
+  }
+
   const dispatchM = useMutation({
     mutationFn: (payload: { id: number; pagoEfectivo: number; pagoTransferencia: number; formaPago: "EFECTIVO" | "TRANSFERENCIA" }) =>
       posApi.despachar(payload.id, {
@@ -17,38 +29,33 @@ export function useDomicilioMutations(role: Role | null) {
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
-      await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
-      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
-      if (role === "CAJA") {
-        posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
-      }
+      await refrescarCaja();
     }
   });
   const cancelM = useMutation({
     mutationFn: (id: number) => posApi.cancelar(id),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
-      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
       await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
       await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
+      await refrescarCaja();
     }
   });
   const anularM = useMutation({
     mutationFn: ({ id, motivo }: { id: number; motivo: string }) => posApi.anular(id, { motivo }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
-      await qc.invalidateQueries({ queryKey: ["turno-activo-layout"] });
-      await qc.invalidateQueries({ queryKey: ["historial-turno-ventas"] });
       await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
       await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
-      if (role === "CAJA") {
-        posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
-      }
+      await refrescarCaja();
     }
   });
   const domicilioM = useMutation({
     mutationFn: ({ id, valor }: { id: number; valor: number }) => posApi.actualizarValorDomicilio(id, valor),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["domicilios-list"] })
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await refrescarCaja();
+    }
   });
   const printCocinaM = useMutation({
     mutationFn: (id: number) => posApi.imprimirCocina(id)
@@ -74,6 +81,7 @@ export function useDomicilioMutations(role: Role | null) {
       }),
     onSuccess: async () => {
       await qc.invalidateQueries({ queryKey: ["domicilios-list"] });
+      await refrescarCaja();
     }
   });
 

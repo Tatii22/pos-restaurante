@@ -7,6 +7,9 @@ type Props = {
   /** Número del pedido recién registrado (el mismo del historial). */
   numeroPedido: string | null;
   setShowSuccessToast: (value: boolean) => void;
+  /** La comanda no salió por la impresora. */
+  impresionWarn: string | null;
+  setImpresionWarn: (value: string | null) => void;
   stockWarn: string | null;
   setStockWarn: (value: string | null) => void;
   validationWarns: string[];
@@ -18,6 +21,8 @@ export function AvisosVenta({
   showSuccessToast,
   numeroPedido,
   setShowSuccessToast,
+  impresionWarn,
+  setImpresionWarn,
   stockWarn,
   setStockWarn,
   validationWarns,
@@ -31,6 +36,10 @@ export function AvisosVenta({
     >
       <Aviso visible={showSuccessToast} tono="exito" onCerrar={() => setShowSuccessToast(false)}>
         <p className="font-semibold">{numeroPedido ? `Pedido #${numeroPedido} registrado` : "Venta exitosa"}</p>
+      </Aviso>
+
+      <Aviso visible={!!impresionWarn} tono="alerta" onCerrar={() => setImpresionWarn(null)}>
+        <p className="font-semibold">{impresionWarn}</p>
       </Aviso>
 
       <Aviso visible={!!stockWarn} tono="alerta" onCerrar={() => setStockWarn(null)}>

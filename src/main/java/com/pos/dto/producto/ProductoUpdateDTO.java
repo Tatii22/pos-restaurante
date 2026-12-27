@@ -3,6 +3,7 @@ package com.pos.dto.producto;
 import java.math.BigDecimal;
 
 import com.pos.entity.TipoVentaProducto;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -18,6 +19,7 @@ public class ProductoUpdateDTO {
 
     @NotNull(message = "El precio es obligatorio")
     @Positive(message = "El precio debe ser mayor a 0")
+    @DecimalMax(value = "99999999", message = "El precio no puede superar $99.999.999")
     private BigDecimal precio;
 
     @NotNull(message = "El estado activo es obligatorio")

@@ -4,6 +4,7 @@ package com.pos.service;
 import com.pos.entity.*;
 import com.pos.exception.BadRequestException;
 import com.pos.repository.*;
+import com.pos.repository.TurnoCajaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +21,7 @@ public class InventarioDiarioService {
 
     private final InventarioDiarioRepository inventarioRepository;
     private final MenuDiarioRepository menuDiarioRepository;
+    private final TurnoCajaRepository turnoCajaRepository;
     private final ProductoService productoService;
     private final FechaOperativaService fechaOperativaService;
     private final AuditService auditService;
@@ -95,6 +97,7 @@ public class InventarioDiarioService {
             throw new BadRequestException("La cantidad a reabastecer debe ser mayor a cero");
         }
 
+        turnoCajaRepository.bloquearTurnoAbierto();
         InventarioDiario inv = inventarioRepository.findByIdWithProducto(id)
                 .orElseThrow(() ->
                         new BadRequestException("Inventario no encontrado")

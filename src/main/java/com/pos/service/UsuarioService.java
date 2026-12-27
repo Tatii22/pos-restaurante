@@ -110,6 +110,7 @@ public class UsuarioService {
 
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             usuario.setPassword(passwordEncoder.encode(dto.getPassword()));
+            usuario.invalidarSesiones();
         }
 
         usuarioRepository.save(usuario);

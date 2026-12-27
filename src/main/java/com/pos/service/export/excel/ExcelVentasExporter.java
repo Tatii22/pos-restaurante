@@ -34,7 +34,7 @@ public class ExcelVentasExporter {
 
             // KPIs - lenguaje humano y premium
             ExcelReportHelper.addKpiRow(sheet, fila++, "Ventas realizadas",
-                    BigDecimal.valueOf(reporte.getTotalVentas()), money);
+                    BigDecimal.valueOf(reporte.getTotalVentas()), ExcelReportHelper.createCountStyle(workbook));
             ExcelReportHelper.addKpiRow(sheet, fila++, "Ingresos recibidos", reporte.getRecaudoReal(), money);
             ExcelReportHelper.addKpiRow(sheet, fila++, "Gastos registrados", reporte.getTotalGastos() != null ? reporte.getTotalGastos() : BigDecimal.ZERO, money);
             BigDecimal balV = (reporte.getRecaudoReal() != null && reporte.getTotalGastos() != null) 

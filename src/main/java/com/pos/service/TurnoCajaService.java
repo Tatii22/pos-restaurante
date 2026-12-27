@@ -7,6 +7,7 @@ import com.pos.entity.TipoVenta;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Usuario;
 import com.pos.exception.BadRequestException;
+import com.pos.exception.ResourceNotFoundException;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
 import com.pos.repository.VentaRepository;
@@ -76,8 +77,8 @@ public class TurnoCajaService {
                 .build();
 
         // Asignar número secuencial del turno dentro del mes
-        LocalDateTime now = LocalDateTime.now();
-        int maxNro = turnoCajaRepository.findMaxNumeroTurnoPorMes(now.getYear(), now.getMonthValue());
+        LocalDateTime inicioMes = LocalDate.now().withDayOfMonth(1).atStartOfDay();
+        int maxNro = turnoCajaRepository.findMaxNumeroTurno(inicioMes, inicioMes.plusMonths(1));
         turno.setNumeroTurno(maxNro + 1);
 
         TurnoCaja guardado = turnoCajaRepository.save(turno);
@@ -236,7 +237,7 @@ public class TurnoCajaService {
 
     public TurnoCaja obtenerTurnoPorId(Long turnoId) {
         return turnoCajaRepository.findById(turnoId)
-                .orElseThrow(() -> new BadRequestException("Turno no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Turno no encontrado"));
     }
 
     public void imprimirCierreTurno(Long turnoId, Usuario usuario) {
@@ -326,6 +327,28 @@ public class TurnoCajaService {
         turno.setFaltante(arqueo.faltante());
     }
 
+    /**
+     * El ADMIN corrigió algo de un turno ya cerrado (anuló un fiado o eliminó un gasto): lo contado
+     * no cambia, pero lo esperado sí. Vuelve a guardar las diferencias para que el turno, los
+     * descuadres y los reportes digan lo mismo. Con el turno abierto no hace nada.
+     */
+    public void recalcularArqueoCerrado(TurnoCaja turno, Usuario usuario) {
+        if (turno == null || turno.getEstado() != EstadoTurno.CERRADO || turno.getEfectivoContado() == null) {
+            return;
+        }
+        BigDecimal esperadoAntes = turno.getEsperado();
+        BigDecimal diferenciaAntes = turno.getDiferenciaTotal();
+        decorarMetricasCierre(turno);
+        ArqueoResult arqueo = calcularArqueo(turno, turno.getEfectivoContado(), turno.getTransferenciasVerificadas());
+        aplicarArqueoATurno(turno, turno.getEfectivoContado(), turno.getTransferenciasVerificadas(), arqueo);
+        turnoCajaRepository.save(turno);
+        auditService.record(
+                "TURNO_ARQUEO_RECALCULADO", "TurnoCaja", turno.getId(), usuario, turno,
+                "Corrección de un movimiento con el turno cerrado",
+                auditService.change("esperado", esperadoAntes, turno.getEsperado()),
+                auditService.change("diferenciaTotal", diferenciaAntes, turno.getDiferenciaTotal()));
+    }
+
     private record ArqueoResult(
             BigDecimal diferenciaEfectivo,
             BigDecimal diferenciaTransferencias,
@@ -358,9 +381,9 @@ public class TurnoCajaService {
                 ? turno.getFechaCierre()
                 : LocalDateTime.now();
         BigDecimal gastosAdminEfe = calculosFinancierosService
-                .sumarGastosAdminPeriodo(desdeDateTime, hastaDateTime, MedioFinanciero.EFECTIVO);
+                .sumarGastosAdminTurno(desdeDateTime, hastaDateTime, MedioFinanciero.EFECTIVO);
         BigDecimal gastosAdminTransf = calculosFinancierosService
-                .sumarGastosAdminPeriodo(desdeDateTime, hastaDateTime, MedioFinanciero.TRANSFERENCIA);
+                .sumarGastosAdminTurno(desdeDateTime, hastaDateTime, MedioFinanciero.TRANSFERENCIA);
         BigDecimal gastosAdmin = gastosAdminEfe.add(gastosAdminTransf);
 
         BigDecimal gananciaFinanciera = recaudoBruto.subtract(gastosCaja).subtract(gastosAdmin);

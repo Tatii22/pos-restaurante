@@ -44,6 +44,10 @@ public interface InventarioDiarioRepository
             @Param("menuDiario") MenuDiario menuDiario
     );
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from InventarioDiario i where i.id = :id")
+    Optional<InventarioDiario> findByIdForUpdate(@Param("id") Long id);
+
     boolean existsByProductoAndMenuDiario(
             Producto producto,
             MenuDiario menuDiario

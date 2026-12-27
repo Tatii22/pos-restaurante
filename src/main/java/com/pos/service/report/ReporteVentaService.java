@@ -6,9 +6,12 @@ import com.pos.dto.venta.VentaResponseDTO;
 import com.pos.entity.AbonoFiado;
 import com.pos.entity.CondicionPago;
 import com.pos.entity.EstadoVenta;
+import com.pos.entity.GastoAdmin;
 import com.pos.entity.MedioFinanciero;
 import com.pos.entity.Venta;
+import com.pos.exception.BadRequestException;
 import com.pos.repository.AbonoFiadoRepository;
+import com.pos.repository.GastoAdminRepository;
 import com.pos.repository.VentaRepository;
 import com.pos.service.CalculosFinancierosService;
 import com.pos.service.VentaService;
@@ -24,23 +27,32 @@ public class ReporteVentaService {
 
     private final VentaRepository ventaRepository;
     private final AbonoFiadoRepository abonoFiadoRepository;
+    private final GastoAdminRepository gastoAdminRepository;
     private final VentaService ventaService;
     private final CalculosFinancierosService calculosFinancierosService;
 
     public ReporteVentaService(
             VentaRepository ventaRepository,
             AbonoFiadoRepository abonoFiadoRepository,
+            GastoAdminRepository gastoAdminRepository,
             VentaService ventaService,
             CalculosFinancierosService calculosFinancierosService
     ) {
         this.ventaRepository = ventaRepository;
         this.abonoFiadoRepository = abonoFiadoRepository;
+        this.gastoAdminRepository = gastoAdminRepository;
         this.ventaService = ventaService;
         this.calculosFinancierosService = calculosFinancierosService;
     }
 
     @Transactional(readOnly = true)
     public ReporteVentaDTO generarReporteVentas(LocalDate fechaInicio, LocalDate fechaFin) {
+        if (fechaInicio == null || fechaFin == null) {
+            throw new BadRequestException("Las fechas son obligatorias");
+        }
+        if (fechaInicio.isAfter(fechaFin)) {
+            throw new BadRequestException("La fecha inicio no puede ser mayor a la fecha fin");
+        }
         LocalDateTime inicio = fechaInicio.atStartOfDay();
         LocalDateTime fin = fechaFin.atTime(23, 59, 59);
 
@@ -114,10 +126,22 @@ public class ReporteVentaService {
         reporte.setCarteraGenerada(totalMontoFiado);
         reporte.setCarteraPendiente(carteraPendiente);
         reporte.setCarteraPendienteTotal(ventaRepository.sumarCarteraPendienteTotal());
+        reporte.setTotalGastos(totalGastos(fechaInicio, fechaFin, inicio, fin));
         reporte.setRecaudoReal(totalEfectivo.add(totalTransferencia));
         reporte.setVentas(ventasDTO);
 
         return reporte;
+    }
+
+    /** Gastos de caja y administrativos del período, igual que en rentabilidad (los usan los exportes). */
+    private BigDecimal totalGastos(LocalDate fechaInicio, LocalDate fechaFin, LocalDateTime inicio, LocalDateTime fin) {
+        List<GastoAdmin> gastosAdmin = gastoAdminRepository.findByFechaBetween(fechaInicio, fechaFin);
+        BigDecimal total = BigDecimal.ZERO;
+        for (MedioFinanciero medio : CalculosFinancierosService.MEDIOS_EFECTIVO_TRANSFERENCIA) {
+            total = total.add(calculosFinancierosService.sumarGastosCajaPeriodo(inicio, fin, medio))
+                    .add(calculosFinancierosService.sumarGastosAdmin(gastosAdmin, medio));
+        }
+        return total;
     }
 
     private BigDecimal obtenerDescuento(Venta venta) {

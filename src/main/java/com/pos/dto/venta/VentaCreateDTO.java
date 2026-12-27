@@ -37,6 +37,7 @@ public record VentaCreateDTO(
 
         // Opcional
         @PositiveOrZero(message = "El valor domicilio no puede ser negativo")
+        @DecimalMax(value = "99999999", message = "El valor del domicilio no puede superar $99.999.999")
         BigDecimal valorDomicilio,
 
         Boolean paraLlevar,

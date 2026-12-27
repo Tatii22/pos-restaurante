@@ -5,6 +5,7 @@ import com.pos.exception.BadRequestException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 
 /**
  * Cálculos de pago de una venta (sin acceso a base de datos): forma de pago
@@ -37,6 +38,32 @@ public class VentaPagoCalculoService {
             return FormaPago.MIXTO;
 
         return formaPagoDeclarada != null ? formaPagoDeclarada : FormaPago.EFECTIVO;
+    }
+
+    /** Total de una venta ya redondeado: el dinero se maneja en pesos enteros. */
+    public record TotalVenta(BigDecimal descuentoPorcentaje, BigDecimal descuentoValor, BigDecimal total) {
+    }
+
+    /**
+     * Total a cobrar: (productos + domicilio) − descuento. La base y el descuento se redondean
+     * al peso, para que lo que se cobra sea lo mismo que se ve (el frontend usa la misma regla).
+     */
+    public TotalVenta calcularTotal(BigDecimal subtotalProductos, BigDecimal valorDomicilio,
+            BigDecimal descuentoPorcentaje) {
+        BigDecimal base = nonNegative(subtotalProductos).add(nonNegative(valorDomicilio))
+                .setScale(0, RoundingMode.HALF_UP);
+        BigDecimal porcentaje = descuentoPorcentaje == null ? null
+                : nonNegative(descuentoPorcentaje).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal descuento = porcentaje == null ? BigDecimal.ZERO
+                : base.multiply(porcentaje).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+        return new TotalVenta(porcentaje, descuento, base.subtract(descuento));
+    }
+
+    /** FIADO solo es válido si la venta se registra como fiada. */
+    public void validarFormaPagoContado(FormaPago formaPagoDeclarada) {
+        if (formaPagoDeclarada == FormaPago.FIADO) {
+            throw new BadRequestException("Para dejar la venta a crédito, regístrala como fiada");
+        }
     }
 
     public BigDecimal nonNegative(BigDecimal value) {

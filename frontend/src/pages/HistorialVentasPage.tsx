@@ -39,6 +39,7 @@ export function HistorialVentasPage() {
       await qc.invalidateQueries({ queryKey: ["inventario-ventas"] });
       await qc.invalidateQueries({ queryKey: ["catalogo-hoy"] });
       await qc.invalidateQueries({ queryKey: ["meseros-pendientes"] });
+      await qc.invalidateQueries({ queryKey: ["fiados-clientes-menu"] });
       posApi.getTurnoActivo().then((t) => setTurno(t)).catch(() => {});
       setAnularId(null);
       aviso.mostrar(`La venta #${numeroPedido(venta)} quedó anulada.`);

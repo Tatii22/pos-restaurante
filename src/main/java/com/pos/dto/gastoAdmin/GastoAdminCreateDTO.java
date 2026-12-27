@@ -13,7 +13,7 @@ public record GastoAdminCreateDTO(
         LocalDate fecha,
 
         @NotBlank(message = "La descripción es obligatoria")
-        @Size(max = 500, message = "La descripción no puede superar 500 caracteres")
+        @Size(max = 150, message = "La descripción no puede superar 150 caracteres")
         String descripcion,
 
         /** Opcional (legacy): solo se usa si efectivo y transferencia vienen en cero. */

@@ -9,6 +9,7 @@ import com.pos.entity.Usuario;
 import com.pos.exception.BadRequestException;
 import com.pos.repository.InventarioDiarioRepository;
 import com.pos.repository.MenuDiarioRepository;
+import com.pos.repository.TurnoCajaRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,6 +25,7 @@ import java.util.Optional;
 public class MenuDiarioService {
 
     private final MenuDiarioRepository menuDiarioRepository;
+    private final TurnoCajaRepository turnoCajaRepository;
     private final InventarioDiarioRepository inventarioDiarioRepository;
     private final InventarioDiarioService inventarioDiarioService;
     private final ProductoService productoService;
@@ -32,13 +34,17 @@ public class MenuDiarioService {
 
     @Transactional
     public MenuDiario crearMenuHoy(Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         LocalDate hoy = fechaOperativaService.obtenerFechaOperativa();
 
-        // Idempotente por dia: si ya existe registro (activo o inactivo), se reutiliza.
         MenuDiario menuExistente = menuDiarioRepository.findByFecha(hoy).orElse(null);
+        if (menuExistente != null && Boolean.TRUE.equals(menuExistente.getActivo())) {
+            // Ya hay menú: repetir la petición no borra los platos ni las porciones vendidas.
+            // Quien lo deja vacío para volver a armarlo es la apertura del turno.
+            return menuExistente;
+        }
         if (menuExistente != null) {
-            // Si se reutiliza el menu del dia, se limpia inventario previo para evitar
-            // errores "Producto ya existe" al iniciar un nuevo turno.
+            // Estaba inactivo: vuelve sin los platos que tuviera
             inventarioDiarioRepository.deleteByMenuDiario(menuExistente);
             menuExistente.setActivo(true);
             menuExistente.setListo(false);
@@ -63,6 +69,7 @@ public class MenuDiarioService {
     /** "Empezar a vender": cierra el armado del menú del turno. Idempotente. */
     @Transactional
     public MenuDiario marcarListo(Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         MenuDiario menu = buscarMenuActivo()
                 .orElseThrow(() -> new BadRequestException("Agrega al menos un plato al menú de hoy"));
         if (inventarioDiarioRepository.findByMenuDiario(menu).isEmpty()) {
@@ -91,6 +98,7 @@ public class MenuDiarioService {
      */
     @Transactional
     public MenuDiario armar(List<ArmarMenuDTO.Plato> platos, Usuario usuario) {
+        turnoCajaRepository.bloquearTurnoAbierto();
         MenuDiario menu = buscarMenuActivo().orElseGet(() -> crearMenuHoy(usuario));
         if (Boolean.TRUE.equals(menu.getListo())) {
             return menu;

@@ -19,6 +19,7 @@ import com.pos.service.venta.VentaAnulacionService;
 import com.pos.service.venta.VentaDomicilioService;
 import com.pos.service.venta.VentaFacturaPendienteEvent;
 import com.pos.service.venta.VentaFiadoService;
+import com.pos.service.venta.VentaIdempotenciaService;
 import com.pos.service.venta.VentaImpresionService;
 import com.pos.service.venta.VentaInventarioService;
 import com.pos.service.venta.VentaMeseroService;
@@ -37,6 +38,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Punto de entrada de las ventas. Registra ventas y consulta; el resto de
@@ -46,6 +48,9 @@ import java.util.List;
 @RequiredArgsConstructor
 @Slf4j
 public class VentaService {
+
+    /** Tope de una página del listado de ventas. */
+    private static final int MAX_PAGINA = 500;
 
     private final VentaRepository ventaRepository;
     private final ProductoRepository productoRepository;
@@ -61,6 +66,7 @@ public class VentaService {
     private final VentaFiadoService fiados;
     private final VentaAnulacionService anulaciones;
     private final VentaMeseroService meseros;
+    private final VentaIdempotenciaService idempotencia;
     private final ApplicationEventPublisher eventPublisher;
 
     public Venta obtenerPorId(Long ventaId) {
@@ -207,7 +213,7 @@ public class VentaService {
                 spec,
                 PageRequest.of(
                         Math.max(page, 0),
-                        Math.max(size, 1),
+                        Math.min(Math.max(size, 1), MAX_PAGINA),
                         org.springframework.data.domain.Sort.by(
                                 org.springframework.data.domain.Sort.Direction.DESC,
                                 "fecha")));
@@ -217,9 +223,19 @@ public class VentaService {
 
     @Transactional
     public Venta registrarVenta(VentaCreateDTO dto, Usuario usuario) {
-        TurnoCaja turno = turnoCajaRepository
-                .findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO))
-                .orElseThrow(() -> new BadRequestException("No hay turno activo"));
+        return registrarVenta(dto, usuario, null);
+    }
+
+    /** Con {@code claveIdempotencia}, reintentar el mismo pedido devuelve la venta ya registrada. */
+    @Transactional
+    public Venta registrarVenta(VentaCreateDTO dto, Usuario usuario, String claveIdempotencia) {
+        String clave = VentaIdempotenciaService.normalizar(claveIdempotencia);
+        Optional<TurnoCaja> turnoAbierto = turnoCajaRepository.bloquearTurnoAbierto();
+        Venta repetida = idempotencia.buscarRepetida(clave, dto, usuario);
+        if (repetida != null) {
+            return repetida;
+        }
+        TurnoCaja turno = turnoAbierto.orElseThrow(() -> new BadRequestException("No hay turno activo"));
 
         meseros.validarVentaMesero(dto, usuario);
 
@@ -249,10 +265,14 @@ public class VentaService {
         Venta venta = new Venta();
         venta.setFecha(LocalDateTime.now());
         venta.setTipoVenta(dto.tipoVenta());
+        venta.setClaveIdempotencia(clave);
 
         BigDecimal pagoEfectivo = pagoCalculo.nonNegative(dto.pagoEfectivo());
         BigDecimal pagoTransferencia = pagoCalculo.nonNegative(dto.pagoTransferencia());
         boolean esFiado = Boolean.TRUE.equals(dto.fiado());
+        if (!esFiado) {
+            pagoCalculo.validarFormaPagoContado(dto.formaPago());
+        }
 
         Cliente cliente;
         if (dto.tipoVenta() == TipoVenta.DOMICILIO) {
@@ -273,8 +293,6 @@ public class VentaService {
                 cliente != null ? cliente.getNombre() : dto.clienteNombre(),
                 cliente != null ? cliente.getTelefono() : dto.telefono());
 
-        venta.setFormaPago(esFiado ? FormaPago.FIADO
-                : pagoCalculo.resolverFormaPago(dto.formaPago(), pagoEfectivo, pagoTransferencia));
         venta.setCondicionPago(esFiado ? CondicionPago.FIADO : CondicionPago.CONTADO);
         venta.setUsuario(usuario);
         venta.setTurno(turno);
@@ -284,8 +302,9 @@ public class VentaService {
                 ventaRepository.countByTurno(turno)) + 1);
         venta.setEstado(dto.tipoVenta() == TipoVenta.LOCAL ? EstadoVenta.DESPACHADA : EstadoVenta.EN_PROCESO);
         venta.setCliente(cliente);
+        // El nombre escrito para este pedido va en la venta aunque el teléfono sea de otro cliente
         venta.setClienteNombre(
-                cliente != null
+                cliente != null && (dto.clienteNombre() == null || dto.clienteNombre().isBlank())
                         ? cliente.getNombre()
                         : dto.clienteNombre());
         venta.setTelefono(
@@ -297,7 +316,7 @@ public class VentaService {
         venta.setParaLlevar(dto.tipoVenta() == TipoVenta.LOCAL && Boolean.TRUE.equals(dto.paraLlevar()));
         meseros.asignarCanal(venta, usuario);
 
-        BigDecimal total = BigDecimal.ZERO;
+        BigDecimal subtotalProductos = BigDecimal.ZERO;
         List<VentaDetalle> detalles = new ArrayList<>();
         MenuDiario menuActivo = null;
 
@@ -309,6 +328,10 @@ public class VentaService {
             Producto producto = productoRepository.findById(d.productoId())
                     .orElseThrow(() -> new BadRequestException("Producto no existe"));
 
+            if (!Boolean.TRUE.equals(producto.getActivo())) {
+                throw new BadRequestException(producto.getNombre() + " ya no está disponible. Quítalo del pedido");
+            }
+
             if (producto.getTipoVenta() == TipoVentaProducto.MENU_DIARIO && menuActivo == null) {
                 menuActivo = inventario.obtenerMenuActivoOperativo();
             }
@@ -316,7 +339,7 @@ public class VentaService {
             BigDecimal subtotal = producto.getPrecio()
                     .multiply(BigDecimal.valueOf(d.cantidad()));
 
-            total = total.add(subtotal);
+            subtotalProductos = subtotalProductos.add(subtotal);
 
             VentaDetalle detalle = VentaDetalle.builder()
                     .venta(venta)
@@ -330,29 +353,22 @@ public class VentaService {
             detalles.add(detalle);
 
             if (producto.getTipoVenta() == TipoVentaProducto.MENU_DIARIO) {
-                inventario.descontarStock(producto, menuActivo, d.cantidad());
+                detalle.setInventarioId(inventario.descontarStock(producto, menuActivo, d.cantidad()));
             }
         }
 
-        if (dto.tipoVenta() == TipoVenta.DOMICILIO && dto.valorDomicilio() != null) {
-            total = total.add(dto.valorDomicilio());
+        if (dto.descuentoPorcentaje() != null && dto.descuentoPorcentaje().compareTo(BigDecimal.ZERO) > 0
+                && !"CAJA".equals(usuario.getRol().getNombre())) {
+            throw new BadRequestException("Solo CAJA puede aplicar descuentos");
         }
+        VentaPagoCalculoService.TotalVenta cobro = pagoCalculo.calcularTotal(
+                subtotalProductos,
+                dto.tipoVenta() == TipoVenta.DOMICILIO ? dto.valorDomicilio() : null,
+                dto.descuentoPorcentaje());
+        BigDecimal total = cobro.total();
 
-        BigDecimal descuentoValor = BigDecimal.ZERO;
-        if (dto.descuentoPorcentaje() != null && dto.descuentoPorcentaje().compareTo(BigDecimal.ZERO) > 0) {
-            if (!"CAJA".equals(usuario.getRol().getNombre())) {
-                throw new BadRequestException("Solo CAJA puede aplicar descuentos");
-            }
-
-            descuentoValor = total
-                    .multiply(dto.descuentoPorcentaje())
-                    .divide(BigDecimal.valueOf(100));
-
-            total = total.subtract(descuentoValor);
-        }
-
-        venta.setDescuentoPorcentaje(dto.descuentoPorcentaje());
-        venta.setDescuentoValor(descuentoValor);
+        venta.setDescuentoPorcentaje(cobro.descuentoPorcentaje());
+        venta.setDescuentoValor(cobro.descuentoValor());
         venta.setTotal(total);
         venta.setDetalles(detalles);
 
@@ -369,6 +385,10 @@ public class VentaService {
             pagoAplicado = PagoAplicado.cero();
         }
 
+        // Con lo aplicado, no con lo recibido: efectivo que se devuelve entero no hace la venta mixta
+        venta.setFormaPago(esFiado ? FormaPago.FIADO
+                : pagoCalculo.resolverFormaPago(dto.formaPago(), pagoAplicado.efectivoAplicado(),
+                        pagoAplicado.transferenciaAplicada()));
         venta.setSaldoPendiente(
                 hayAbonoParcial ? total.subtract(pagoAplicado.totalAplicado()) : (esFiado ? total : BigDecimal.ZERO));
 
@@ -377,7 +397,8 @@ public class VentaService {
                 dto.tipoVenta(), esFiado, total, pagoEfectivo, pagoTransferencia, cobraContado, hayAbonoParcial,
                 venta.getSaldoPendiente());
 
-        if (dto.tipoVenta() == TipoVenta.LOCAL && (!esFiado || hayAbonoParcial)) {
+        // Un domicilio fiado con abono también deja ese dinero en la caja desde ya
+        if (cobraContado || hayAbonoParcial) {
             turno.setTotalVentas(turno.getTotalVentas().add(pagoAplicado.totalAplicado()));
             turnoCajaRepository.save(turno);
         }
@@ -435,8 +456,8 @@ public class VentaService {
         return ventaGuardada;
     }
 
-    public void imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
-        impresion.imprimirTicketCocinaPreview(dto, usuario);
+    public String imprimirTicketCocinaPreview(VentaCocinaPreviewDTO dto, Usuario usuario) {
+        return impresion.imprimirTicketCocinaPreview(dto, usuario);
     }
 
     @Transactional

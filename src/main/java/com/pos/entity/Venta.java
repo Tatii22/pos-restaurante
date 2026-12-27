@@ -7,8 +7,10 @@ import java.util.List;
 
 
 @Entity
-@Table(name = "ventas", uniqueConstraints = @UniqueConstraint(
-        name = "uk_ventas_turno_numero", columnNames = {"turno_id", "numero_en_turno"}))
+@Table(name = "ventas", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_ventas_turno_numero", columnNames = {"turno_id", "numero_en_turno"}),
+        @UniqueConstraint(name = "uk_ventas_clave_idempotencia", columnNames = "clave_idempotencia")
+})
 @Getter
 @Setter
 @NoArgsConstructor
@@ -110,6 +112,10 @@ public class Venta {
      */
     @Column(name = "numero_en_turno")
     private Integer numeroEnTurno;
+
+    /** Clave que manda el frontend para no registrar dos veces el mismo pedido si se reintenta. */
+    @Column(name = "clave_idempotencia", length = 64)
+    private String claveIdempotencia;
 
     @PrePersist
     void asignarCanalPorDefecto() {

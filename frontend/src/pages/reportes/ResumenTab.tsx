@@ -11,7 +11,7 @@ import { money } from "../../shared/utils";
 import type { GastoReporte } from "../../types";
 
 /** Un renglón por tipo de gasto, del que más pesa al que menos, con sus gastos adentro. */
-function gastosPorTipo(gastos: GastoReporte[], totalGastos: number): Renglon[] {
+function gastosPorTipo(gastos: GastoReporte[]): Renglon[] {
   const tipos = new Map<string, GastoReporte[]>();
   gastos.forEach((g) => {
     const tipo = g.tipo || "Sin tipo";
@@ -32,11 +32,6 @@ function gastosPorTipo(gastos: GastoReporte[], totalGastos: number): Renglon[] {
       }))
   }));
   renglones.sort((a, b) => b.monto - a.monto);
-  // Un gasto administrativo cuenta el día en que se registró, aunque su fecha sea otra
-  const ajuste = totalGastos - renglones.reduce((t, r) => t + r.monto, 0);
-  if (Math.round(ajuste) !== 0) {
-    renglones.push({ id: "ajuste", nombre: "Ajuste por fecha", monto: ajuste, nota: "Gastos registrados o eliminados en un día distinto al de su fecha" });
-  }
   return renglones;
 }
 
@@ -49,7 +44,7 @@ export function ResumenTab() {
   const ventasQ = useQuery({ queryKey: ["reportes-ventas-detalle", fi, ff], queryFn: () => posApi.getReporteVentas(fi, ff) });
   const rent = rentQ.data;
   const ventas = ventasQ.data;
-  const gastos = useMemo(() => (rent ? gastosPorTipo(rent.gastos ?? [], Number(rent.totalGastos || 0)) : []), [rent]);
+  const gastos = useMemo(() => (rent ? gastosPorTipo(rent.gastos ?? []) : []), [rent]);
   const error = rentQ.error || ventasQ.error;
 
   const efectivo = Number(rent?.totalVentasEfectivo ?? 0);

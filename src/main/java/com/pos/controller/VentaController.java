@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.pos.dto.venta.VentaCreateDTO;
 import com.pos.dto.venta.VentaCocinaPreviewDTO;
 import com.pos.dto.venta.AnularVentaDTO;
+import com.pos.dto.venta.ComandaPreviaDTO;
 import com.pos.dto.venta.VentaDetalleResponseDTO;
 import com.pos.dto.venta.VentaDespachoDTO;
 import com.pos.dto.venta.VentaResponseDTO;
@@ -26,6 +27,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import lombok.extern.slf4j.Slf4j;
@@ -55,14 +57,15 @@ public class VentaController {
     @PostMapping
     @Operation(summary = "Registrar venta")
     public ResponseEntity<VentaResponseDTO> registrar(
-            @Valid @RequestBody VentaCreateDTO dto
+            @Valid @RequestBody VentaCreateDTO dto,
+            @RequestHeader(name = "Idempotency-Key", required = false) String claveIdempotencia
     ) {
         log.info("Registrando venta: tipoVenta={}, formaPago={}, fiado={}, clienteId={}, formaPago={}",
                 dto.tipoVenta(), dto.formaPago(), dto.fiado(), dto.clienteId(), dto.formaPago());
 
         Usuario usuario = actorActual();
 
-        Venta venta = ventaService.registrarVenta(dto, usuario);
+        Venta venta = ventaService.registrarVenta(dto, usuario, claveIdempotencia);
 
         return ResponseEntity.ok(ventaService.construirRespuesta(venta));
     }
@@ -177,13 +180,12 @@ public class VentaController {
     @PreAuthorize("hasAnyRole('CAJA','MESERO')")
     @PostMapping("/imprimir-cocina-preview")
     @Operation(summary = "Imprimir ticket de cocina previo al pago (sin registrar venta)")
-    public ResponseEntity<Void> imprimirCocinaPreview(
+    public ResponseEntity<ComandaPreviaDTO> imprimirCocinaPreview(
             @Valid @RequestBody VentaCocinaPreviewDTO dto
     ) {
         Usuario usuario = actorActual();
 
-        ventaService.imprimirTicketCocinaPreview(dto, usuario);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(new ComandaPreviaDTO(ventaService.imprimirTicketCocinaPreview(dto, usuario)));
     }
 
     @PreAuthorize("hasRole('CAJA')")

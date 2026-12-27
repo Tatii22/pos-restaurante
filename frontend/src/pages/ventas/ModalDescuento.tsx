@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ModalBase } from "../../shared/ModalBase";
-import { money } from "../../shared/utils";
+import { aplicarDescuento, money } from "../../shared/utils";
 import { cleanDigits } from "./tipos";
 
 const PORCENTAJES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -17,7 +17,7 @@ type Props = {
 export function ModalDescuento({ descuento, subtotal, onAplicar, onClose }: Props) {
   const [texto, setTexto] = useState(descuento > 0 ? String(descuento) : "");
   const porcentaje = Number(texto || 0);
-  const rebaja = subtotal * (porcentaje / 100);
+  const { rebaja, total } = aplicarDescuento(subtotal, porcentaje);
 
   return (
     <ModalBase titulo="Descuento del pedido" idTitulo="titulo-descuento" onClose={onClose}>
@@ -75,7 +75,7 @@ export function ModalDescuento({ descuento, subtotal, onAplicar, onClose }: Prop
             </div>
             <div className="flex items-baseline justify-between gap-4 font-semibold">
               <dt>Total a pagar</dt>
-              <dd className="text-xl font-bold tabular-nums text-pos-forest">{money.format(subtotal - rebaja)}</dd>
+              <dd className="text-xl font-bold tabular-nums text-pos-forest">{money.format(total)}</dd>
             </div>
           </dl>
         )}

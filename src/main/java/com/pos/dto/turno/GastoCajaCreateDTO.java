@@ -9,7 +9,7 @@ import java.math.BigDecimal;
 public record GastoCajaCreateDTO(
 
         @NotBlank(message = "La descripción del gasto es obligatoria")
-        @Size(max = 500, message = "La descripción no puede superar 500 caracteres")
+        @Size(max = 255, message = "La descripción no puede superar 255 caracteres")
         String descripcion,
 
         /** Opcional (legacy): solo se usa si efectivo y transferencia vienen en cero. */

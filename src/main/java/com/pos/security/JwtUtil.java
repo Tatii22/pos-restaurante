@@ -13,6 +13,8 @@ import java.util.Date;
 @Component
 public class JwtUtil {
 
+    private static final String CLAIM_VERSION = "ver";
+
     private final SecretKey key;
     private final long expirationTimeMs;
 
@@ -25,8 +27,14 @@ public class JwtUtil {
     }
 
     public String generateToken(String username) {
+        return generateToken(username, 0);
+    }
+
+    /** {@code version}: la de Usuario al iniciar sesión; si cambia, el token deja de valer. */
+    public String generateToken(String username, int version) {
         return Jwts.builder()
                 .subject(username)
+                .claim(CLAIM_VERSION, version)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + expirationTimeMs))
                 .signWith(key)
@@ -34,13 +42,21 @@ public class JwtUtil {
     }
 
     public String extractUsername(String token) {
-        Claims claims = Jwts.parser()
+        return leer(token).getSubject();
+    }
+
+    /** Versión con la que se emitió el token (0 en los anteriores a este control). */
+    public int extractVersion(String token) {
+        Integer version = leer(token).get(CLAIM_VERSION, Integer.class);
+        return version != null ? version : 0;
+    }
+
+    private Claims leer(String token) {
+        return Jwts.parser()
                 .verifyWith(key)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload();
-
-        return claims.getSubject();
     }
 
     public boolean isTokenValid(String token) {

@@ -65,15 +65,18 @@ public class MovimientoFinancieroService {
                 abono.getTurno(), null, abono, null, null, abono.getUsuario(), "Reduccion cartera por abono");
     }
 
-    /** Reverso con el mismo tipo y dirección contraria: los netos de recaudo lo descuentan solos. */
+    /**
+     * Reverso con el mismo tipo y dirección contraria: los netos de recaudo lo descuentan solos.
+     * Lleva la fecha del abono (el momento real queda en la auditoría y en fechaAnulacion): así el
+     * reporte del día en que se recibió deja de contarlo y el de hoy no queda en negativo.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarAnulacionAbono(AbonoFiado abono, Usuario usuario) {
-        LocalDateTime ahora = LocalDateTime.now();
-        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.EFECTIVO, abono.getMontoEfectivo(), -1,
+        registrar(abono.getFecha(), MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.EFECTIVO, abono.getMontoEfectivo(), -1,
                 abono.getTurno(), null, abono, null, null, usuario, "Anulacion abono fiado efectivo");
-        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.TRANSFERENCIA, abono.getMontoTransferencia(), -1,
+        registrar(abono.getFecha(), MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.TRANSFERENCIA, abono.getMontoTransferencia(), -1,
                 abono.getTurno(), null, abono, null, null, usuario, "Anulacion abono fiado transferencia");
-        registrar(ahora, MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.CARTERA, abono.getMonto(), 1,
+        registrar(abono.getFecha(), MovimientoFinancieroTipo.ABONO_FIADO, MedioFinanciero.CARTERA, abono.getMonto(), 1,
                 abono.getTurno(), null, abono, null, null, usuario, "La deuda vuelve por anulacion de abono");
     }
 
@@ -100,26 +103,47 @@ public class MovimientoFinancieroService {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarEliminacionGastoCaja(GastoCaja gasto, Usuario usuario) {
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ELIMINACION_GASTO_CAJA, MedioFinanciero.EFECTIVO, gasto.getMontoEfectivo(), 1,
-                gasto.getTurno(), null, null, gasto, null, usuario, "Reverso eliminacion gasto caja efectivo");
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ELIMINACION_GASTO_CAJA, MedioFinanciero.TRANSFERENCIA, gasto.getMontoTransferencia(), 1,
-                gasto.getTurno(), null, null, gasto, null, usuario, "Reverso eliminacion gasto caja transferencia");
+        reversarGasto(repository.findByGastoCaja(gasto), MovimientoFinancieroTipo.ELIMINACION_GASTO_CAJA, gasto.getId(), usuario);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarEliminacionGastoAdmin(GastoAdmin gasto, Usuario usuario) {
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ELIMINACION_GASTO_ADMIN, MedioFinanciero.EFECTIVO, gasto.getMontoEfectivo(), 1,
-                null, null, null, null, gasto, usuario, "Reverso eliminacion gasto admin efectivo");
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ELIMINACION_GASTO_ADMIN, MedioFinanciero.TRANSFERENCIA, gasto.getMontoTransferencia(), 1,
-                null, null, null, null, gasto, usuario, "Reverso eliminacion gasto admin transferencia");
+        reversarGasto(repository.findByGastoAdmin(gasto), MovimientoFinancieroTipo.ELIMINACION_GASTO_ADMIN, gasto.getId(), usuario);
     }
 
+    /**
+     * El gasto se va a borrar: sus movimientos se quedan (son el libro de caja) pero sin apuntar a
+     * él, y el reverso lleva la misma fecha y turno para que el neto de ese día quede en cero.
+     */
+    private void reversarGasto(List<MovimientoFinanciero> originales, MovimientoFinancieroTipo tipo, Long gastoId, Usuario usuario) {
+        for (MovimientoFinanciero original : originales) {
+            registrar(original.getFecha(), tipo, original.getMedio(), original.getMonto(), -original.getDireccion(),
+                    original.getTurno(), null, null, null, null, usuario, "Reverso por eliminar el gasto #" + gastoId);
+            original.setGastoCaja(null);
+            original.setGastoAdmin(null);
+            original.setDescripcion(original.getDescripcion() + " #" + gastoId + " (eliminado)");
+            repository.save(original);
+        }
+    }
+
+    /** Lleva la fecha de la venta por la misma razón que {@link #registrarAnulacionAbono}. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void registrarAnulacionVenta(Venta venta, Usuario usuario, BigDecimal efectivo, BigDecimal transferencia) {
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ANULACION_VENTA, MedioFinanciero.EFECTIVO, efectivo, -1,
+        registrar(venta.getFecha(), MovimientoFinancieroTipo.ANULACION_VENTA, MedioFinanciero.EFECTIVO, efectivo, -1,
                 venta.getTurno(), venta, null, null, null, usuario, "Anulacion venta efectivo");
-        registrar(LocalDateTime.now(), MovimientoFinancieroTipo.ANULACION_VENTA, MedioFinanciero.TRANSFERENCIA, transferencia, -1,
+        registrar(venta.getFecha(), MovimientoFinancieroTipo.ANULACION_VENTA, MedioFinanciero.TRANSFERENCIA, transferencia, -1,
                 venta.getTurno(), venta, null, null, null, usuario, "Anulacion venta transferencia");
+    }
+
+    /** Cambió el total de una venta fiada que ya tenía su movimiento de cartera. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void registrarAjusteVentaFiada(Venta venta, Usuario usuario, BigDecimal diferencia) {
+        registrar(venta.getFecha(), MovimientoFinancieroTipo.VENTA_FIADA, MedioFinanciero.CARTERA, diferencia.abs(), diferencia.signum(),
+                venta.getTurno(), venta, null, null, null, usuario, "Ajuste venta fiada por valor del domicilio");
+    }
+
+    public boolean tieneVentaFiadaRegistrada(Venta venta) {
+        return repository.existsByVentaAndTipo(venta, MovimientoFinancieroTipo.VENTA_FIADA);
     }
 
     @Transactional(readOnly = true)

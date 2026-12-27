@@ -1,5 +1,6 @@
 package com.pos.service;
 
+import com.pos.entity.GastoAdmin;
 import com.pos.entity.MedioFinanciero;
 import com.pos.entity.MovimientoFinancieroTipo;
 import com.pos.entity.TurnoCaja;
@@ -100,9 +101,29 @@ public class CalculosFinancierosService {
         return neto.negate();
     }
 
-    public BigDecimal sumarGastosAdminPeriodo(LocalDateTime inicio, LocalDateTime fin, MedioFinanciero medio) {
-        BigDecimal neto = repository.sumarNetoPorPeriodoMedioTipos(inicio, fin, medio, TIPOS_GASTO_ADMIN);
+    /**
+     * Gastos administrativos que cuentan para un turno: los registrados mientras estuvo abierto,
+     * menos los que se anotaron con la fecha de un día anterior a su apertura.
+     */
+    public BigDecimal sumarGastosAdminTurno(LocalDateTime apertura, LocalDateTime fin, MedioFinanciero medio) {
+        BigDecimal neto = repository.sumarNetoAdminDelTurno(apertura, fin, apertura.toLocalDate(), medio, TIPOS_GASTO_ADMIN);
         return neto.negate();
     }
 
+    /**
+     * Gastos administrativos de un período por la fecha que tiene el gasto (la que escribió el
+     * ADMIN), no por el día en que se digitó: la misma que muestran las listas y los exportes.
+     */
+    public BigDecimal sumarGastosAdmin(List<GastoAdmin> gastos, MedioFinanciero medio) {
+        BigDecimal total = BigDecimal.ZERO;
+        for (GastoAdmin gasto : gastos) {
+            // Los gastos anteriores al desglose solo tienen monto: salieron en efectivo
+            boolean sinDesglose = gasto.getMontoEfectivo() == null && gasto.getMontoTransferencia() == null;
+            BigDecimal valor = medio == MedioFinanciero.EFECTIVO
+                    ? (sinDesglose ? gasto.getMonto() : gasto.getMontoEfectivo())
+                    : gasto.getMontoTransferencia();
+            total = total.add(valor != null ? valor : BigDecimal.ZERO);
+        }
+        return total;
+    }
 }

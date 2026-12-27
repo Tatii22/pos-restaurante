@@ -13,6 +13,7 @@ import com.pos.entity.CondicionPago;
 import com.pos.entity.MedioFinanciero;
 import com.pos.entity.TurnoCaja;
 import com.pos.entity.Venta;
+import com.pos.exception.BadRequestException;
 import com.pos.repository.GastoAdminRepository;
 import com.pos.repository.GastoCajaRepository;
 import com.pos.repository.TurnoCajaRepository;
@@ -97,9 +98,9 @@ public class ReporteRentabilidadService {
         }
 
         BigDecimal totalGastosEfectivo = calculosFinancierosService.sumarGastosCajaPeriodo(inicio, fin, MedioFinanciero.EFECTIVO)
-                .add(calculosFinancierosService.sumarGastosAdminPeriodo(inicio, fin, MedioFinanciero.EFECTIVO));
+                .add(calculosFinancierosService.sumarGastosAdmin(gastosAdmin, MedioFinanciero.EFECTIVO));
         BigDecimal totalGastosTransferencia = calculosFinancierosService.sumarGastosCajaPeriodo(inicio, fin, MedioFinanciero.TRANSFERENCIA)
-                .add(calculosFinancierosService.sumarGastosAdminPeriodo(inicio, fin, MedioFinanciero.TRANSFERENCIA));
+                .add(calculosFinancierosService.sumarGastosAdmin(gastosAdmin, MedioFinanciero.TRANSFERENCIA));
         BigDecimal totalGastos = totalGastosEfectivo.add(totalGastosTransferencia);
 
         ReporteRentabilidadDTO reporte = new ReporteRentabilidadDTO();
@@ -157,10 +158,10 @@ public class ReporteRentabilidadService {
 
     private void validarFechas(LocalDate inicio, LocalDate fin) {
         if (inicio == null || fin == null) {
-            throw new IllegalArgumentException("Las fechas no pueden ser nulas");
+            throw new BadRequestException("Las fechas son obligatorias");
         }
         if (inicio.isAfter(fin)) {
-            throw new IllegalArgumentException("La fecha inicio no puede ser mayor a la fecha fin");
+            throw new BadRequestException("La fecha inicio no puede ser mayor a la fecha fin");
         }
     }
 

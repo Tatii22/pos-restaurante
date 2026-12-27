@@ -169,6 +169,19 @@ public interface VentaRepository extends JpaRepository<Venta, Long>, JpaSpecific
 
     long countByTurno(TurnoCaja turno);
 
+    @EntityGraph(attributePaths = {"usuario", "detalles", "detalles.producto"})
+    java.util.Optional<Venta> findByClaveIdempotencia(String claveIdempotencia);
+
+    /** Ventas por hora: [un instante de esa hora, total]. El día lo decide Java (ver sumarGastosPorHora). */
+    @Query("""
+        select min(v.fecha), sum(v.total)
+        from Venta v
+        where v.estado = com.pos.entity.EstadoVenta.DESPACHADA
+          and v.fecha between :inicio and :fin
+        group by year(v.fecha), month(v.fecha), day(v.fecha), hour(v.fecha)
+    """)
+    List<Object[]> sumarVentasPorHora(@Param("inicio") LocalDateTime inicio, @Param("fin") LocalDateTime fin);
+
     // ─── Ventas de mesero ───────────────────────────────────────────
 
     @EntityGraph(attributePaths = {"usuario", "pagoDetalle"})

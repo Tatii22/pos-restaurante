@@ -22,6 +22,7 @@ import com.pos.repository.ClienteRepository;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.VentaDetalleRepository;
 import com.pos.repository.VentaRepository;
+import com.pos.service.venta.VentaIdempotenciaService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -40,6 +41,9 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 @Slf4j
 public class FiadoService {
+
+    /** Nombre de los clientes creados por un domicilio que no lo traía. */
+    private static final String NOMBRE_SIN_DATO = "Cliente";
 
     private final ClienteRepository clienteRepository;
     private final VentaRepository ventaRepository;
@@ -207,6 +211,21 @@ public class FiadoService {
 
     @Transactional
     public AbonoFiadoResponseDTO registrarAbono(AbonoFiadoCreateDTO dto, Usuario usuario) {
+        return registrarAbono(dto, usuario, null);
+    }
+
+    /** Con {@code claveIdempotencia}, reintentar el mismo abono devuelve el que ya se registró. */
+    @Transactional
+    public AbonoFiadoResponseDTO registrarAbono(AbonoFiadoCreateDTO dto, Usuario usuario, String claveIdempotencia) {
+        String clave = VentaIdempotenciaService.normalizar(claveIdempotencia);
+        // Primero el turno: los abonos simultáneos se atienden de uno en uno, cada uno con la deuda al día
+        Optional<TurnoCaja> optTurno = turnoCajaRepository.bloquearTurnoAbierto();
+        AbonoFiado repetido = clave == null ? null
+                : abonoFiadoRepository.findByClaveIdempotencia(clave).orElse(null);
+        if (repetido != null) {
+            return respuestaAbonoRepetido(repetido, dto, usuario);
+        }
+
         Cliente cliente = obtenerCliente(dto.clienteId());
         BigDecimal montoEfectivo = nonNegative(dto.montoEfectivo());
         BigDecimal montoTransferencia = nonNegative(dto.montoTransferencia());
@@ -215,7 +234,10 @@ public class FiadoService {
             throw new BadRequestException("Debes registrar un abono mayor a 0");
         }
 
-        BigDecimal deudaActual = calcularDeudaTotal(cliente);
+        List<Venta> ventasPendientes = ventaRepository.findPendientesByClienteForUpdate(
+                cliente, EstadoVenta.DESPACHADA, BigDecimal.ZERO);
+        BigDecimal deudaActual = ventasPendientes.stream()
+                .map(Venta::getSaldoPendiente).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (deudaActual.compareTo(BigDecimal.ZERO) <= 0) {
             throw new BadRequestException("El cliente no tiene saldo pendiente");
         }
@@ -225,8 +247,6 @@ public class FiadoService {
 
         PagoAbono pago = calcularPagoAbono(deudaActual, montoEfectivo, montoTransferencia);
 
-        Optional<TurnoCaja> optTurno = turnoCajaRepository
-                .findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO));
         if (optTurno.isEmpty() && !"ADMIN".equals(usuario.getRol().getNombre())) {
             throw new BadRequestException("No hay turno activo para registrar el abono");
         }
@@ -234,9 +254,6 @@ public class FiadoService {
 
         // FIFO: ventas más antiguas primero
         BigDecimal restante = pago.totalAplicado();
-        List<Venta> ventasPendientes = ventaRepository.findPendientesByClienteForUpdate(
-                cliente, EstadoVenta.DESPACHADA, BigDecimal.ZERO);
-
         for (Venta venta : ventasPendientes) {
             if (restante.compareTo(BigDecimal.ZERO) <= 0)
                 break;
@@ -270,6 +287,7 @@ public class FiadoService {
                         .cliente(cliente)
                         .usuario(usuario)
                         .turno(turno)
+                        .claveIdempotencia(clave)
                         .build());
 
         if (turno != null) {
@@ -289,6 +307,18 @@ public class FiadoService {
         return toAbonoDto(abono, pago.cambioEfectivo(), false, usuario);
     }
 
+    private AbonoFiadoResponseDTO respuestaAbonoRepetido(AbonoFiado abono, AbonoFiadoCreateDTO dto, Usuario usuario) {
+        BigDecimal efectivo = nonNegative(dto.montoEfectivo());
+        boolean esElMismo = abono.getCliente().getId().equals(dto.clienteId())
+                && abono.getMontoTransferencia().compareTo(nonNegative(dto.montoTransferencia())) == 0
+                && efectivo.compareTo(abono.getMontoEfectivo()) >= 0;
+        if (!esElMismo) {
+            throw new BadRequestException(
+                    "El abono anterior ya quedó registrado con otros datos. Revisa la cuenta del cliente antes de volver a cobrar");
+        }
+        return toAbonoDto(abono, efectivo.subtract(abono.getMontoEfectivo()), false, usuario);
+    }
+
     @Transactional
     public AbonoFiadoResponseDTO anularAbono(Long abonoId, String motivo, Usuario usuario) {
         return toAbonoDto(anulaciones.anularAbono(abonoId, motivo, usuario), BigDecimal.ZERO, false, usuario);
@@ -303,8 +333,8 @@ public class FiadoService {
      *
      * Prioridad:
      * 1. Si viene clienteId → usar ese cliente directamente.
-     * 2. Si viene teléfono → buscar por teléfono; si existe, actualizar nombre;
-     * si no existe, crear nuevo.
+     * 2. Si viene teléfono → buscar por teléfono; si no existe, crear nuevo. A un
+     * cliente que ya existe no se le cambia el nombre: el escrito queda en la venta.
      */
     @Transactional
     public Cliente resolverClienteVenta(Boolean fiado, Long clienteId,
@@ -323,9 +353,6 @@ public class FiadoService {
 
         return clienteRepository.findByTelefono(telefono)
                 .map(existente -> {
-                    if (nombre != null && !nombre.isBlank()) {
-                        existente.setNombre(nombre);
-                    }
                     existente.setActivo(true);
                     existente.setFechaActualizacion(LocalDateTime.now());
                     return clienteRepository.save(existente);
@@ -346,7 +373,8 @@ public class FiadoService {
     /**
      * Resuelve o crea el cliente para cualquier domicilio (contado, transferencia o
      * fiado).
-     * Actualiza la dirección predeterminada con la última usada.
+     * Actualiza la dirección predeterminada con la última usada, pero no el nombre
+     * (salvo que se hubiera creado sin nombre): lo pudo pedir otra persona.
      * Retorna null si no viene ni teléfono ni nombre (domicilio anónimo).
      */
     @Transactional
@@ -361,7 +389,7 @@ public class FiadoService {
 
         return clienteRepository.findByTelefono(telNorm)
                 .map(existente -> {
-                    if (nomNorm != null)
+                    if (nomNorm != null && NOMBRE_SIN_DATO.equals(existente.getNombre()))
                         existente.setNombre(nomNorm);
                     if (dirNorm != null)
                         existente.setDireccionPredeterminada(dirNorm);
@@ -373,7 +401,7 @@ public class FiadoService {
                     LocalDateTime ahora = LocalDateTime.now();
                     return clienteRepository.save(
                             Cliente.builder()
-                                    .nombre(nomNorm != null ? nomNorm : "Cliente")
+                                    .nombre(nomNorm != null ? nomNorm : NOMBRE_SIN_DATO)
                                     .telefono(telNorm)
                                     .direccionPredeterminada(dirNorm)
                                     .activo(true)

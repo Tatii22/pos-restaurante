@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.Environment;
 import org.springframework.security.authentication.*;
+import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -32,6 +33,8 @@ public class SecurityConfig {
 
         return http
                 .csrf(csrf -> csrf.disable())
+                // Usa los orígenes de WebApiConfig; sin esto el preflight OPTIONS (sin token) daba 401
+                .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> {
                     auth.requestMatchers("/api/v1/auth/login").permitAll();
                     // Login de meseros temporales: lista de nombres del turno y PIN
@@ -51,6 +54,7 @@ public class SecurityConfig {
                     }
                     auth.requestMatchers("/api/v1/turnos/activo").hasAnyRole("CAJA","DOMI","MESERO");
                     auth.requestMatchers("/api/v1/turnos/rango").hasRole("ADMIN");
+                    auth.requestMatchers("/api/v1/turnos/*/imprimir-cierre").hasAnyRole("CAJA","ADMIN");
                     auth.requestMatchers("/api/v1/turnos/**").hasRole("CAJA");
                     auth.requestMatchers("/api/v1/fiados/**").hasAnyRole("CAJA","DOMI","ADMIN");
                     auth.requestMatchers("/api/v1/ventas/meseros/**").hasRole("CAJA");

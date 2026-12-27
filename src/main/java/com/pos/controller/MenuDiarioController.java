@@ -22,7 +22,6 @@ import lombok.RequiredArgsConstructor;
 
 import com.pos.dto.menu.ArmarMenuDTO;
 import com.pos.dto.menu.MenuDiarioResponseDTO;
-import com.pos.entity.MenuDiario;
 
 
 @RestController
@@ -35,7 +34,7 @@ public class MenuDiarioController {
 
     @PostMapping
     @PreAuthorize("hasRole('CAJA')")
-    public ResponseEntity<MenuDiario> crearMenu(
+    public ResponseEntity<MenuDiarioResponseDTO> crearMenu(
             @AuthenticationPrincipal UserDetails userDetails
     ) {
 
@@ -46,7 +45,7 @@ public class MenuDiarioController {
                 );
 
         return ResponseEntity.ok(
-                menuDiarioService.crearMenuHoy(usuario)
+                MenuDiarioMapper.toDTO(menuDiarioService.crearMenuHoy(usuario))
         );
     }
 

@@ -95,17 +95,19 @@ class MenuDiaListoIntegrationTest {
     }
 
     @Test
-    void elTurnoNuevoVuelveAPedirElMenu() throws Exception {
+    void repetirLaCreacionDelMenuNoLoBorra() throws Exception {
         abrirTurno();
         agregarPlato();
         mockMvc.perform(post("/api/v1/menu-diario/listo").with(user(caja).roles("CAJA")))
                 .andExpect(status().isOk());
 
-        // Recrear el menú del día (lo que hace la caja si no había) también lo reabre
+        // Volver a pedir que se cree el menú no lo reabre ni le quita los platos
         mockMvc.perform(post("/api/v1/menu-diario").with(user(caja).roles("CAJA")))
                 .andExpect(status().isOk());
         mockMvc.perform(get("/api/v1/menu-diario/activo").with(user(caja).roles("CAJA")))
-                .andExpect(jsonPath("$.listo").value(false));
+                .andExpect(jsonPath("$.listo").value(true));
+        mockMvc.perform(get("/api/v1/inventario-diario").with(user(caja).roles("CAJA")))
+                .andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test

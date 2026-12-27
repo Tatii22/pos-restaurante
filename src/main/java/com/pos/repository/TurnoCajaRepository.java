@@ -28,6 +28,15 @@ public interface TurnoCajaRepository extends JpaRepository<TurnoCaja, Long> {
             """)
     Optional<TurnoCaja> findByEstadoInForUpdate(List<EstadoTurno> estados);
 
+    /**
+     * Bloquea el turno abierto. Toda operación que mueva dinero o inventario debe llamarlo como
+     * PRIMERA consulta de su transacción: así se ejecutan de una en una, leen los datos ya
+     * confirmados y no se bloquean entre sí (deadlock) al tomar el turno a mitad de camino.
+     */
+    default Optional<TurnoCaja> bloquearTurnoAbierto() {
+        return findByEstadoInForUpdate(List.of(EstadoTurno.ABIERTO));
+    }
+
     boolean existsByEstadoIn(List<EstadoTurno> estados);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -52,6 +61,7 @@ public interface TurnoCajaRepository extends JpaRepository<TurnoCaja, Long> {
      */
     List<TurnoCaja> findByEstadoAndFechaAperturaBetween(EstadoTurno estado, LocalDateTime inicio, LocalDateTime fin);
 
-    @Query(value = "SELECT COALESCE(MAX(numero_turno), 0) FROM turnos_caja WHERE YEAR(fecha_apertura) = :year AND MONTH(fecha_apertura) = :month", nativeQuery = true)
-    Integer findMaxNumeroTurnoPorMes(@Param("year") int year, @Param("month") int month);
+    /** Último número de turno entre dos instantes; el rango lo calcula Java para no depender de la zona de la BD. */
+    @Query("select coalesce(max(t.numeroTurno), 0) from TurnoCaja t where t.fechaApertura >= :desde and t.fechaApertura < :hasta")
+    int findMaxNumeroTurno(@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
 }

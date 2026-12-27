@@ -12,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class AuditService {
 
+    /** Largo de audit_events.reason; el texto completo queda en el registro auditado. */
+    private static final int MAX_REASON = 255;
+
     private final AuditEventRepository auditEventRepository;
 
     @Transactional
@@ -33,7 +36,7 @@ public class AuditService {
                 .actorRole(actor != null && actor.getRol() != null ? actor.getRol().getNombre() : null)
                 .occurredAt(java.time.LocalDateTime.now())
                 .turno(turno)
-                .reason(reason)
+                .reason(reason != null && reason.length() > MAX_REASON ? reason.substring(0, MAX_REASON) : reason)
                 .build();
 
         if (changes != null) {

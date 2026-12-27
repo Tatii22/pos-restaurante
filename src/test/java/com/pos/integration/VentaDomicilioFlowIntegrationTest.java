@@ -15,6 +15,7 @@ import com.pos.repository.ProductoRepository;
 import com.pos.repository.RolRepository;
 import com.pos.repository.TurnoCajaRepository;
 import com.pos.repository.UsuarioRepository;
+import com.pos.service.ImpresoraTtermicaService;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,6 +23,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
@@ -41,6 +43,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @Transactional
 class VentaDomicilioFlowIntegrationTest {
+
+    /** Sin esto el test imprimiría en la impresora real del equipo (y fallaría donde no hay). */
+    @MockitoBean
+    private ImpresoraTtermicaService impresora;
 
     @Autowired
     private MockMvc mockMvc;
